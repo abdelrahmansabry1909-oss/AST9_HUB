@@ -212,3 +212,15 @@
 - **Status:** In force since 2026-12-13 (applied to production); on `main` once
   PR #249 merges. Both new guards were mutation-tested per D19: five mutations
   of the first migration and six of the second were each caught.
+
+## D21 — The sprint/jump scene is a grass stadium, with its own colours
+- **Rationale:** the owner asked on 2026-12-13 for the sprint and jump environment to be
+  a stadium and grass. Grass green, line white and stand greys are not in the identity-lock
+  palette, so this is an explicit owner exception, not drift.
+- **Consequence:** the exception is limited to one module, `StadiumEnvironment.js`, where
+  every colour lives in one frozen `STADIUM_PALETTE` object. A test fails if a colour
+  literal appears anywhere else in that file. The rest of the app, including the walking
+  simulator and its dark scene, keeps the identity lock. The environment saves and restores
+  the shared scene's background, fog and ground glow, so leaving the sprint view leaves
+  nothing behind.
+- **Status:** In force since 2026-12-13. Scope is the Athletic lane preview only (D1).
