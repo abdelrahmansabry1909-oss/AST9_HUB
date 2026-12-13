@@ -194,3 +194,21 @@
   that the check was performed and reported, not that it is kept.
 - **Status:** In force since 2026-08-26. Applied to all 23 guards added across
   PRs #208–#212.
+
+## D20 — Close a function that trusts its caller by removing direct execution, not by editing it
+- **Rationale:** `notify()` authorized from a caller-supplied actor, so any
+  signed-in user could notify any other. Its nine internal callers pass that
+  actor on purpose, so a body fix that distrusts the argument would have changed
+  them. Revoking EXECUTE from `authenticated` changes nothing for them (all nine
+  are `SECURITY DEFINER` owned by `postgres`), and nothing in the app calls the
+  function directly.
+- **Consequence:** this is an intentional ACL contract change, so the manifest
+  entry and `ACL_CONTRACT_FINGERPRINT` move in the same commit. A test fails if
+  browser code ever calls `notify`, because that would start failing for every
+  user. Admin and coach lose direct execute too. Separately, an ACL manifest
+  rationale is a claim, not evidence: two entries (`notify`,
+  `ensure_subscription_notifications`) described checks that did not exist, so
+  read the live function body before approving a grant.
+- **Status:** In force since 2026-12-13 (applied to production); on `main` once
+  PR #249 merges. Both new guards were mutation-tested per D19: five mutations
+  of the first migration and six of the second were each caught.

@@ -20,8 +20,30 @@ vanilla-JS single-page authenticated shell (`app.html`) backed by Supabase
 
 ## 2. Current production status
 
-> **As of 2026-08-27**, `origin/main` @ `73be2be` · 73 migrations · 11 edge
-> functions · 390 unit tests. Deployed to GitHub Pages on merge.
+> **As of 2026-12-13**, `origin/main` @ `51f80e4` · 74 migration files (75 with
+> PR #249) · 11 edge functions · 398 unit tests (404 with PR #249). Deployed to
+> GitHub Pages on merge. Production, read live on 2026-12-12: 68 of 68 public
+> tables have row-level security, 175 policies, 3 scheduled jobs; 11 accounts
+> (1 admin, 2 coaches, 8 clients), 8 of which have ever signed in, none since
+> 8 November; security advisor 29 warnings and 0 errors after the 2026-12-13
+> migrations.
+>
+> *Previous snapshot, 2026-08-27:* `origin/main` @ `73be2be` · 73 migrations ·
+> 11 edge functions · 390 unit tests.
+
+**Landed 2026-11-04 to 2026-12-13** (no feature merges since 2026-08-31):
+
+- **Guard skill pack complete** (PR #241): all ten AST9 guards are now tracked
+  under `docs/claude-skills/ast9-skill-pack/`, including the Supabase and
+  payments guards that existed only in gitignored runtime folders.
+- **Two production security fixes, applied 2026-12-13** (DEV_LOG SEC1 and SEC2,
+  ISSUE_LOG #30): `ensure_subscription_notifications` now checks its caller
+  (PR #248, merged), and `notify()` can no longer be executed by signed-in users
+  because it trusted a caller-supplied actor (PR #249, pending merge so `main`
+  matches production). Both were rehearsed in aborted transactions first.
+- **Corrections to the August picture:** the manual payment path is live (link
+  set, 8 of 8 tiers active, 2 requests handled); one assessment with upper-body
+  data exists; the system-RPC authorization suite is merged, not pending.
 
 **Landed 2026-08-27** (PR #210 `fe86f45`, PR #211 `7d90139`, PR #212 `73be2be`)
 — the assessment now survives being saved:
@@ -91,43 +113,58 @@ See [DEV_LOG.md](DEV_LOG.md) for the full chronological log with PRs/commits.
 
 ## 4. Current next roadmap
 
-- **P3A authenticated production verification:** P3A-1 adds a staging-only,
-  production-blocked role-routing harness. Next is owner provisioning of an
-  isolated Supabase staging project, synthetic role fixtures, and deterministic
-  seed/reset automation before P3A-2 write-flow coverage.
+- **P3A authenticated verification:** the isolated staging project is provisioned
+  (P3A-2C) with five synthetic fixtures, and four database-level authorization
+  suites are on `main` (subscriptions, system RPCs, workout writes, client
+  writes) with a manual workflow. Browser-level write specs for assessment save,
+  program publish and workout completion are still pending, and staging has no
+  Edge Functions deployed (L11).
 - Legal acceptance is backend-persisted and versioned. Final lawyer review of the
   legal document text and release procedure remains required before public launch.
-- Payment integration: provider-neutral DB foundation laid (P2B — `payment_events`
-  + `coach_subscriptions` provider columns + service-role `apply_paid_coach_package_period_system()`);
-  **no provider live yet.** Paymob work is intentionally postponed until the owner
+- **Payments:** the provider-neutral foundation and the manual InstaPay
+  request/approval layer are live and have been used (2 requests, 1 approved,
+  1 rejected). **No provider is live.** Paymob work is postponed until the owner
   explicitly resumes it. See `BUSINESS_MODEL_AUTH_BILLING_PLAN.md`.
-- Athletic Performance stays frozen as admin-only preview until fully smoked.
+- Athletic Performance stays frozen as an admin-only preview until fully smoked.
 
-### What is missing, in priority order (2026-08-03)
+### What is missing, in priority order (2026-12-13)
 
-Nothing below is a hidden defect — each is tracked. Full detail in
+Nothing below is a hidden defect; each is tracked. Detail in
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
-1. **No gate parses the plain `<script src>` files** (L15). A syntax error in
-   `graph-builder.js` or `monitoring.js` passes every current CI check and ships
-   a dead feature. This already happened once. The fix is small: run `node --check`
-   over every script `app.html` references, as a unit test.
-2. **The backup has never been restored** (L17). A backup path with no restore
-   behind it is an assumption, not a recovery capability. Needs `supabase link`,
-   one backup, one restore.
-3. **No authenticated smoke anywhere** (L1, L14, **L23**). Playwright never signs
-   in, so every write path — including the timeline canvas and the whole
-   2026-08-27 assessment arc — is verified by backend reproduction and DOM
-   measurement, not by a real session. L23 is the sharpest current instance:
-   six merged PRs changed what the assessment computes, stores, draws and says
-   when saving fails, and none of it has been seen by a signed-in coach.
-4. **Legal text still needs a lawyer** (L3). The enforcement machinery is done and
-   live; the words are not.
-5. **No payment provider is live** (L4). Manual InstaPay approval only.
-6. **Alerting is dashboard-only** (L16). Deleting the Sentry rule would silently
-   end alerting with no repository trace.
-7. **Owner action outstanding:** rotate the `cli_login_*` token exposed on
-   2026-08-02 (ISSUE_LOG #23) and delete the synthetic Sentry test issue.
+**Before the beta continues**
+
+1. **The backup has never been restored** (L17). Owner: link the CLI, take one
+   backup, restore it into the isolated staging project, record the time.
+2. **No signed-in session has seen the recent assessment, timeline or sign-in
+   code** (L23, L14, L1, L8). One run as coach, client and admin closes it.
+3. **Leaked-password protection is off** (security advisor, 2026-12-12). The
+   Phase 12 email-auth checklist listed it, so re-check its other items too.
+4. **Two August owner clean-ups are unconfirmed** (ISSUE_LOG #23): rotate the
+   exposed `cli_login_*` token and delete the synthetic Sentry test issue.
+
+**Before a public paid launch**
+
+5. **Legal text needs a lawyer** (L3). The longest lead item; start early.
+6. **Payments depend on the owner checking each transfer by hand** (L4). Decide
+   between staying manual with a cap on coaches and resuming Paymob.
+7. **Alerting lives only in the Sentry dashboard** (L16). The scheduled health
+   check is the one automated detector and it does not check the rule.
+8. **Write flows have no browser-level tests** (L1, L8, L11).
+
+**Hardening**
+
+9. **Function permissions: production parity with the ACL manifest is
+   unverified** (L13, ISSUE_LOG #16). One repository migration,
+   `20260730100000` (revoke `service_role` on the role predicates), is **not
+   applied** to production and is the only repo version missing from the
+   registry. A bulk push would apply it unexpectedly.
+10. **Open pull requests:** #249, four Dependabot updates (supabase-js, chart.js,
+    three.js, dev dependencies) and the dashboard KPI card fix #231.
+
+**Closed since August:** the plain-script parse gate (L15), the inactive-client
+write gate (L12, applied 2 August), and the `notify()` actor-spoof hole
+(ISSUE_LOG #30, applied 13 December).
 
 ## 5. Agent boundaries (mandatory)
 
