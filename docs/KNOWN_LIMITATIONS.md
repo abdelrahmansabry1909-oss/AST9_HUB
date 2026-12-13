@@ -508,3 +508,14 @@ caller check and `notify()` lost direct execute (ISSUE_LOG #30, DEV_LOG SEC1
 and SEC2). Both were verified at the database layer with impersonated callers.
 One sign-in as a client, a coach and the admin closes this and the items above
 together.
+
+## L24 - Gait simulation is centered in-place, not a translating locomotion scene
+The Movement Simulation now uses physiological timing, smooth periodic joint
+curves, and natural pelvic/trunk coordination, but it remains centered in the
+analysis viewport. A stance foot therefore moves backward relative to the body as
+it would on a treadmill; it is not pinned to a fixed world point. True fixed-world
+foot locking requires forward root progression plus a following camera/ground
+strategy (or a modeled moving treadmill), and cannot be added as a small bounded
+root correction without creating a reset or large artificial body motion. The
+real GLB foot-center nodes are exposed for measurement when that separate
+locomotion-scene phase is authorized.
