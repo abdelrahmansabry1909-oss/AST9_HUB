@@ -98,6 +98,10 @@ function _initMainSkeleton() {
   wrap.style.cursor = 'default';
   wrap.style.position = 'relative';
 
+  if (!BodyCanvas.isSupported()) {
+    wrap.innerHTML = `<div style="font-size:12px;">3D view isn't available on this device</div>`;
+    return;
+  }
   mainCanvas = new BodyCanvas(wrap);
 
   // Sync joint:select → update right-side info bar (skeleton-independent)
@@ -160,8 +164,12 @@ function _initObjectiveSidebar() {
 
   const initSide = () => {
     const sideWrap = document.getElementById('neucore-body-canvas');
-    if (!sideWrap || sideCanvas) return;
+    if (!sideWrap || sideCanvas || sideWrap.clientWidth === 0) return;
     sideWrap.style.position = 'relative';
+    if (!BodyCanvas.isSupported()) {
+      sideWrap.innerHTML = `<div style="font-size:12px;">3D view isn't available on this device</div>`;
+      return;
+    }
     sideCanvas = new BodyCanvas(sideWrap);
 
     const loader = _skeletonLoader('Loading anatomy');
@@ -199,7 +207,8 @@ function _initObjectiveSidebar() {
     });
   };
 
-  objBtn.addEventListener('click', initSide);
+  // Let the tab handler expose its layout box before attempting initialization.
+  objBtn.addEventListener('click', () => requestAnimationFrame(initSide));
   if (objTab.classList.contains('active')) initSide();
 }
 

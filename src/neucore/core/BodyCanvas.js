@@ -10,8 +10,26 @@ import { OutputPass }       from 'three/examples/jsm/postprocessing/OutputPass.j
 import { bus } from './JointBus.js';
 
 export class BodyCanvas {
+  static _supported;
+
+  static isSupported() {
+    if (BodyCanvas._supported !== undefined) return BodyCanvas._supported;
+    const canvas = document.createElement('canvas');
+    try {
+      // This Three.js version requires WebGL 2; WebGL 1 cannot render the scene.
+      const context = canvas.getContext('webgl2');
+      BodyCanvas._supported = !!context;
+      context?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // Browsers can reject context creation instead of returning null.
+      BodyCanvas._supported = false;
+    }
+    return BodyCanvas._supported;
+  }
+
   constructor(container) {
     this.container = container;
+    this._lowPower = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
     this._skeleton  = null;
     this._fxLayer   = null;
     this._hoveredKey = null;
@@ -40,10 +58,10 @@ export class BodyCanvas {
     }
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this._lowPower,
       alpha: false,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this._lowPower ? 1.5 : 2));
     this.renderer.setSize(this.container.clientWidth || 800, this.container.clientHeight || 600);
     this.renderer.localClippingEnabled = true;   // écorché skin half-clip
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -143,6 +161,7 @@ export class BodyCanvas {
   }
 
   _initPostProcessing() {
+    if (this._lowPower) return;
     const w = this.container.clientWidth  || 800;
     const h = this.container.clientHeight || 600;
     this.composer = new EffectComposer(this.renderer);
@@ -165,6 +184,16 @@ export class BodyCanvas {
   }
 
   _bindEvents() {
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this._contextLost = true;
+      cancelAnimationFrame(this._rafId);
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      if (!this._contextLost) return;
+      this._contextLost = false;
+      this._animate();
+    });
     this.renderer.domElement.addEventListener('pointerdown', (e) => {
       this._downAt = { x: e.clientX, y: e.clientY };
     });
@@ -296,7 +325,7 @@ export class BodyCanvas {
   }
 
   _animate() {
-    if (this._disposed) return;            // stop the rAF loop once destroyed
+    if (this._disposed || this._contextLost) return;
     this._rafId = requestAnimationFrame(() => this._animate());
     const t = this._clock.getElapsedTime();
     this.controls.update();
