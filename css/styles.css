@@ -1890,11 +1890,6 @@ body.nc-bright .mob-nav-btn.active {
   .gait-page { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 900px) {
-  .neucore-assess-layout { grid-template-columns: 1fr; }
-  #neucore-body-canvas { display: none; }
-}
-
 /* ═══════════════════════════════════════════════════════════════
    NEUCORE PLATFORM LAYER — visual unification with landing.html
    Additive only. Existing AST9 tokens above remain untouched.
@@ -5667,6 +5662,16 @@ body.nc-bright .mob-nav-btn.active {
       transparent 78%);
 }
 #neucore-body-canvas { height: 560px; }
+
+@media (max-width: 900px) {
+  .neucore-assess-layout { grid-template-columns: 1fr; }
+  #neucore-body-canvas {
+    position: relative;
+    top: auto;
+    width: 100%;
+    height: clamp(260px, 48vh, 380px);
+  }
+}
 
 /* scanlines = "screen" feeling → removed */
 #neucore-body-canvas::after,
