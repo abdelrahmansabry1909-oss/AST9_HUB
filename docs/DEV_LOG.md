@@ -1582,3 +1582,49 @@ Verification legend:
   last *successful* deployment, so a red run freezes the site rather than taking
   it down. A revert PR also touches `.github/workflows/`, so it needs a browser
   merge from the owner - the repo token has no `workflow` scope.
+
+## SEC1 - Advisor follow-ups: a caller check on ensure_subscription_notifications
+
+- **Date:** 2026-12-13
+- **Migration:** `20261213000000_advisor_function_followups.sql`, paired
+  rollback in `supabase/migrations/rollbacks/`. **Not applied to production at
+  the time of writing; applying it needs the owner's approval.**
+- **Why:** the 2026-11-04 audit found `ensure_subscription_notifications(uuid)`
+  executable by every signed-in user with no check on who was calling, and
+  `rpm_touch_updated_at()` with a role-mutable `search_path` (advisor lint
+  0011). The ACL manifest said the function body "rejects any other user id";
+  neither the repo copy nor production ever did.
+- **Change:** the function now refuses a caller with no identity, and any caller
+  who is not the client, an admin, or the client's assigned coach. Its only
+  caller, `js/notificationsService.js`, passes `Auth.getUser().id`, so no
+  existing flow changes. `search_path` is pinned to `public, pg_temp` on both
+  functions. `CREATE OR REPLACE` and `ALTER FUNCTION ... SET` preserve grants,
+  so none are restated. `tests/acl-expectations.json` moves the function's
+  `source` to the new migration; the contract fingerprint is unchanged.
+- **Production's copy was not the repo's copy.** The repo migration carried a
+  redundant `days_remaining IS NOT NULL` test that production lacks. They behave
+  identically (`BETWEEN` on NULL is never true), so the new function and the
+  rollback are built on production's text, and the rollback is hash-pinned to it.
+- **Deliberately left alone:** `client_has_write_access(uuid)`. Row-level
+  security evaluates it as the invoking role, so `authenticated` must keep
+  EXECUTE, and 39 policy references depend on it. A caller check there would put
+  every restrictive write policy at risk to hide one boolean about an id the
+  caller already knows.
+- **Not fixed, and more serious than either item above:** `notify()` trusts a
+  caller-supplied actor. See ISSUE_LOG #30.
+- **Verification:** a rehearsal against production inside one `DO` block that
+  ended in a deliberate exception, so every change rolled back. The function text
+  was hashed against the committed file, then called as a client for themselves
+  (allowed) and for another client (denied), as a coach for their own client
+  (allowed) and for one that is not theirs (denied), as an admin (allowed), with
+  no identity (denied) and as `anon` (denied). The coach was chosen by
+  `role = 'coach'` explicitly, because the admin is the assigned coach of many
+  clients and would give a false ALLOWED. ACL unchanged. Afterwards production's
+  function hash, config and grants were confirmed identical to before, with no
+  temp helpers and no probe rows left. Unit tests: 398 of 398 pass (390 before);
+  seven are new, and five deliberate mutations of the migration were each caught
+  by the test aimed at it.
+- **Not verified:** no signed-in browser session. The function sits on the
+  sign-in path for every role, and the probes exercised it at the database layer
+  only. A real sign-in as a client, a coach and the admin after applying it would
+  close that.
