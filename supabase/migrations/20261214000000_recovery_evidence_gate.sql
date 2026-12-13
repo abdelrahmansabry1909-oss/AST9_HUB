@@ -16,7 +16,7 @@
 -- Deliberately not changed:
 --   * overall keeps its own inline copy of the old recovery term, so a client
 --     with no training still gets an overall of about 45. That is a separate
---     decision (docs/RECOVERY_SCORE_PLAN.md).
+--     decision for the owner.
 --   * Column list, order and types are unchanged (recovery stays numeric), so
 --     CREATE OR REPLACE is legal and the dependent view v_client_pulse needs no
 --     change. v_client_pulse carries recovery through but none of its status
