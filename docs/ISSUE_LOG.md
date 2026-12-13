@@ -647,7 +647,7 @@
   error not acted on, a dropped `await`, the restored `console.warn` swallow,
   and an unwrapped Sentry call).
 
-## 30. notify() authorizes the actor it is told about, so any signed-in user can notify any other user (OPEN 2026-12-13)
+## 30. notify() authorizes the actor it is told about, so any signed-in user can notify any other user (FIX WRITTEN 2026-12-13, NOT APPLIED)
 - **Status:** OPEN. Not fixed by `20261213000000_advisor_function_followups.sql`,
   which was scoped to two named advisor items. Found while writing it and
   verified in production by a probe that aborted, so nothing persisted
@@ -689,3 +689,23 @@
   with no API-role EXECUTE, but production still grants it to `PUBLIC`, `anon`,
   `authenticated` and `service_role`. That is the production-parity gap issue
   #16 already tracks.
+- **Fix written, not applied:**
+  `20261213000100_revoke_notify_from_authenticated.sql`, stacked on
+  `20261213000000`, with a paired rollback that says it reopens this hole. It
+  revokes EXECUTE from `PUBLIC`, `anon` and `authenticated` and keeps
+  `service_role`; the function body is unchanged. `tests/acl-expectations.json`
+  and `ACL_CONTRACT_FINGERPRINT` move in the same commit because this is an
+  intentional ACL contract change. `tests/unit/notify-direct-execute-revoked.test.js`
+  fails if any browser module ever calls `notify`, or if an edge function calls it
+  without the service-role key.
+- **Rehearsal, in a transaction that aborted so nothing persisted:** direct calls
+  by a client (including the spoof), a coach, an admin and `anon` were all denied,
+  and `service_role` succeeded. Both legitimate paths still worked under the new
+  grants: a coach changing a client's phase fired the trigger and `notify` ran
+  (one new notification), and a client with 3 days left signing in through
+  `ensure_subscription_notifications` also produced one.
+- **Cost:** an admin or coach can no longer call `notify` directly either.
+  Nothing in the app does.
+- **Remaining:** apply to production on the owner's approval, then sign in once
+  as a client, a coach and the admin. Rerun the security advisor afterwards; the
+  authenticated-executable definer count should fall from 25 to 24.

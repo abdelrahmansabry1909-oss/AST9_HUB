@@ -2,13 +2,13 @@
 
 ## Summary
 
-The repository contains **74** forward migrations. By the
+The repository contains **75** forward migrations. By the
 `<version>_<name>.sql` / `<version>_<name>_down.sql` naming convention,
-**39 are paired** and **35 lack a paired down-file**.
+**40 are paired** and **35 lack a paired down-file**.
 
 Rollback files are split across two directories:
 `supabase/rollbacks/` contains **19** files, and
-`supabase/migrations/rollbacks/` contains **20** files. There are **0 orphan**
+`supabase/migrations/rollbacks/` contains **21** files. There are **0 orphan**
 rollback files and **0 duplicate** rollback files across the two directories.
 The directory ranges interleave, so the split follows no rule; the inventory
 must be consulted for the location of a specific rollback.
@@ -112,3 +112,4 @@ verification.
 | `20260808000000_client_onboarding_backfill.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. Sets `onboarding_completed_at` for the **6** existing clients who still read NULL, so extending the onboarding tour to clients does not tour the entire existing client base. Data-only; no schema, function signature or ACL is touched. The rollback clears the column for every client — exact if run before the client tour ships, and merely re-shows a skippable tour if run after. |
 | `20260809000000_upper_body_rom_columns.sql` | paired | `supabase/migrations/rollbacks/` | **APPLIED TO PRODUCTION 2026-08-27** (owner-approved; `execute_sql`, version pinned by hand). 72 → 93 columns, 17 rows hash-verified unchanged, policies/indexes/constraints unchanged, no new advisor finding. Paired down migration is present. Adds **21** nullable columns to `rehab_objective_assessments` for the shoulder-abduction, thoracic, cervical, elbow, wrist and lumbar measurements the form has always collected and never stored (KNOWN_LIMITATIONS L21). Additive only — no existing column, constraint, policy, function or row is modified, and both row-scoped policies plus the table-level grants cover the new columns automatically. **Apply before the frontend write path ships:** the insert in `js/dashboard.js` is all-or-nothing and its failure is swallowed by a `console.warn`, so the reverse order would silently lose every objective assessment. The rollback drops the 21 columns and is **destructive once coaches have saved into them** — usable only while they are still empty. |
 | `20261213000000_advisor_function_followups.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **Not applied to production; awaiting owner approval.** Replaces `ensure_subscription_notifications(uuid)` in place to add a caller check (the client, an admin, or the assigned coach), and pins `search_path` on it and on `rpm_touch_updated_at()`. The rollback restores production's pre-migration body, verified equal by hash. Signature and ACL are unchanged. `notify()` is deliberately not changed here; see ISSUE_LOG #30. |
+| `20261213000100_revoke_notify_from_authenticated.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **Not applied to production; awaiting owner approval.** Removes EXECUTE on `notify()` from `PUBLIC`, `anon` and `authenticated` and keeps `service_role`, because the function authorizes from a caller-supplied actor (ISSUE_LOG #30). The function body is unchanged. Changes the pinned ACL contract, so `tests/acl-expectations.json` and the fingerprint move in the same commit. The rollback reopens the hole and says so. Stacked on `20261213000000`. |

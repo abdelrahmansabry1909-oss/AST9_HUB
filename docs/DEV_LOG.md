@@ -1628,3 +1628,40 @@ Verification legend:
   sign-in path for every role, and the probes exercised it at the database layer
   only. A real sign-in as a client, a coach and the admin after applying it would
   close that.
+
+## SEC2 - Revoke direct execution of notify() from signed-in users
+
+- **Date:** 2026-12-13
+- **Migration:** `20261213000100_revoke_notify_from_authenticated.sql`, paired
+  rollback in `supabase/migrations/rollbacks/`. Stacked on SEC1. **Not applied
+  to production at the time of writing; applying it needs the owner's approval.**
+- **Why:** ISSUE_LOG #30. `notify()` authorizes from a caller-supplied actor, so
+  any signed-in user could write a notification to any other user. SEC1 closed
+  one route to it (`ensure_subscription_notifications`); this closes the direct
+  one.
+- **Change:** `REVOKE ALL ... FROM PUBLIC, anon, authenticated` and
+  `GRANT EXECUTE ... TO service_role`, stating the end state outright rather than
+  relying on default privileges (L13). The function body is untouched.
+- **Why revoke instead of editing the body:** the nine functions that call
+  `notify()` pass `p_actor_id` on purpose, so a body fix that distrusts the
+  argument would change them. Revoking changes nothing for them: all nine are
+  `SECURITY DEFINER` owned by `postgres`. Nothing in `js/` or `src/` calls it,
+  and `pulse-alerts` uses the service-role client.
+- **Contract change:** `tests/acl-expectations.json` now pins `notify` as
+  `authenticated: false`, with the rationale rewritten, and
+  `ACL_CONTRACT_FINGERPRINT` was updated in the same commit.
+- **Verification:** rehearsed against production inside one `DO` block that ended
+  in a deliberate exception. Direct calls by a client (spoofed and benign), a
+  coach, an admin and `anon` were denied; `service_role` succeeded; the grant
+  table after the change read `postgres` and `service_role` only. Both legitimate
+  paths worked under the new grants: a coach's `set_client_phase` fired the
+  trigger and `notify` ran, and a client with 3 days left going through
+  `ensure_subscription_notifications` produced a notification. Afterwards
+  production's grants, subscription count, notification rows and temp objects
+  were confirmed identical to before. Unit tests: 404 of 404 pass (398 on the
+  SEC1 branch); six are new, and six deliberate mutations, including a browser
+  module that calls `notify` and an edge function that drops the service key,
+  were each caught by the test aimed at them.
+- **Not verified:** no signed-in browser session. The rehearsal covered the
+  database layer only. After applying, sign in once as a client, a coach and the
+  admin.
