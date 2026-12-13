@@ -141,7 +141,7 @@ const ClientDashboard = (() => {
     if (!el) return;
     const hasScore = row && row.recovery != null;
     const score = hasScore ? Math.round(Number(row.recovery)) : null;
-    const band  = hasScore ? _recoveryBand(score) : { color: '#67E8F9', word: 'Not yet', message: 'Complete your first assessment with your coach to unlock your recovery score.' };
+    const band  = hasScore ? _recoveryBand(score) : { color: '#67E8F9', word: 'Not yet', message: 'Your recovery score appears after your first workout.' };
     const stage = _journeyStage(profile?.current_phase);
 
     el.innerHTML = `
@@ -154,6 +154,7 @@ const ClientDashboard = (() => {
       </div>
       <div style="margin-top:14px;font-size:13px;font-weight:700;letter-spacing:.04em;color:${band.color}">${_esc(band.word)}</div>
       <div style="margin-top:6px;font-size:14.5px;line-height:1.5;color:var(--nc-text-primary,#F8FAFC)">${_esc(band.message)}</div>
+      ${hasScore ? `<div style="margin-top:6px;font-size:12px;color:var(--nc-text-secondary,#94A3B8)">${_esc('Based on your last 30 days of training')}</div>` : ''}
       <div style="margin-top:10px;font-size:12px;color:var(--nc-text-secondary,#94A3B8)">${_esc(stage)} <span style="opacity:.5">·</span> tap for details</div>`;
 
     // Announce the loaded score to assistive tech via a meaningful label.
