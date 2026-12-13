@@ -647,8 +647,9 @@
   error not acted on, a dropped `await`, the restored `console.warn` swallow,
   and an unwrapped Sentry call).
 
-## 30. notify() authorizes the actor it is told about, so any signed-in user can notify any other user (FIX WRITTEN 2026-12-13, NOT APPLIED)
-- **Status:** OPEN. Not fixed by `20261213000000_advisor_function_followups.sql`,
+## 30. notify() authorizes the actor it is told about, so any signed-in user can notify any other user (RESOLVED 2026-12-13)
+- **Status:** RESOLVED in production 2026-12-13, see the last two bullets. It was
+  not fixed by `20261213000000_advisor_function_followups.sql`,
   which was scoped to two named advisor items. Found while writing it and
   verified in production by a probe that aborted, so nothing persisted
   (`type = 'probe'` rows afterwards: 0).
@@ -673,7 +674,7 @@
 - **Why it went unnoticed:** the ACL manifest records `notify` as authorizing
   "its actor internally". That is only true if the caller cannot choose the
   actor.
-- **Proposed fix, rehearsed and not applied:**
+- **The fix, as rehearsed:**
   `REVOKE EXECUTE ON FUNCTION public.notify(...) FROM authenticated`. Nothing in
   `js/` or `src/` calls it; the nine functions that do are all `SECURITY DEFINER`
   owned by `postgres`; `pulse-alerts` calls it with the service-role client.
@@ -689,7 +690,7 @@
   with no API-role EXECUTE, but production still grants it to `PUBLIC`, `anon`,
   `authenticated` and `service_role`. That is the production-parity gap issue
   #16 already tracks.
-- **Fix written, not applied:**
+- **Fix, applied 2026-12-13:**
   `20261213000100_revoke_notify_from_authenticated.sql`, stacked on
   `20261213000000`, with a paired rollback that says it reopens this hole. It
   revokes EXECUTE from `PUBLIC`, `anon` and `authenticated` and keeps
@@ -706,6 +707,7 @@
   `ensure_subscription_notifications` also produced one.
 - **Cost:** an admin or coach can no longer call `notify` directly either.
   Nothing in the app does.
-- **Remaining:** apply to production on the owner's approval, then sign in once
-  as a client, a coach and the admin. Rerun the security advisor afterwards; the
-  authenticated-executable definer count should fall from 25 to 24.
+- **Applied:** to production on 2026-12-13 with the owner's approval. The
+  security advisor's authenticated-executable definer count fell from 25 to 24.
+- **Remaining:** sign in once as a client, a coach and the admin. Nothing here
+  was exercised through a real browser session.

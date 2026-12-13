@@ -1587,8 +1587,11 @@ Verification legend:
 
 - **Date:** 2026-12-13
 - **Migration:** `20261213000000_advisor_function_followups.sql`, paired
-  rollback in `supabase/migrations/rollbacks/`. **Not applied to production at
-  the time of writing; applying it needs the owner's approval.**
+  rollback in `supabase/migrations/rollbacks/`. **Applied to production on
+  2026-12-13** with the owner's approval (PR #248, merge `51f80e4`): one atomic
+  `execute_sql` block that asserted the new body's hash and the unchanged grants
+  before pinning the registry row by hand. Live probes afterwards matched the
+  rehearsal for a client, a coach, an admin, no identity and `anon`.
 - **Why:** the 2026-11-04 audit found `ensure_subscription_notifications(uuid)`
   executable by every signed-in user with no check on who was calling, and
   `rpm_touch_updated_at()` with a role-mutable `search_path` (advisor lint
@@ -1633,8 +1636,15 @@ Verification legend:
 
 - **Date:** 2026-12-13
 - **Migration:** `20261213000100_revoke_notify_from_authenticated.sql`, paired
-  rollback in `supabase/migrations/rollbacks/`. Stacked on SEC1. **Not applied
-  to production at the time of writing; applying it needs the owner's approval.**
+  rollback in `supabase/migrations/rollbacks/`. Stacked on SEC1. **Applied to
+  production on 2026-12-13** with the owner's approval, before its pull request
+  (#249) was merged. The apply was one atomic block that revoked the grant and
+  then ran the legitimate paths in a sub-transaction that always rolled back; the
+  revoke was kept only because a coach's `set_client_phase` and a final-week
+  client's `ensure_subscription_notifications` both still produced
+  notifications. Afterwards the grant list read `postgres` and `service_role`
+  only, the security advisor's authenticated-executable count fell from 25 to 24,
+  and the search-path lint cleared.
 - **Why:** ISSUE_LOG #30. `notify()` authorizes from a caller-supplied actor, so
   any signed-in user could write a notification to any other user. SEC1 closed
   one route to it (`ensure_subscription_notifications`); this closes the direct
