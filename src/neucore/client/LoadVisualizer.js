@@ -63,6 +63,10 @@ export class LoadVisualizer {
     if (!this.host || this._disposed) return;
     this.host.innerHTML = '';
 
+    if (!BodyCanvas.isSupported()) {
+      this.host.innerHTML = `<div style="font-size:12px;letter-spacing:.04em;text-transform:none">3D view isn't available on this device</div>`;
+      return;
+    }
     this.bodyCanvas = new BodyCanvas(this.host);
 
     const loader = document.createElement('div');

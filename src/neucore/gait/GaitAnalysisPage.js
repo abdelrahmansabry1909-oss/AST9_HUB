@@ -115,6 +115,10 @@ export class GaitAnalysisPage {
     this._simReady = false;
     wrap.innerHTML = '';
 
+    if (!BodyCanvas.isSupported()) {
+      wrap.innerHTML = `<div class="gait-loader"><div class="gait-loader-error-desc">3D view isn't available on this device</div></div>`;
+      return;
+    }
     this.bodyCanvas = new BodyCanvas(wrap);
     this._analysisMode = false;
 
