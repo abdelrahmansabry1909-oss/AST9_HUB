@@ -441,10 +441,10 @@
     "expected": {
       "PUBLIC": false,
       "anon": false,
-      "authenticated": true,
+      "authenticated": false,
       "service_role": true
     },
-    "rationale": "Authenticated app flows and trusted trigger or cron paths use this sole notification insert rail, which authorizes its actor internally.",
+    "rationale": "Only SECURITY DEFINER trigger and RPC functions and the service-role pulse-alerts edge function call this. Direct authenticated execution was removed because the caller could choose the actor (ISSUE_LOG #30).",
     "source": "20260530202555_notifications_inbox.sql",
     "confidence": "high",
     "decision": "approved"
