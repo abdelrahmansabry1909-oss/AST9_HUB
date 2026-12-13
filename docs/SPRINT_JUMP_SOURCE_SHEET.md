@@ -1,10 +1,16 @@
 # Sprint, jump and landing: source sheet (DRAFT, owner approval required)
 
-Status: **draft. Nothing here is approved for use in code.** Written 2026-12-13.
+Status: **N1 to N14 APPROVED by the owner on 2026-12-13 as labelled illustration constants only.** Section 3 is not approved. Written 2026-12-13.
 Owner decision 2026-12-13: **NSCA only.** Section 3 (literature) is dropped from scope and kept as a record, not a to-do.
 Companion to `docs/SPRINT_JUMP_SIMULATION_SPEC.md`. Every constant that may
 move the skeleton must be listed here with its source, and the owner approves
 it line by line before it is used. Unapproved lines must not appear in `src/`.
+
+Defaults in force because the owner did not answer them (2026-12-13): D8 stays (measured
+values only, no grading); the lane stays admin-only (D1); findings flag and label, they do
+not change the pose. N1 to N3 are block-start values: the book does not define "lower leg
+angle" in the text read, so check figure 19.7 before mapping them onto the rig. A 20 m
+test is likely a standing start, where only N4 and N8 clearly apply.
 
 Rules (from the spec and docs/DECISIONS.md):
 
@@ -29,20 +35,20 @@ Page numbers are the book's printed pages unless marked "ch.".
 
 | ID | Quantity | Value as stated | Where | Use proposed | Approved? |
 |---|---|---|---|---|---|
-| N1 | Front lower-leg angle in the sprint start set position | about 90 deg, in elite sprinters | p.530, sprint checklist | Illustration of the set position only | owner: ___ |
-| N2 | Rear lower-leg angle in the set position | about 133 deg, in elite sprinters | p.530 | same | ___ |
-| N3 | Front-leg knee angle leaving the blocks | about 160 deg, in elite male sprinters | p.530 | same | ___ |
-| N4 | Elbow angle of the rear arm at the start | about 100 to 120 deg | ch.19, start technique | arm pose in the start | ___ |
-| N5 | Body position by about 20 m | nearly upright; head neutral, rising with the torso | p.530 | when the figure becomes upright | ___ |
-| N6 | Max-velocity posture | shoulders over hips over the stance foot ("stacked") | p.530 | upright posture, no lean value | ___ |
-| N7 | Joint actions in max-velocity flight and support (hip, knee, ankle: concentric or eccentric, by phase) | qualitative list, no angles | p.531, figure 19.10 | **ordering of phases and which joint is flexing or extending**, not magnitudes | ___ |
-| N8 | Swing-leg recovery in the first steps | low to the ground, toes barely off | p.530 | start animation cue | ___ |
-| N9 | Landing position when stepping off a box (depth jump) | about 90 deg hip and knee flexion, both feet; step straight out, do not jump up | exercise 18.37, p.509 | landing pose illustration | ___ |
-| N10 | Box heights for depth jumps | 16 to 42 in (41 to 107 cm) recommended; 30 to 32 in typical; 18 in or less above 100 kg | ch.18, "Depth Jumping" | label of the recorded drop height only | ___ |
-| N11 | Reactive strength index | jump height divided by contact time; boxes 20, 30, 40 cm; best of three | ch.13, test 13.8 | formula (arithmetic, not a norm) | ___ |
-| N12 | Change-of-direction regime | shallow cuts under 75 deg with contact under about 250 ms behave like speed work; cuts at or above 75 deg often exceed 250 ms | ch.19, agility | wording of a label only | ___ |
-| N13 | Change-of-direction cues | low centre of mass, more knee flexion entering the cut, little trunk rotation, more lateral trunk tilt in 180 deg turns | ch.19 | marker semantics, no angle | ___ |
-| N14 | Static squat jump start | 90 deg hip and 90 deg knee flexion | ch.18 | start pose of a squat jump | ___ |
+| N1 | Front lower-leg angle in the sprint start set position | about 90 deg, in elite sprinters | p.530, sprint checklist | Illustration of the set position only | owner, 2026-12-13 |
+| N2 | Rear lower-leg angle in the set position | about 133 deg, in elite sprinters | p.530 | same | owner, 2026-12-13 |
+| N3 | Front-leg knee angle leaving the blocks | about 160 deg, in elite male sprinters | p.530 | same | owner, 2026-12-13 |
+| N4 | Elbow angle of the rear arm at the start | about 100 to 120 deg | ch.19, start technique | arm pose in the start | owner, 2026-12-13 |
+| N5 | Body position by about 20 m | nearly upright; head neutral, rising with the torso | p.530 | when the figure becomes upright | owner, 2026-12-13 |
+| N6 | Max-velocity posture | shoulders over hips over the stance foot ("stacked") | p.530 | upright posture, no lean value | owner, 2026-12-13 |
+| N7 | Joint actions in max-velocity flight and support (hip, knee, ankle: concentric or eccentric, by phase) | qualitative list, no angles | p.531, figure 19.10 | **ordering of phases and which joint is flexing or extending**, not magnitudes | owner, 2026-12-13 |
+| N8 | Swing-leg recovery in the first steps | low to the ground, toes barely off | p.530 | start animation cue | owner, 2026-12-13 |
+| N9 | Landing position when stepping off a box (depth jump) | about 90 deg hip and knee flexion, both feet; step straight out, do not jump up | exercise 18.37, p.509 | landing pose illustration | owner, 2026-12-13 |
+| N10 | Box heights for depth jumps | 16 to 42 in (41 to 107 cm) recommended; 30 to 32 in typical; 18 in or less above 100 kg | ch.18, "Depth Jumping" | label of the recorded drop height only | owner, 2026-12-13 |
+| N11 | Reactive strength index | jump height divided by contact time; boxes 20, 30, 40 cm; best of three | ch.13, test 13.8 | formula (arithmetic, not a norm) | owner, 2026-12-13 |
+| N12 | Change-of-direction regime | shallow cuts under 75 deg with contact under about 250 ms behave like speed work; cuts at or above 75 deg often exceed 250 ms | ch.19, agility | wording of a label only | owner, 2026-12-13 |
+| N13 | Change-of-direction cues | low centre of mass, more knee flexion entering the cut, little trunk rotation, more lateral trunk tilt in 180 deg turns | ch.19 | marker semantics, no angle | owner, 2026-12-13 |
+| N14 | Static squat jump start | 90 deg hip and 90 deg knee flexion | ch.18 | start pose of a squat jump | owner, 2026-12-13 |
 
 **Population values seen but NOT proposed for use** (D8 risk: they are
 elite-versus-novice norms): max velocity about 12.6 vs 11.3 m/s, stride rate
