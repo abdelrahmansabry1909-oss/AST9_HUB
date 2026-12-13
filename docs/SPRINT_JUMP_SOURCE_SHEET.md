@@ -12,6 +12,13 @@ not change the pose. N1 to N3 are block-start values: the book does not define "
 angle" in the text read, so check figure 19.7 before mapping them onto the rig. A 20 m
 test is likely a standing start, where only N4 and N8 clearly apply.
 
+**Figure 19.7 checked 2026-12-13 (PDF page 545, printed p.529):** it is a photograph of one
+athlete in two frames during the initial acceleration. It has no angle markup and the text on
+p.530 does not define "lower leg angle" (to the ground, to the thigh, or other). So N1 to N3
+cannot be mapped onto the skeleton without guessing a convention. Decision: N1 to N3 may be
+shown only as labelled numbers ("elite start set position, illustration"), never applied to a
+bone. N4 and N8 are unaffected.
+
 Rules (from the spec and docs/DECISIONS.md):
 
 - D8: no scores, norms, percentiles or "good/poor" grading. Population values
@@ -94,3 +101,11 @@ a normal browser) so they can be read here.
 - N12, N13: wording of coach-facing labels for change of direction.
 - Continuous joint-angle curves for running, jumping and shuffling are **not**
   available from approved sources and stay out until section 3 is read and approved.
+
+## 6. Owner decision, 2026-12-13: leg rate is illustration-only
+
+Stride and cadence cannot be derived from recorded times, and no step-count test key exists.
+The owner chose an **illustration-only leg rate**: one fixed constant set in code, not derived
+from the athlete's speed, never shown as a number, and labelled on screen as not measured.
+The NSCA elite and novice stride rates stay excluded (D8). If a real step count is ever
+recorded, it replaces the constant.
