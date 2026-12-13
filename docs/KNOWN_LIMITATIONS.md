@@ -15,9 +15,10 @@ baseline to five synthetic identities and 18 reset relations. P3A-2D1 adds a
 database-layer subscription write authorization matrix (`staging:authz-subscriptions`),
 whose first staging run exposed an `anon` EXECUTE grant drift. After the forward
 ACL-hardening migration, the corrected matrix passed 24/24 and both system-only
-RPC boundaries rejected `anon` and authenticated probes. Durable system-RPC
-execution coverage is prepared in the current P3A-2D1 branch but remains
-unmerged. Write specs for assessment save and program draft/publish remain
+RPC boundaries rejected `anon` and authenticated probes. Four database-level
+authorization suites (subscriptions, system RPCs, workout writes, client writes)
+are on `main`, with a manual workflow (`staging-authz.yml`) to run them; GitHub
+shows no run of that workflow as of 2026-12-12. Write specs for assessment save and program draft/publish remain
 pending, as does all
 browser-level write coverage. Workout completion additionally requires the
 database gate in L12. See [RUNBOOK.md](RUNBOOK.md) and
@@ -68,7 +69,8 @@ paired rollbacks drop only what was added. The same reasoning does **not** exten
 to the D11 gate or the `service_role` revoke, which alter live tables and
 predicates and remain unapplied pending staging.
 
-**Nothing is requestable yet.** All eight `package_prices` rows ship with
+**At migration time nothing was requestable (superseded; see the 2026-12-12
+status at the end of this entry).** All eight `package_prices` rows ship with
 `charge_amount_minor` NULL and `active` false, and `payment_settings` ships empty
 and disabled. Until the owner sets the EGP amounts, activates the tiers, and
 configures the payment link, every self-service request is refused by design. A
@@ -82,6 +84,17 @@ root `BUSINESS_MODEL_AUTH_BILLING_PLAN.md`.
 **Real authenticated smoke has not been performed.** Verification is
 database-level only; no coach has completed a request, transfer, or approval
 through the browser.
+
+**Status 2026-12-12, read from production (aggregate counts only):**
+`payment_settings` holds a payment link and has requests enabled; all 8
+`package_prices` rows are priced and active; `coach_payment_requests` holds 2
+rows, 1 approved and 1 rejected. So the manual path has been used end to end at
+the database level, and the paragraph above saying every tier ships inactive
+describes the migration's initial state, not production. Nothing records whether
+those two requests came from a real browser session or from test activity, so
+the no-authenticated-smoke statement above still stands. Still true: no payment
+provider is live, and every payment depends on the owner confirming an external
+transfer by hand.
 
 ## L5 — Athletic Performance is not production-ready
 The Athletic lane is an admin-only locked preview (PR #72). It must not be exposed
@@ -120,7 +133,9 @@ authorization matrix at the database layer. Its first live run denied every
 unauthorized write but exposed that signed-out callers could enter the
 subscription SECURITY DEFINER RPC before its internal role check. The ACL
 hardening is applied to staging; the 24/24 rerun and four system-RPC boundary
-probes passed. The durable system-RPC command remains unmerged. The write-flow
+probes passed. The durable system-RPC command is merged (`staging:authz-system-rpcs`, with
+`authz-workout-writes` and `authz-client-writes`); the manual workflow has no run
+on record as of 2026-12-12. The write-flow
 browser specs and the video-modal regression remain pending.
 
 The isolated staging project lives in a **separate Supabase organization** from
@@ -249,6 +264,11 @@ rate limit) is live and its email delivery was verified end-to-end on 2026-08-02
 It is **not represented in this repository in any form**, so if someone deletes
 or disables it, nothing here would detect that and alerting would fail silently.
 Re-verifying it is a manual dashboard check. See DEV_LOG O2.
+
+**Related, 2026-12-12:** the scheduled `Ops Health Check` workflow is the one
+automated detector that does exist. It is set to run every 6 hours, but GitHub
+ran it one to three times a day, and its latest 40 runs (22 November to 12
+December) all passed. It does not check that the Sentry rule still exists.
 
 ## L17 - The backup script has never produced a restore
 `scripts/db-backup.mjs` is guard-verified (it refuses a non-production link, a
@@ -473,3 +493,18 @@ assessment is the test.
 **This is an owner action.** Claude has no credentials and must not obtain any.
 One assessment run end to end would close all four at once — or find something
 no instrument used here could reach, which is the more valuable outcome.
+
+**Status 2026-12-12, read from production:** the save path has run at least
+once since it deployed. 1 of 18 `rehab_objective_assessments` rows now holds
+upper-body values, so the "0 rows" statement above is out of date and item 1
+has happened. Items 2 to 4 (the hologram recolouring, the scapular chart's
+natural reveal, the save-failure warning) are still unobserved, as is the RPM
+timeline in L14. The last account sign-in was 2026-11-08; none in the 30 days
+before 2026-12-12.
+
+**Added 2026-12-13:** the sign-in path for each role has also not been
+exercised by a real session since `ensure_subscription_notifications` gained a
+caller check and `notify()` lost direct execute (ISSUE_LOG #30, DEV_LOG SEC1
+and SEC2). Both were verified at the database layer with impersonated callers.
+One sign-in as a client, a coach and the admin closes this and the items above
+together.

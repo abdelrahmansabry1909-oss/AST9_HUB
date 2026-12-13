@@ -1,14 +1,14 @@
 # PROJECT_STATUS.md — NeuCore Platform
 
-## ▶ CURRENT STATE (2026-08-27)
+## ▶ CURRENT STATE (2026-12-13)
 
 > **Start here instead:** [`docs/PROJECT_INDEX.md`](docs/PROJECT_INDEX.md) is the
 > maintained entry point, with [`docs/DEV_LOG.md`](docs/DEV_LOG.md) for what
 > shipped and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) for what is
 > missing. This file is kept for its historical phase ledger.
 
-**Live:** `origin/main` @ `73be2be` · GitHub Pages <https://abdelrahmansabry1909-oss.github.io/AST9_HUB/> (auto-deployed by `.github/workflows/deploy.yml`).
-**Supabase:** `byquokhcbagofshsclfy` (eu-central-1, Postgres 17) · **73 migrations** · **11 edge functions** · **390 unit tests** · **owner-only admin verified live (`admin_count = 1`)**.
+**Live:** `origin/main` @ `51f80e4` · GitHub Pages <https://abdelrahmansabry1909-oss.github.io/AST9_HUB/> (auto-deployed by `.github/workflows/deploy.yml`).
+**Supabase:** `byquokhcbagofshsclfy` (eu-central-1, Postgres 17) · **74 migration files** · **11 edge functions** · **398 unit tests** · **owner-only admin verified live (`admin_count = 1`)**.
 
 > The detailed body below this section is an older **handoff snapshot (2026-06-09)** written in the legacy `Feature 1–8 (F-N)` numbering and frozen at the F1–F6 era. Everything from **Phase 2 onward** uses the newer `Phase N` scheme summarized here. When the two disagree, trust this section + the per-phase docs.
 
@@ -33,6 +33,7 @@
 | A | Frontend surface polish — **Antigravity** | PR #49 (merged → `1f4dc4d`) |
 | MA | Full-body movement analysis — levelled gait engines, cross-region integration engine, folding result panels, scapular activation chart. Frontend only; no DB/edge/auth change. **Implemented by Claude at the owner's direct instruction**, which is a deliberate exception to the agent split above. | PR #207 (`b07a8b4`), PR #208 (`cb6a553`), PR #209 (`b98bf9a`); `js/integrationEngine.js`, `js/panelFold.js`, `src/neucore/simulation/ShoulderActivation*.js`; DEV_LOG *NeuCore movement scoring*; ISSUE_LOG #26–#28 |
 | MB | The assessment survives being saved — 21 columns added to `rehab_objective_assessments` **and applied to production**, the write path raised from 45 to 70 columns (4 of which had columns since the table was created and were silently discarded), the upper body wired to the 3D body map on Neumann lumbar norms, and a failed save no longer reported as success. | PR #210 (`fe86f45`), PR #211 (`7d90139`), PR #212 (`73be2be`); migration `20260809000000`; KNOWN_LIMITATIONS L21 (closed) / L22 (resolved); ISSUE_LOG #29; DECISIONS D18 |
+| SEC | Two production security fixes, applied 2026-12-13: `ensure_subscription_notifications` checks its caller, and `notify()` can no longer be executed by signed-in users because it trusted a caller-supplied actor. Rehearsed in aborted transactions, then applied as atomic self-checking blocks. | PR #248 (`51f80e4`), PR #249 (pending); migrations `20261213000000`, `20261213000100`; DEV_LOG SEC1, SEC2; ISSUE_LOG #30; DECISIONS D20 |
 
 Also live: community privacy + realtime scoping (`20260614040000_community_privacy_realtime.sql`).
 

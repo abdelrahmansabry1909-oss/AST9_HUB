@@ -636,6 +636,48 @@ Windows-user encrypted outside the repository. Remaining P3A-2 write flows
 (assessment save, program draft/publish, workout completion) and all browser-level
 write specs remain pending.
 
+### Applying a migration to production: the SEC1/SEC2 record (2026-12-13)
+
+This records what was done for `20261213000000` and `20261213000100`. It is a
+record, not a standing authorization, and it does not relax the warning above.
+
+**Prerequisite 1 (registry reconciled), checked on 2026-12-13.** 75 repository
+versions against 99 registry rows: 74 repository versions are present, 25 rows
+are the differently versioned historical ones the reconciliation retained, and
+one repository version is absent, `20260730100000` (the `service_role` revoke on
+the role predicates, merged but never applied). It was not touched. It is the
+version a bulk push would apply unexpectedly.
+
+**How the two were applied.** Each migration went through `execute_sql` as one
+`DO` block, so it was atomic. The block preflighted the state, ran the DDL,
+asserted the new function body's hash and the unchanged grants, and inserted the
+registry row last. For the `notify()` revoke the block also ran the legitimate
+notification paths in a sub-transaction that always rolled back, and kept the
+revoke only if they still worked. Both were rehearsed first in a block that ended
+in a deliberate exception, so nothing persisted.
+
+**What it does not satisfy.** The registry rows were written by hand
+(`version` and `name` only, like the 2026-08-27 precedent). They were inserted in
+the same transaction as the asserted DDL, so a row cannot exist without the
+change, which answers the stated risk of a registry claiming an unapplied state.
+It is still the mechanism the warning above says not to repeat without separate
+approval; the owner approved applying these two, and the pull request
+descriptions stated the method. Prerequisites 2 and 3 (prove the channel applies
+exactly one reviewed file and records its exact version) were met only by the
+atomic block and a post-apply query.
+
+**Verification after applying.** Function body hashes against the committed
+files; grants on both functions; registry rows; security advisor (authenticated
+executable definers 25 to 24, mutable search path cleared); live impersonated
+probes for a client, a coach, an admin, no identity and `anon`; subscription
+count, probe rows and temp objects unchanged. **Real authenticated smoke was not
+performed.**
+
+**Rollbacks:** `supabase/migrations/rollbacks/20261213000000_..._down.sql` and
+`..._000100_..._down.sql`. The second reopens ISSUE_LOG #30. Roll back at once if
+sign-in fails for any role, a coach or admin loses a notification they used to
+get, or `anon` gains execute on either function.
+
 ### Isolated staging schema baseline (P3A-2B)
 
 The reviewed, schema-only production baseline is stored at
