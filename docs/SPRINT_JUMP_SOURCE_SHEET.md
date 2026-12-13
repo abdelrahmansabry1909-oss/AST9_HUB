@@ -1,6 +1,7 @@
 # Sprint, jump and landing: source sheet (DRAFT, owner approval required)
 
 Status: **draft. Nothing here is approved for use in code.** Written 2026-12-13.
+Owner decision 2026-12-13: **NSCA only.** Section 3 (literature) is dropped from scope and kept as a record, not a to-do.
 Companion to `docs/SPRINT_JUMP_SIMULATION_SPEC.md`. Every constant that may
 move the skeleton must be listed here with its source, and the owner approves
 it line by line before it is used. Unapproved lines must not appear in `src/`.
@@ -52,7 +53,7 @@ athlete" illustration, which needs a separate owner decision.
 **What the book does not contain:** hip, knee or ankle angle curves across a
 stride, a jump, a landing or a shuffle. It cannot supply per-phase angles.
 
-## 3. UNVERIFIED candidates (do not use until a full text is read)
+## 3. DROPPED: literature candidates (owner chose NSCA only; never verified, never use)
 
 | ID | Movement | Source | What the search summary says | What must be read |
 |---|---|---|---|---|
@@ -66,7 +67,7 @@ stride, a jump, a landing or a shuffle. It cannot supply per-phase angles.
 | L8 | Cutting angle effect | PMC11579863 | 90 deg cut: more knee flexion range than 45 deg | Values and definitions |
 | L9 | Open mocap | CMU database; AMASS | CMU reported free with credit; AMASS non-commercial | CMU's own licence page; whether running or jump clips exist |
 
-## 4. Why section 3 is unverified
+## 4. Why section 3 was never verified
 
 On 2026-12-13 fetches of PMC6684547, PMC5763249, PMC7462170, PMC10170540 and
 PMC11208864 returned a browser-verification page instead of the article, and the
