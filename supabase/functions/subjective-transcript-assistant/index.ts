@@ -36,7 +36,11 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { requireRole, rateLimit, json, corsHeaders, HttpError } from "../_shared/auth.ts";
 
 // ── Limits ──────────────────────────────────────────────────────
-const MAX_TRANSCRIPT = 16000;   // chars — keeps prompt + cost bounded
+// chars — keeps prompt + cost bounded. 60 000 is about an hour of speech
+// (~800 chars/min, an estimate): one Anthropic call, no chunking, so no fact
+// can be lost at a chunk boundary. js/transcriptAssistant.js MAX must stay
+// <= this value (tests/unit/transcript-length-cap.test.js).
+const MAX_TRANSCRIPT = 60000;
 const MIN_TRANSCRIPT = 12;      // below this there's nothing to extract
 const LANGS = ["ar", "en", "mixed"] as const;
 
