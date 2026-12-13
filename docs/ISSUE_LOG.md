@@ -646,3 +646,46 @@
   mutation-proven against all five regressions (a discarded error, a checked
   error not acted on, a dropped `await`, the restored `console.warn` swallow,
   and an unwrapped Sentry call).
+
+## 30. notify() authorizes the actor it is told about, so any signed-in user can notify any other user (OPEN 2026-12-13)
+- **Status:** OPEN. Not fixed by `20261213000000_advisor_function_followups.sql`,
+  which was scoped to two named advisor items. Found while writing it and
+  verified in production by a probe that aborted, so nothing persisted
+  (`type = 'probe'` rows afterwards: 0).
+- **Mechanism:** `notify()` sets `v_actor := COALESCE(p_actor_id, auth.uid())`
+  and allows the insert when `v_actor = p_recipient_id`. `p_actor_id` is an
+  argument the caller supplies, and `authenticated` holds EXECUTE. A user who
+  names the victim as both actor and recipient is authorized as if the victim
+  had acted.
+- **Evidence:** as a client, `notify(recipient => B, actor => B)` was ALLOWED;
+  the same call without the spoofed actor was DENIED.
+  `ensure_subscription_notifications(uuid)` was a second route to the same
+  place (it passes the target client as the actor); the migration closes that
+  route only.
+- **Impact:** any signed-in user who knows another user's id can put arbitrary
+  title, body and link text into that user's inbox, recorded as sent by the
+  victim. The app escapes both fields when it renders them
+  (`js/notificationsService.js`, `esc()`), so this is not stored XSS. The
+  realistic harm is a spoofed in-app message, for example fake payment
+  instructions in a flow that already depends on manual InstaPay. Staff ids are
+  visible to coaches by design (`profiles_select_scoped`), so a coach can target
+  the owner.
+- **Why it went unnoticed:** the ACL manifest records `notify` as authorizing
+  "its actor internally". That is only true if the caller cannot choose the
+  actor.
+- **Proposed fix, rehearsed and not applied:**
+  `REVOKE EXECUTE ON FUNCTION public.notify(...) FROM authenticated`. Nothing in
+  `js/` or `src/` calls it; the nine functions that do are all `SECURITY DEFINER`
+  owned by `postgres`; `pulse-alerts` calls it with the service-role client.
+  Rehearsed in an aborted transaction: the spoofed call was DENIED, a client
+  calling `ensure_subscription_notifications` for themselves still succeeded,
+  and `postgres` and `service_role` kept EXECUTE.
+- **What applying it requires:** an intentional ACL contract change.
+  `tests/acl-expectations.json` pins `notify` as `authenticated: true`, so the
+  manifest entry and `ACL_CONTRACT_FINGERPRINT` in
+  `tests/unit/function-acl-guard.test.js` change in the same commit, plus a
+  paired rollback and an owner decision.
+- **Related, pre-existing:** `rpm_touch_updated_at()` is approved in the manifest
+  with no API-role EXECUTE, but production still grants it to `PUBLIC`, `anon`,
+  `authenticated` and `service_role`. That is the production-parity gap issue
+  #16 already tracks.

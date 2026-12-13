@@ -190,7 +190,7 @@
       "service_role": false
     },
     "rationale": "Auth initialization calls this for the signed-in client and the body rejects any other user id.",
-    "source": "20260530202555_notifications_inbox.sql",
+    "source": "20261213000000_advisor_function_followups.sql",
     "confidence": "high",
     "decision": "approved"
   },
