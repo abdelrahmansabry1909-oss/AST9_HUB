@@ -1,0 +1,89 @@
+# Sprint, jump and landing: source sheet (DRAFT, owner approval required)
+
+Status: **draft. Nothing here is approved for use in code.** Written 2026-12-13.
+Companion to `docs/SPRINT_JUMP_SIMULATION_SPEC.md`. Every constant that may
+move the skeleton must be listed here with its source, and the owner approves
+it line by line before it is used. Unapproved lines must not appear in `src/`.
+
+Rules (from the spec and docs/DECISIONS.md):
+
+- D8: no scores, norms, percentiles or "good/poor" grading. Population values
+  below (elite vs novice) are **context for a labelled illustration only** and
+  must never be shown as a standard the athlete is compared against.
+- Nothing is copied from a table; only single values with their location.
+- A value is **VERIFIED** only if I read it in the source text. Everything else is
+  **UNVERIFIED** (a search summary or abstract) and may not be used.
+
+## 1. What was actually read
+
+| Source | Read? | How |
+|---|---|---|
+| NSCA, *Essentials of Strength Training and Conditioning*, 4th ed. (owner's PDF) | **Yes**, Chapters 13, 18, 19 (text layer) | Local copy, owner-supplied. Reference-only: no tables are copied. |
+| Literature in section 3 | **No** | Full texts could not be retrieved (see section 4). Search summaries only. |
+| EXOS material | **No** | No EXOS file was found on the owner's drives. |
+
+## 2. VERIFIED entries (NSCA 4th ed.)
+
+Page numbers are the book's printed pages unless marked "ch.".
+
+| ID | Quantity | Value as stated | Where | Use proposed | Approved? |
+|---|---|---|---|---|---|
+| N1 | Front lower-leg angle in the sprint start set position | about 90 deg, in elite sprinters | p.530, sprint checklist | Illustration of the set position only | owner: ___ |
+| N2 | Rear lower-leg angle in the set position | about 133 deg, in elite sprinters | p.530 | same | ___ |
+| N3 | Front-leg knee angle leaving the blocks | about 160 deg, in elite male sprinters | p.530 | same | ___ |
+| N4 | Elbow angle of the rear arm at the start | about 100 to 120 deg | ch.19, start technique | arm pose in the start | ___ |
+| N5 | Body position by about 20 m | nearly upright; head neutral, rising with the torso | p.530 | when the figure becomes upright | ___ |
+| N6 | Max-velocity posture | shoulders over hips over the stance foot ("stacked") | p.530 | upright posture, no lean value | ___ |
+| N7 | Joint actions in max-velocity flight and support (hip, knee, ankle: concentric or eccentric, by phase) | qualitative list, no angles | p.531, figure 19.10 | **ordering of phases and which joint is flexing or extending**, not magnitudes | ___ |
+| N8 | Swing-leg recovery in the first steps | low to the ground, toes barely off | p.530 | start animation cue | ___ |
+| N9 | Landing position when stepping off a box (depth jump) | about 90 deg hip and knee flexion, both feet; step straight out, do not jump up | exercise 18.37, p.509 | landing pose illustration | ___ |
+| N10 | Box heights for depth jumps | 16 to 42 in (41 to 107 cm) recommended; 30 to 32 in typical; 18 in or less above 100 kg | ch.18, "Depth Jumping" | label of the recorded drop height only | ___ |
+| N11 | Reactive strength index | jump height divided by contact time; boxes 20, 30, 40 cm; best of three | ch.13, test 13.8 | formula (arithmetic, not a norm) | ___ |
+| N12 | Change-of-direction regime | shallow cuts under 75 deg with contact under about 250 ms behave like speed work; cuts at or above 75 deg often exceed 250 ms | ch.19, agility | wording of a label only | ___ |
+| N13 | Change-of-direction cues | low centre of mass, more knee flexion entering the cut, little trunk rotation, more lateral trunk tilt in 180 deg turns | ch.19 | marker semantics, no angle | ___ |
+| N14 | Static squat jump start | 90 deg hip and 90 deg knee flexion | ch.18 | start pose of a squat jump | ___ |
+
+**Population values seen but NOT proposed for use** (D8 risk: they are
+elite-versus-novice norms): max velocity about 12.6 vs 11.3 m/s, stride rate
+4.63 vs 4.43 per s, stride length 2.70 vs 2.56 m, ground contact 0.087 vs 0.101 s
+(p.530). They may only appear, if at all, as a clearly labelled "reference
+athlete" illustration, which needs a separate owner decision.
+
+**What the book does not contain:** hip, knee or ankle angle curves across a
+stride, a jump, a landing or a shuffle. It cannot supply per-phase angles.
+
+## 3. UNVERIFIED candidates (do not use until a full text is read)
+
+| ID | Movement | Source | What the search summary says | What must be read |
+|---|---|---|---|---|
+| L1 | Max-velocity sprint | Nishimura and Kinomura, systematic review (PMC6684547) | Touchdown hip angle larger in athletes; take-off knee angle differs by group | Values, convention (is 180 deg full extension?), populations, speeds |
+| L2 | Sprint touchdown configuration | Springer, doi 10.1007/s40279-019-01138-1 | Faster sprinter more extended ankle and knee, more flexed hip at touchdown | Paywalled or login-gated here; what the paper is; values |
+| L3 | Speed vs stance time | Biomechanics of walking, running and sprinting (PubMed 7416353, 1980) | Stance 62% (walk), 31% (run), 22% (sprint) of the cycle | Confirm the numbers in the paper |
+| L4 | Drop landing | PMC5763249 | Peak hip about 61 deg, knee about 91.5 deg; initial contact about 21.6 deg | Task, group, sign convention, drop height |
+| L5 | Landing, healthy controls | SAGE doi 10.1177/2325967115576100 | Peak hip about 67 deg, knee about 82.5 deg | Task, sample, convention |
+| L6 | Countermovement jump | PMC10170540, PMC11208864, Konstanz proceedings | Hip and knee flexion coupling; depth affects height | Whether numeric angles are reported |
+| L7 | 45 deg side-step | PMC7462170 | Triplanar trunk, hip, knee time series in figures | Whether values are in text or only in figures |
+| L8 | Cutting angle effect | PMC11579863 | 90 deg cut: more knee flexion range than 45 deg | Values and definitions |
+| L9 | Open mocap | CMU database; AMASS | CMU reported free with credit; AMASS non-commercial | CMU's own licence page; whether running or jump clips exist |
+
+## 4. Why section 3 is unverified
+
+On 2026-12-13 fetches of PMC6684547, PMC5763249, PMC7462170, PMC10170540 and
+PMC11208864 returned a browser-verification page instead of the article, and the
+Springer article redirected to a login. I did not try to get past either. A
+programmatic route (the Europe PMC open-access full-text API) was blocked by the
+session's permission check and was not repeated. To finish section 3 the owner can
+either approve that route, or save the open-access PDFs locally (for example from
+a normal browser) so they can be read here.
+
+## 5. Proposed use, if lines are approved
+
+- N1 to N3, N8: sprint-start set position and exit pose, labelled "illustration".
+- N5 to N7: upright max-velocity posture and the **order** of joint actions; no
+  magnitudes.
+- N9, N10, N14: landing and squat-jump poses; the recorded drop height is shown as
+  the athlete's own number.
+- N11: reactive strength index arithmetic from the athlete's two recorded values.
+- N12, N13: wording of coach-facing labels for change of direction.
+- Continuous joint-angle curves for running, jumping and shuffling are **not**
+  available from approved sources and stay out until section 3 is read and approved.
