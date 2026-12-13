@@ -51,6 +51,16 @@
   // ── Gauge SVG (no dependency) ───────────────────────────────────
   // Semicircular gauge, 160×100 viewBox. Score 0–100 maps to 180° arc.
   function _gaugeSVG(score, color) {
+    if (score == null) return `
+      <svg viewBox="0 0 160 100" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"
+           style="display:block">
+        <path d="M16 80 A 64 64 0 0 1 144 80"
+              stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <text x="80" y="74" text-anchor="middle" font-family="var(--font-display,inherit)"
+              font-size="28" font-weight="700" fill="var(--text-primary,#fff)">${esc('–')}</text>
+        <text x="80" y="92" text-anchor="middle" font-size="9"
+              fill="var(--text-tertiary,#94a3b8)" letter-spacing="1">/ 100</text>
+      </svg>`;
     const s = Math.max(0, Math.min(100, Number(score) || 0));
     const angle  = Math.PI * (s / 100);              // 0..π
     const cx = 80, cy = 80, r = 64;
@@ -73,7 +83,7 @@
   }
 
   function _gaugeCard(label, score, sub) {
-    const tone = TONE_FOR(score);
+    const tone = score == null ? { color: 'var(--text-tertiary)', label: 'Not yet' } : TONE_FOR(score);
     return `
       <div class="prog-gauge" style="background:rgba(255,255,255,.02);border:1px solid var(--border-subtle);
                                      border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:6px;align-items:center">
@@ -92,7 +102,7 @@
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px">
         ${_gaugeCard('Overall',     row.overall,     'Composite of the three')}
         ${_gaugeCard('Compliance',  row.compliance,  `${row.workouts_completed_30d} workouts · ${row.routine_days_logged_30d} routine days`)}
-        ${_gaugeCard('Recovery',    row.recovery,    `${row.workouts_abandoned_30d} abandoned · ${row.alt_requests_30d} alt requests`)}
+        ${_gaugeCard('Recovery',    row.recovery,    row.recovery == null ? 'No training in the last 30 days' : `${row.workouts_abandoned_30d} abandoned · ${row.alt_requests_30d} alt requests`)}
         ${_gaugeCard('Performance', row.performance, `${row.exercises_tracked_30d} exercises tracked`)}
       </div>
       <div style="margin-top:10px;font-size:11px;color:var(--text-tertiary);text-align:center">
@@ -163,6 +173,7 @@
   function _renderTable(host, rows) {
     const sorted = rows.slice().sort((a, b) => {
       const av = a[_sortKey], bv = b[_sortKey];
+      // Null sorts with the lowest scores.
       const cmp = typeof av === 'string'
         ? String(av).localeCompare(String(bv))
         : (av ?? 0) - (bv ?? 0);
@@ -178,6 +189,7 @@
        </th>`;
 
     const cell = (score) => {
+      if (score == null) return `<td style="padding:10px 6px;text-align:center;font-weight:700;color:var(--text-tertiary)">${esc('–')}</td>`;
       const t = TONE_FOR(score);
       return `<td style="padding:10px 6px;text-align:center;font-weight:700;color:${t.color}">${Math.round(score)}</td>`;
     };
