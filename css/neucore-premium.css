@@ -55,7 +55,7 @@ body.nc-bright:not(.nc-client) {
 
   --nc-text-primary:   #1C1C1E;  /* premium navy ink */
   --nc-text-secondary: #49454F;  /* soft graphite */
-  --nc-text-muted:     #79747E;
+  --nc-text-muted:     #6F6A75;
 
   --nc-border:        rgba(0, 0, 0, 0.06);
   --nc-border-strong: #E2E2E6;
@@ -101,7 +101,7 @@ body.nc-bright:not(.nc-client) {
 
   --text-primary:   #1C1C1E;
   --text-secondary: #49454F;
-  --text-tertiary:  #79747E;
+  --text-tertiary:  #6F6A75;
 
   --shadow-sm:   0 1px 2px rgba(0,0,0,0.05);
   --shadow-md:   0 4px 6px -1px rgba(0,0,0,0.1);
@@ -1226,7 +1226,7 @@ body.nc-bright:not(.nc-client) .toast.info {
   border-color: rgba(91, 108, 255, 0.25) !important;
   background: rgba(91, 108, 255, 0.04) !important;
 }
-body.nc-bright:not(.nc-client) .toast.info .toast-icon { color: var(--nc-indigo) !important; }
+body.nc-bright:not(.nc-client) .toast.info .toast-icon { color: var(--nc-indigo-ink) !important; }
 
 body.nc-bright:not(.nc-client) .toast.warning {
   border-color: rgba(245, 158, 11, 0.25) !important;
@@ -2631,7 +2631,7 @@ body.nc-bright:not(.nc-client) .sidebar .nc-sidebar-sub {
   margin-top: 4px !important;
 }
 body.nc-bright:not(.nc-client) .sidebar .nav-section {
-  color: #79747E !important;
+  color: #6F6A75 !important;
   font-size: 11px !important;
   font-weight: 600 !important;
   text-transform: uppercase !important;
@@ -3455,7 +3455,7 @@ body.nc-bright:not(.nc-client) .nc-dash-eyebrow::before {
   box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.1) !important;
 }
 body.nc-bright:not(.nc-client) .nc-dash-eyebrow {
-  color: var(--nc-indigo) !important;
+  color: var(--nc-indigo-ink) !important;
 }
 
 /* 3. Card Overrides - crisp white & very subtle borders */
@@ -3491,7 +3491,7 @@ body.nc-bright:not(.nc-client) .stat-label {
   color: var(--nc-text-secondary) !important;
 }
 body.nc-bright:not(.nc-client) .nc-card-eyebrow {
-  color: var(--nc-indigo) !important;
+  color: var(--nc-indigo-ink) !important;
   font-weight: 600 !important;
 }
 
@@ -3618,7 +3618,7 @@ body.nc-bright:not(.nc-client) .nc-quick-btn:hover {
   transform: translateY(-1px) !important;
 }
 body.nc-bright:not(.nc-client) .nc-quick-btn-icon {
-  color: var(--nc-indigo) !important;
+  color: var(--nc-indigo-ink) !important;
 }
 
 /* 5. Objective Assessment Premium Polish */
@@ -3889,7 +3889,7 @@ body.nc-bright:not(.nc-client) .nc-dash-welcome-panel .nc-dash-eyebrow {
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
-  color: var(--nc-indigo) !important;
+  color: var(--nc-indigo-ink) !important;
   margin-bottom: 8px !important;
 }
 
@@ -3947,7 +3947,7 @@ body.nc-bright:not(.nc-client) .nc-quickstart-bar-integrated .step-item {
 }
 
 body.nc-bright:not(.nc-client) .nc-quickstart-bar-integrated .step-item:hover {
-  color: var(--nc-indigo) !important;
+  color: var(--nc-indigo-ink) !important;
 }
 
 body.nc-bright:not(.nc-client) .nc-quickstart-bar-integrated .step-badge {
@@ -3957,7 +3957,7 @@ body.nc-bright:not(.nc-client) .nc-quickstart-bar-integrated .step-badge {
   width: 22px !important;
   height: 22px !important;
   background: rgba(4, 120, 87, 0.06) !important;
-  color: var(--nc-indigo) !important;
+  color: var(--nc-indigo-ink) !important;
   border-radius: 9999px !important;
   font-size: 11px !important;
   font-weight: 700 !important;
@@ -5538,7 +5538,7 @@ body.nc-bright:not(.nc-client) .neu-input::placeholder,
 body.nc-bright:not(.nc-client) .form-input::placeholder,
 body.nc-bright:not(.nc-client) input::placeholder,
 body.nc-bright:not(.nc-client) textarea::placeholder {
-  color: #79747E !important;
+  color: #6F6A75 !important;
 }
 
 /* Badges */
@@ -5719,4 +5719,61 @@ body.nc-bright:not(.nc-client) .sidebar svg circle[stroke="#2DD4BF"] {
   font-size: 12px;
   color: #b9770b;
   line-height: 1.5;
+}
+
+/* Shared components keep their dark colors outside the bright shell. */
+body.nc-bright:not(.nc-client) .nc-topbar-user .topbar-avatar,
+body.nc-bright:not(.nc-client) .nc-quickstart-steps .step-item:hover,
+body.nc-bright:not(.nc-client) .nc-quickstart-steps .step-badge,
+body.nc-bright:not(.nc-client) .nc-schedule-item .time,
+body.nc-bright:not(.nc-client) .badge-info {
+  color: var(--nc-indigo-ink);
+}
+
+/* Matches the important notification-pill declaration at the desktop breakpoint. */
+@media (min-width: 901px) {
+  body.nc-bright:not(.nc-client) .sidebar .user-card #notif-bell.logout-icon {
+    color: var(--nc-indigo-ink) !important;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  background: var(--nc-bg-card);
+  color: var(--nc-text-primary);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.skip-link:focus-visible {
+  left: 8px;
+  top: 8px;
+  z-index: 9999;
+  outline: 2px solid var(--nc-indigo-ink);
+  outline-offset: 2px;
+}
+
+body.nc-bright:not(.nc-client) :where(button, a, [role="button"], [tabindex], input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--nc-indigo-ink);
+  outline-offset: 2px;
+}
+
+/* These selectors alone must beat existing important outline resets. */
+body.nc-bright:not(.nc-client) .btn:focus-visible,
+body.nc-bright:not(.nc-client) .neu-btn:focus-visible,
+body.nc-bright:not(.nc-client) .input:focus-visible,
+body.nc-bright:not(.nc-client) .neu-input:focus-visible,
+body.nc-bright:not(.nc-client) .form-input:focus-visible,
+body.nc-bright:not(.nc-client) .neu-textarea:focus-visible,
+body.nc-bright:not(.nc-client) .neu-select:focus-visible,
+body.nc-bright:not(.nc-client) input:focus-visible,
+body.nc-bright:not(.nc-client) select:focus-visible,
+body.nc-bright:not(.nc-client) textarea:focus-visible,
+body.nc-bright:not(.nc-client) .exercise-card[style*="outline"]:focus-visible,
+body.nc-bright:not(.nc-client) #tab-objective input[type="range"].pain-slider:focus-visible,
+body.nc-bright:not(.nc-client) #tab-objective input[type="range"]#joint-pain-slider:focus-visible,
+body.nc-bright:not(.nc-client) #tab-objective input[type="range"]#joint-pain-slider-dashboard:focus-visible,
+body.nc-bright:not(.nc-client) #tab-objective .pain-slider:focus-visible {
+  outline: 2px solid var(--nc-indigo-ink) !important;
+  outline-offset: 2px;
 }
