@@ -3,7 +3,6 @@ const SEGMENT_LABELS = Object.freeze({
 });
 
 export const SPRINT_TEST_KEYS = Object.freeze(['sprint_20m', 'split_0_10m', 'fly_30_40m']);
-export const SPRINT_ILLUSTRATION_CYCLE_HZ = 1.5;
 
 // Empty / one / older / tied latest: ties stay ambiguous for SprintMetrics.
 export function latestSprintResults(rows) {
@@ -32,7 +31,7 @@ export function sprintTableRows(segments) {
 export function sprintPlaybackLabels(playbackState) {
   return {
     button: playbackState === 'playing' ? 'Stop' : 'Play',
-    illustration: 'Illustration - movement is not measured',
+    note: 'Figure is held still. Ground speed is the recorded time. Limb movement is not shown.',
   };
 }
 

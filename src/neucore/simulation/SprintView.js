@@ -1,11 +1,10 @@
-import * as THREE from 'three';
 import { BodyCanvas } from '../core/BodyCanvas.js';
 import { GLBSkeleton } from '../skeleton/GLBSkeleton.js';
 import { LocomotionScene } from './LocomotionScene.js';
 import { StadiumEnvironment } from './StadiumEnvironment.js';
 import { deriveSprintSegments } from './SprintMetrics.js';
 import {
-  SPRINT_TEST_KEYS, SPRINT_ILLUSTRATION_CYCLE_HZ, latestSprintResults,
+  SPRINT_TEST_KEYS, latestSprintResults,
   sprintSegmentOptions, sprintTableRows, sprintPlaybackLabels, sprintRejectionText,
 } from './sprintViewHelpers.js';
 
@@ -48,45 +47,9 @@ function playbackControls(segments) {
   const play = element('button', 'btn btn-primary', labels.button);
   play.type = 'button';
   play.disabled = true;
-  const notice = element('p', '', labels.illustration);
+  const notice = element('p', '', labels.note);
   controls.append(label, play, notice);
   return { controls, select, play, notice };
-}
-
-function createIllustration(skeleton) {
-  const { L, R } = skeleton.getGaitBones();
-  const bind = new Map();
-  for (const side of [L, R]) {
-    Object.values(side).forEach((bone) => {
-      if (bone) bind.set(bone, bone.quaternion.clone());
-    });
-  }
-  const rotation = new THREE.Quaternion();
-  const axis = new THREE.Vector3(1, 0, 0);
-  const floorBox = new THREE.Box3();
-  const flex = (bone, angle) => {
-    if (bone) bone.quaternion.copy(bind.get(bone)).multiply(rotation.setFromAxisAngle(axis, angle));
-  };
-  return (elapsed) => {
-    const phase = elapsed * SPRINT_ILLUSTRATION_CYCLE_HZ * Math.PI * 2;
-    [L, R].forEach((side, index) => poseLimb(side, Math.sin(phase + index * Math.PI), flex));
-    // Clamp the whole posed foot geometry above the stadium plane, including toes.
-    skeleton._root.position.y = 0;
-    skeleton._root.updateMatrixWorld(true);
-    floorBox.makeEmpty();
-    for (const side of [L, R]) if (side.foot) floorBox.expandByObject(side.foot);
-    skeleton._root.position.y = Math.max(0, 0.01 - floorBox.min.y);
-  };
-}
-
-function poseLimb(side, wave, flex) {
-  // Arbitrary illustration amplitudes in radians; no measured or NSCA angles.
-  flex(side.thigh, -0.35 * wave);
-  flex(side.shank, 0.3 + 0.3 * wave);
-  flex(side.foot, -0.12 * wave);
-  flex(side.arm, 0.3 * wave);
-  flex(side.forearm, -0.45 + 0.15 * wave);
-  flex(side.ulna, -0.45 + 0.15 * wave);
 }
 
 async function readSprintResults(clientId) {
@@ -186,8 +149,6 @@ class SprintView {
       this.skeleton = skeleton;
       skeleton.setSkinVisible(false);
       skeleton.setHotspotsVisible(false);
-      this.pose = createIllustration(skeleton);
-      this.pose(0);
       this.ui.play.disabled = false;
     } catch (error) {
       skeleton?.destroy();
@@ -200,19 +161,11 @@ class SprintView {
 
   play(segment) {
     if (this.scene.isPlaying) { this.stop(); return; }
-    this.ui.notice.textContent = sprintPlaybackLabels('playing').illustration;
     this.ui.play.textContent = sprintPlaybackLabels('playing').button;
-    let elapsed = 0;
-    this.removePoseFrame = this.canvas.addFrameCallback((dt) => {
-      elapsed += dt;
-      this.pose(elapsed);
-    });
     this.scene.play({ ...segment, onComplete: () => this.stop() });
   }
 
   stop() {
-    this.removePoseFrame?.();
-    this.removePoseFrame = null;
     this.scene?.stop();
     if (this.ui) {
       this.ui.play.textContent = sprintPlaybackLabels('stopped').button;
@@ -225,7 +178,7 @@ class SprintView {
     this.environment?.dispose();
     this.skeleton?.destroy();
     this.canvas?.destroy();
-    this.scene = this.environment = this.skeleton = this.canvas = this.pose = null;
+    this.scene = this.environment = this.skeleton = this.canvas = null;
     this.ui = null;
   }
 
