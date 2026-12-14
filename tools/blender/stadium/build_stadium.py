@@ -498,6 +498,27 @@ def bone_material():
     return mat
 
 
+def mirror_axial_bones(parts):
+    """The GLB's pelvis, sacrum, coccyx, rib cage and vertebrae are half meshes (x >= 0): the
+    source file's Mirror modifier was never applied. Add a reflected copy of each, as the app
+    does in GLBSkeleton._mirrorAxialBones. Limbs already come as L/R pairs and are skipped.
+    Returns the copies that have no parent, so the caller can attach them with the hip."""
+    roots = []
+    for name, src in parts.items():
+        if src.type != "MESH" or name.endswith((".L", ".R")):
+            continue
+        xs = [(src.matrix_world @ v.co).x for v in src.data.vertices]
+        if min(xs) < -0.001 and max(xs) > 0.001:
+            continue
+        copy = src.copy()                     # shares the mesh; no children are copied
+        copy.name = src.name + "_mirror"
+        copy.scale.x = -copy.scale.x          # pivot is on the midline, so this reflects it
+        bpy.context.scene.collection.objects.link(copy)
+        if copy.parent is None:
+            roots.append(copy)
+    return roots
+
+
 def import_runner(glb_path):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(glb_path))
@@ -514,10 +535,12 @@ def import_runner(glb_path):
             o.data.materials.clear()
             o.data.materials.append(mat)
             o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+    mirror_roots = mirror_axial_bones(parts)
     runner = bpy.data.objects.new("Runner", None)
     bpy.context.scene.collection.objects.link(runner)
     runner.rotation_euler = (0, 0, math.radians(90))
-    parts["hip"].parent = runner
+    for root in [parts["hip"], *mirror_roots]:
+        root.parent = runner
     return runner, parts
 
 
