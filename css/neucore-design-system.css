@@ -409,7 +409,7 @@ body.nc-bright:not(.nc-client) {
 
   --nc-text-primary:   #1C1C1E;  /* ink */
   --nc-text-secondary: #49454F;
-  --nc-text-muted:     #79747E;
+  --nc-text-muted:     #6F6A75;
 
   --nc-border:        rgba(0, 0, 0, 0.06);
   --nc-border-strong: #E2E2E6;
@@ -442,7 +442,7 @@ body.nc-bright:not(.nc-client) {
 
   --text-primary:   #1C1C1E;
   --text-secondary: #49454F;
-  --text-tertiary:  #79747E;
+  --text-tertiary:  #6F6A75;
   --text-inverse:   #FFFFFF;
 
   --shadow-sm:   0 1px 2px rgba(0,0,0,0.05);

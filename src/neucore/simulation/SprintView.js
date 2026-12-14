@@ -56,7 +56,7 @@ function playbackControls(segments) {
   return { controls, select, play, notice };
 }
 
-function createIllustration(skeleton) {
+function createSourcedLegPose(skeleton) {
   const cycle = sprintLegCycle(sprintKinematics);
   const { L, R } = skeleton.getGaitBones();
   const bind = new Map();
@@ -191,7 +191,7 @@ class SprintView {
       this.skeleton = skeleton;
       skeleton.setSkinVisible(false);
       skeleton.setHotspotsVisible(false);
-      this.pose = createIllustration(skeleton);
+      this.pose = createSourcedLegPose(skeleton);
       this.pose(0);
       this.ui.play.disabled = false;
     } catch (error) {

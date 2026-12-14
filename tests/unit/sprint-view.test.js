@@ -184,3 +184,13 @@ test('start text quotes only the set pose and block timings and says the start i
   assert.match(text, /not drawn/);
   assert.doesNotMatch(text, /\b(grade|score|norm|normative|percentile|risk|good|bad|population)\b/i);
 });
+
+// Replaces PR #266's "no limb posing" guard: the figure may move again, but only from the table.
+test('the sprint view poses limbs only from the sourced table, never from invented waves', () => {
+  const view = readFileSync(new URL('../../src/neucore/simulation/SprintView.js', import.meta.url), 'utf8');
+  const helpers = readFileSync(new URL('../../src/neucore/simulation/sprintViewHelpers.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(view + helpers, /poseLimb|createIllustration|ILLUSTRATION_CYCLE|Math\.(sin|cos)\(/);
+  assert.match(view, /sprintLegCycle\(sprintKinematics\)/);
+  assert.match(view, /from '..\/..\/..\/docs\/data\/sprint_kinematics\.json'/);
+  assert.doesNotMatch(view, /side\.(arm|forearm|ulna)/);
+});

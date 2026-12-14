@@ -12,11 +12,11 @@ front of** the hip/knee (forward), negative when behind.
 
 Source: Mackala and Mero, *A Kinematics Analysis of Three Best 100 m Performances Ever*,
 J Hum Kinet 2013;36:149-160 (PMC3661886). Height 196 cm, mass 90 kg. Video analysis, so
-this is speed and stride data, **not joint angles**.
+this is speed and step data, **not joint angles**.
 
 Berlin 2009, 9.58 s (Table 3b, IAAF times):
 
-| Section | Time s | Speed m/s | Stride length m | Stride freq Hz |
+| Section | Time s | Speed m/s | Step length m | Step freq Hz |
 |---|---|---|---|---|
 | 0-10 | 1.89 | 5.26 | 1.43 | 3.68 |
 | 10-20 | 0.99 | 10.20 | 2.38 | 4.28 |
@@ -29,9 +29,11 @@ Berlin 2009, 9.58 s (Table 3b, IAAF times):
 | 80-90 | 0.83 | 12.05 | 2.94 | 4.10 |
 | 90-100 | 0.83 | 12.05 | 2.77 | 4.34 |
 
-Whole race: 10.44 m/s mean, 4.23 Hz, 40.92 strides, 2.47 m. Finalists' mean: 4.53 Hz,
-44.91 strides, 2.23 m. Bolt wins by longer strides, not faster turnover. The paper's
-"stride" is a full cycle (two steps), so the Hz here is cycles per second. His peak 12.34
+Whole race: 10.44 m/s mean, 4.23 Hz, 40.92 steps, 2.47 m. Finalists' mean: 4.53 Hz,
+44.91 steps, 2.23 m. Bolt wins by longer steps, not faster turnover. **Correction
+(2026-12-14):** the paper calls these "strides", but they are single steps: 40.92 x 2.47 m
+is 101 m, and 4.23 Hz x 2.47 m is 10.45 m/s, his mean speed. So the Hz is steps per second,
+not full cycles. (An earlier version of this file wrongly said a full two-step cycle.) His peak 12.34
 m/s is at 70-80 m. Not reported: contact time, flight time, any joint angle.
 
 ## 2. Joint angles at top speed (measured, 79 sprinters, not Bolt)
@@ -53,8 +55,9 @@ sprinters, 100 m best 11.08 s (10.30-12.14), speed 9.90 m/s (8.83-10.97) at 40-5
   thigh lift 70.3 deg above the vertical (knee high in front).
 - Peak angular velocities (deg/s): knee flexion in swing -1185; thigh lift +792; hip
   extension in support 850; knee extension in support 443; ankle plantarflexion 1009.
-- Timing: support 0.103-0.105 s, flight 0.112-0.115 s, stride 0.435 s, step length 2.15 m,
-  step frequency 4.60 Hz.
+- Timing: support 0.103-0.105 s, flight 0.112-0.115 s (ranges in the paper; midpoints
+  0.104 and 0.1135 are not reported values), one step 0.217 s, one leg's full cycle 0.435 s
+  (2.30 Hz), step length 2.15 m, step frequency 4.60 Hz.
 - **Not reported:** trunk angle, anything as a percent of the stride, swing-phase time
   series. Values are events, not curves.
 
@@ -155,5 +158,5 @@ Top speed, one leg, one cycle:
 The current in-app run cycle (hip 12 + 38 sin, knee 22 + 95 sin) is an illustration with no
 source. It should be replaced by a cycle built from section 2, with trunk lean, arm swing
 and the start phase left as clearly labelled gaps until sourced. Bolt's own numbers
-available today are speed, stride length and stride rate by 10 m (section 1), which can
-drive the ground speed and stride timing honestly.
+available today are speed, step length and step rate by 10 m (section 1), which can
+drive the ground speed and step timing honestly.

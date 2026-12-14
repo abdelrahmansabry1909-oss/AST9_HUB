@@ -46,6 +46,7 @@
      admins — and never at all on a path where that profile load does not
      finish. Declaring the default here closes both windows. -->
 <body class="service-rehab">
+<a class="skip-link" href="#main-content">Skip to main content</a>
 
 <!-- LOADING — brand transition screen.
      Carries the landing identity so the hand-off from index.html into the
@@ -637,7 +638,7 @@
   </div>
 
   <!-- MAIN -->
-  <main class="main-content">
+  <main class="main-content" id="main-content">
 
     <!-- Desktop top bar -->
     <div class="nc-topbar">
@@ -2927,7 +2928,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <div class="nc-dashboard-eyebrow">Athletic Intelligence</div>
-          <h1 class="page-title">Athletic <span class="accent" style="color:var(--nc-indigo)">Movement Twin</span></h1>
+          <h1 class="page-title">Athletic <span class="accent" style="color:var(--nc-indigo-ink)">Movement Twin</span></h1>
           <p class="page-subtitle">Recorded sprint times and measured ground speed alongside an illustrated movement cycle.</p>
         </div>
       </div>
@@ -3113,7 +3114,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <div class="nc-dashboard-eyebrow">Athletic Intelligence</div>
-          <h1 class="page-title">Movement <span class="accent" style="color:var(--nc-indigo)">Deficit Profile</span></h1>
+          <h1 class="page-title">Movement <span class="accent" style="color:var(--nc-indigo-ink)">Deficit Profile</span></h1>
           <p class="page-subtitle">Identified compensations, lateral force discrepancies, and kinetic chain leakages.</p>
         </div>
       </div>
@@ -3131,7 +3132,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <div class="nc-dashboard-eyebrow">Athletic Intelligence</div>
-          <h1 class="page-title">Program <span class="accent" style="color:var(--nc-indigo)">Design</span></h1>
+          <h1 class="page-title">Program <span class="accent" style="color:var(--nc-indigo-ink)">Design</span></h1>
           <p class="page-subtitle">Custom strength, power, speed, and energy system development programming.</p>
         </div>
       </div>
@@ -3149,7 +3150,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <div class="nc-dashboard-eyebrow">Athletic Intelligence</div>
-          <h1 class="page-title">Periodization <span class="accent" style="color:var(--nc-indigo)">Calendar</span></h1>
+          <h1 class="page-title">Periodization <span class="accent" style="color:var(--nc-indigo-ink)">Calendar</span></h1>
           <p class="page-subtitle">Macrocycle, mesocycle, and microcycle planning with target volumes and intensities.</p>
         </div>
       </div>
@@ -3167,7 +3168,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <div class="nc-dashboard-eyebrow">Athletic Intelligence</div>
-          <h1 class="page-title">Performance <span class="accent" style="color:var(--nc-indigo)">Reports</span></h1>
+          <h1 class="page-title">Performance <span class="accent" style="color:var(--nc-indigo-ink)">Reports</span></h1>
           <p class="page-subtitle">Progress logs, peak power metrics, velocity tracking records, and readiness trends.</p>
         </div>
       </div>
@@ -3185,7 +3186,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <div class="nc-dashboard-eyebrow">Athletic Intelligence</div>
-          <h1 class="page-title">ML <span class="accent" style="color:var(--nc-indigo)">Insights</span></h1>
+          <h1 class="page-title">ML <span class="accent" style="color:var(--nc-indigo-ink)">Insights</span></h1>
           <p class="page-subtitle">Machine learning insights predicting performance fatigue and muscle recruitment compensation patterns.</p>
         </div>
       </div>
@@ -3988,6 +3989,7 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/subscriptionService.js?v=20260622a"></script>
 <script src="js/auth.js?v=20260701b"></script>
 <script src="js/dashboard.js?v=20261214a"></script>
+<script src="js/a11yClickables.js?v=20261214a"></script>
 <script src="js/clients.js?v=20260802b"></script>
 <script src="js/subscriptions.js?v=20260614p6"></script>
 <script src="js/packages.js"></script>

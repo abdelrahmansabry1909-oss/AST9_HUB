@@ -3512,6 +3512,13 @@ body.nc-bright .mob-nav-btn.active {
 }
 .nc-w-chip-input::placeholder { color: var(--text-tertiary); }
 
+.pain-slider:focus-visible,
+.nc-w-chip-input:focus-visible,
+.nc-w-slider:focus-visible {
+  outline: 2px solid var(--nc-indigo-ink, var(--ink-primary));
+  outline-offset: 2px;
+}
+
 /* Repeating row (timeline events, past treatments) */
 .nc-w-rows { display: flex; flex-direction: column; gap: 8px; }
 .nc-w-rrow {
