@@ -246,8 +246,11 @@
   this client and not Bolt. Every drawn angle comes from `docs/data/sprint_kinematics.json`.
 - **Consequence:** support (foot strike to toe-off) is drawn from the measured events. The
   swing back is smooth but assumed: its timing and path are "assumed" entries, kept separate
-  from "measured" and "derived", and the on-screen label says so. Trunk, arms and pelvis are
-  held still. Flight height, the knee and ankle give during ground contact and the step 1-4
+  from "measured" and "derived", and the on-screen label says so. Trunk and pelvis are held
+  still. Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
+  assumed stand-in: each upper arm copies the opposite thigh's table angle (arms counter the
+  legs, Hinrichs 1987) and the elbow eases from 125 to 110 deg as the arm comes forward. These
+  are "assumed" entries chosen by eye on this model, labelled on screen as not measured. Flight height, the knee and ankle give during ground contact and the step 1-4
   angles are not shown. The start appears only as set-position knees and block timings, in text.
   The cycle is never compared with the client: no grade, norm or percentile (D4, D5, D8).
   Tests fail if an angle has no table entry, if the events are missed, or if a rate exceeds
