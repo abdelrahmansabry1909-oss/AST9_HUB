@@ -464,7 +464,7 @@ const ScoringEngine = (() => {
     const bar = (val, color) => `
       <div style="display:flex;align-items:center;gap:10px">
         <div style="flex:1;height:5px;background:var(--border-default);border-radius:3px;overflow:hidden">
-          <div style="width:${Math.min(val,100)}%;height:100%;background:${color};border-radius:3px;transition:width 0.6s cubic-bezier(.34,1.56,.64,1)"></div>
+          <div style="width:${Math.min(val,100)}%;height:100%;background:${color};border-radius:3px;transition:width 0.6s cubic-bezier(0.25, 1, 0.5, 1)"></div>
         </div>
         <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:${color};min-width:36px;text-align:right">${val}%</span>
       </div>`;

@@ -30,7 +30,7 @@ export class PopPanel {
       pointer-events: auto;
       transform: translateY(10px) scale(0.95);
       opacity: 0;
-      transition: transform 280ms cubic-bezier(.34,1.56,.64,1),
+      transition: transform 280ms cubic-bezier(0.25, 1, 0.5, 1),
                   opacity 200ms ease;
     `;
 

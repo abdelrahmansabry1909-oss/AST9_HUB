@@ -476,7 +476,7 @@ export class PhaseAnalysisOverlay {
         <div style="display:flex;align-items:center;gap:12px">
           <div style="width:12px;height:12px;border-radius:50%;background:${color};box-shadow:0 0 10px ${color}"></div>
           <div>
-            <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:20px;font-weight:600;color:rgba(220,240,255,0.97);letter-spacing:-0.01em">${jInfo.title}</div>
+            <div style="font-family:'Hanken Grotesk','Inter',sans-serif;font-size:20px;font-weight:600;color:rgba(220,240,255,0.97);letter-spacing:-0.01em">${jInfo.title}</div>
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(120,180,210,0.6);margin-top:2px">${phase.replace(/_/g,' ')}</div>
           </div>
         </div>
