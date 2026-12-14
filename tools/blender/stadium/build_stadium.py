@@ -426,12 +426,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 KINEMATICS_PATH = REPO_ROOT / "docs" / "data" / "sprint_kinematics.json"
 DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
-ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s (Miyashiro 2019) - not Bolt. "
-                     "Support phase from data; swing timing assumed. Arm swing assumed, not measured: each upper "
-                     "arm copies the opposite thigh (Hinrichs 1987: arms counter the legs), elbow 125-110 deg. "
-                     "Trunk lean from the study's hip and thigh angles (15.1 deg at foot strike, 12.3 at toe-off, straight line between assumed); "
-                     "pelvis held still; flight height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
-                     "Body surface: the 3D model's skin fitted over the bones and carried by them. Not individual muscles, not measured.")
+ILLUSTRATION_NOTE = ("Reference cycle: mean of 79 sprinters at 9.9 m/s (Miyashiro 2019), not Bolt. Support from data; "
+                     "swing timing assumed. Trunk lean derived from the study's hip and thigh angles (15.1 deg at foot"
+                     " strike, 12.3 at toe-off; path between assumed). Arm swing assumed, not measured: upper arm "
+                     "copies the opposite thigh, elbow 125-110 deg. Pelvis held still; flight height, steps 1-4 not "
+                     "shown. Feet may slide. Body surface: the model's skin over the bones. Not muscles, not measured.")
+# The stamp is drawn in a fixed band: a 614-character note was cut off mid-word, so fail instead.
+NOTE_MAX_CHARS = 480
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
 
@@ -1216,6 +1217,8 @@ def burn_in_note():
                  "use_stamp_sequencer_strip"):
         if hasattr(r, flag):
             setattr(r, flag, False)
+    if len(ILLUSTRATION_NOTE) > NOTE_MAX_CHARS:
+        raise ValueError(f"burned-in note is {len(ILLUSTRATION_NOTE)} characters; over {NOTE_MAX_CHARS} it is cut off")
     r.use_stamp_note = True
     r.stamp_note_text = ILLUSTRATION_NOTE
     r.stamp_font_size = 22
