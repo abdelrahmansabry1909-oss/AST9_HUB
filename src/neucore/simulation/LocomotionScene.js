@@ -53,9 +53,11 @@ function createGround() {
 }
 
 export class LocomotionScene {
-  constructor(bodyCanvas) {
+  constructor(bodyCanvas, options = {}) {
     this._bodyCanvas = bodyCanvas;
+    this._environment = options.environment;
     this._ground = createGround();
+    if (this._environment) this._ground.visible = false;
     this._removeFrameCallback = null;
     this._savedAutoRotate = undefined;
     this._disposed = false;
@@ -84,6 +86,7 @@ export class LocomotionScene {
   _advanceFrame(dt, speedMs, targetDistanceM, onComplete) {
     if (!this.isPlaying) return;
     this._state = advanceLocomotion(this._state, dt, speedMs, targetDistanceM);
+    this._environment?.setDistance(this.distance_m);
     this._ground.position.z = -FIGURE_FACING_Z
       * markerOffset(this.distance_m, LOCOMOTION_MARKER_SPACING_M);
     if (this._state.done) {
