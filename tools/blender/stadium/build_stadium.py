@@ -4,14 +4,18 @@ Run headless:
   blender -b --factory-startup --python build_stadium.py -- build  OUT.blend
   blender -b OUT.blend --python build_stadium.py -- still NAME OUT.png [WIDTH HEIGHT SAMPLES]
   blender -b OUT.blend --python build_stadium.py -- video NAME OUT.mp4 [WIDTH HEIGHT SAMPLES]
+  blender -b OUT.blend --python build_stadium.py -- runner-video CAM OUT.mp4 W H SAMPLES SECONDS [--glb PATH]
 
 Everything is generated from code: no external assets, no downloaded textures.
 Units are metres. The track follows the standard 400 m layout (84.39 m straights,
 36.5 m inner radius), so a sprint lane on the home straight is a real 100 m lane.
-This is scenery, not measured movement: nothing here is athlete data.
+The stadium is scenery. The runner's legs follow docs/data/sprint_kinematics.json (published
+group means); nothing here is a client's or any named athlete's data.
 """
+import json
 import math
 import sys
+from pathlib import Path
 
 import bmesh
 import bpy
@@ -28,6 +32,16 @@ LINE_W = 0.05             # m, lane line width
 # --------------------------------------------------------------------------- helpers
 def argv_after_dashes():
     return sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+
+def pop_option(args, flag, default):
+    """Remove `flag VALUE` from args and return VALUE, or default when the flag is absent."""
+    if flag not in args:
+        return default
+    i = args.index(flag)
+    value = args[i + 1]
+    del args[i:i + 2]
+    return value
 
 
 def oval(offset, step_deg=3.0):
@@ -402,18 +416,78 @@ def render_video(name, out_path, w=1280, h=720, samples=24, seconds=8, fps=24):
     bpy.ops.render.render(animation=True)
 
 
-# --------------------------------------------------------------------------- illustration runner
-# Everything below is ILLUSTRATION: joint angles, cycle rate and speed are chosen for a clean
-# look and are NOT measured, NOT from a study and NOT an athlete's data. The render carries a
-# burned-in note saying so. Do not present these films as analysis.
-GLB_PATH = "D:/ASThub-wt-spec/public/models/ecorche_humanoid.glb"
+# --------------------------------------------------------------------------- sourced runner
+# The legs follow one cycle built from docs/data/sprint_kinematics.json, the same table and the
+# same keyframes as src/neucore/simulation/sprintViewHelpers.js. Every angle is a table entry:
+# Miyashiro 2019 group means at foot strike and toe-off plus the swing knee minimum and thigh
+# lift, joined by straight lines. Swing timing and the model's rest pose are "assumed" entries.
+# Trunk, arms and pelvis stay at rest and flight height is not drawn: the source has no data.
+REPO_ROOT = Path(__file__).resolve().parents[3]
+KINEMATICS_PATH = REPO_ROOT / "docs" / "data" / "sprint_kinematics.json"
+DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
-ILLUSTRATION_NOTE = "Illustration - movement is not measured"
-RUN_SPEED_MS = 5.5          # illustration only
-RUN_CYCLES_PER_S = 2.0      # illustration only: one cycle = two steps
+ILLUSTRATION_NOTE = ("Illustration: top-speed leg angles from Miyashiro 2019 group means, not any named "
+                     "athlete. Swing timing assumed. Trunk, arms, pelvis and flight not in the source. "
+                     "Speed 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
-LEAN_DEG = 10.0
+
+# Mirrors SPRINT_LEG_KEYFRAMES in sprintViewHelpers.js.
+LEG_KEYFRAMES = {
+    "thigh": [("foot_strike", "top.foot_strike.thigh_segment"), ("toe_off", "top.toe_off.thigh_segment"),
+              ("assumed.swing.thigh_lift_maximum_at", "top.swing.thigh_lift_maximum")],
+    "knee": [("foot_strike", "top.foot_strike.knee"), ("toe_off", "top.toe_off.knee"),
+             ("assumed.swing.knee_minimum_at", "top.swing.knee_minimum")],
+    "ankle": [("foot_strike", "top.foot_strike.ankle"), ("toe_off", "top.toe_off.ankle")],
+}
+
+
+def table_value(table, entry_id):
+    entry = next((e for e in table["entries"] if e["id"] == entry_id), None)
+    if entry is None or not isinstance(entry.get("value"), (int, float)) or entry.get("drawable") is False:
+        raise ValueError(f"sprint table has no drawable value for {entry_id}")
+    return entry["value"]
+
+
+def keyframe_phase(at, value):
+    support = value("top.support_fraction")
+    if at == "foot_strike":
+        return 0.0
+    if at == "toe_off":
+        return support
+    return support + value(at) * (1.0 - support)
+
+
+def interpolate_loop(points, p):
+    """points sorted by phase, first at 0; the loop closes on it at p = 1."""
+    closed = points + [(1.0, points[0][1])]
+    i = next(k for k, (phase, _) in enumerate(closed) if phase > p)
+    (p0, a0), (p1, a1) = closed[i - 1], closed[i]
+    return a0 + (a1 - a0) * (p - p0) / (p1 - p0)
+
+
+class LegCycle:
+    """One leg's cycle; p = 0 is foot strike. Degrees in the study's convention."""
+
+    def __init__(self, table):
+        value = lambda entry_id: table_value(table, entry_id)  # noqa: E731
+        self.cycle_hz = value("top.cycle_hz")
+        self.opposite_leg_offset = value("top.opposite_leg_phase_offset")
+        self.speed_ms = value("top.step_length_m") * value("top.step_frequency_hz")
+        self.rest = {name: value(f"assumed.rig_rest.{entry}")
+                     for name, entry in (("thigh", "thigh_segment"), ("knee", "knee"), ("ankle", "ankle"))}
+        self.channels = {name: sorted((keyframe_phase(at, value), value(angle)) for at, angle in keys)
+                         for name, keys in LEG_KEYFRAMES.items()}
+
+    def leg_at(self, phase):
+        p = phase % 1.0
+        thigh, knee, ankle = (interpolate_loop(self.channels[n], p) for n in ("thigh", "knee", "ankle"))
+        return {"thigh": thigh, "shank": thigh - (180.0 - knee), "knee": knee, "ankle": ankle}
+
+
+CYCLE = LegCycle(json.loads(KINEMATICS_PATH.read_text(encoding="utf-8")))
+RUN_SPEED_MS = CYCLE.speed_ms          # derived: step length x step rate
+RUN_CYCLES_PER_S = CYCLE.cycle_hz      # derived: one leg's cycle, two steps
 
 
 def bone_material():
@@ -424,9 +498,9 @@ def bone_material():
     return mat
 
 
-def import_runner():
+def import_runner(glb_path):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=GLB_PATH)
+    bpy.ops.import_scene.gltf(filepath=str(glb_path))
     new = [o for o in bpy.data.objects if o not in before]
     for o in new:
         if not o.name.startswith("GEO-skeletion."):
@@ -471,19 +545,15 @@ def bend(part, degrees):
 
 
 def pose_at(parts, p):
-    """Illustration pose for cycle phase p in [0,1). Left leg leads by 0.5 cycle."""
-    for side, shift in (("L", 0.0), ("R", 0.5)):
-        ph = (p + shift) % 1.0
-        hip = 12.0 + 38.0 * math.sin(2 * math.pi * ph)               # +flexion forward
-        knee = 25.0 + 95.0 * max(0.0, math.sin(2 * math.pi * ph)) ** 1.2
-        ankle = 0.45 * (knee - hip)
-        bend(parts[f"leg_femur.{side}"], -hip)
-        bend(parts[f"leg_tibula.{side}"], -knee)
-        bend(parts[f"foot_talus.{side}"], -ankle)
-        arm = -0.9 * (12.0 + 38.0 * math.sin(2 * math.pi * ph))      # arms oppose legs
-        bend(parts[f"arm_humerus.{side}"], -arm)
-        bend(parts[f"arm_radius.{side}"], 95.0 + 15.0 * math.sin(2 * math.pi * ph))
-    bend(parts["hip"], -LEAN_DEG)
+    """Sourced leg pose for cycle phase p; the right leg runs half a cycle behind the left.
+    Signs measured on this model in Blender 5.1: +bend on the femur tips the thigh back,
+    on the tibula flexes the knee, on the talus plantarflexes the ankle."""
+    rest = CYCLE.rest
+    for side, shift in (("L", 0.0), ("R", CYCLE.opposite_leg_offset)):
+        leg = CYCLE.leg_at(p + shift)
+        bend(parts[f"leg_femur.{side}"], -(leg["thigh"] - rest["thigh"]))
+        bend(parts[f"leg_tibula.{side}"], rest["knee"] - leg["knee"])
+        bend(parts[f"foot_talus.{side}"], leg["ankle"] - rest["ankle"])
 
 
 def animate_runner(runner, parts, seconds, fps):
@@ -528,11 +598,11 @@ RUNNER_CAMS = {
 }
 
 
-def render_runner(name, out_path, w, h, samples, seconds, fps=24, still_frame=None):
+def render_runner(name, out_path, w, h, samples, seconds, glb_path, fps=24, still_frame=None):
     scene = bpy.context.scene
     configure_render(w, h, samples)
     scene.render.fps = fps
-    runner, parts = import_runner()
+    runner, parts = import_runner(glb_path)
     animate_runner(runner, parts, seconds, fps)
     scene.frame_start, scene.frame_end = 1, int(seconds * fps) + 1
     off, aim_off, lens = RUNNER_CAMS[name]
@@ -569,6 +639,7 @@ def render_runner(name, out_path, w, h, samples, seconds, fps=24, still_frame=No
 
 def main():
     args = argv_after_dashes()
+    glb_path = Path(pop_option(args, "--glb", DEFAULT_GLB_PATH))
     mode = args[0]
     if mode == "build":
         build_scene()
@@ -580,11 +651,11 @@ def main():
         print("STILL_OK", args[2])
     elif mode == "runner-still":      # runner-still CAM OUT.png W H SAMPLES FRAME
         w, h, s2, frame = (int(x) for x in args[3:7])
-        render_runner(args[1], args[2], w, h, s2, 3, still_frame=frame)
+        render_runner(args[1], args[2], w, h, s2, 3, glb_path, still_frame=frame)
         print("RUNNER_STILL_OK", args[2])
     elif mode == "runner-video":      # runner-video CAM OUT.mp4 W H SAMPLES SECONDS
         w, h, s2, secs = (int(x) for x in args[3:7])
-        render_runner(args[1], args[2], w, h, s2, secs)
+        render_runner(args[1], args[2], w, h, s2, secs, glb_path)
         print("RUNNER_VIDEO_OK", args[2])
     elif mode == "video":
         w, h, s = (int(x) for x in args[3:6]) if len(args) >= 6 else (1280, 720, 24)
