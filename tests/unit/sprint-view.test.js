@@ -5,7 +5,7 @@ import { deriveSprintSegments } from '../../src/neucore/simulation/SprintMetrics
 import {
   latestSprintResults, sprintSegmentOptions, sprintTableRows,
   sprintPlaybackLabels, sprintRejectionText,
-  SPRINT_LEG_KEYFRAMES, sprintLegCycle, sprintStartText,
+  SPRINT_LEG_KEYFRAMES, SPRINT_ARM_KEYS, sprintLegCycle, sprintStartText,
 } from '../../src/neucore/simulation/sprintViewHelpers.js';
 
 const table = JSON.parse(
@@ -93,7 +93,7 @@ test('playback always identifies illustrated movement and display text contains 
     assert.match(labels.illustration, /Miyashiro 2019/);
     assert.match(labels.illustration, /not this client, not Bolt\./);
     for (const gap of ['Support phase from data', 'swing timing', 'are assumed', 'swing ankle is interpolated',
-      'Trunk', 'arms', 'pelvis', 'flight height', 'step 1-4 angles are not shown', 'feet may slide']) {
+      'Arm swing is assumed, not measured', 'opposite thigh', 'Trunk', 'pelvis', 'flight height', 'step 1-4 angles are not shown', 'feet may slide']) {
       assert.ok(labels.illustration.includes(gap), `label must name: ${gap}`);
     }
     // Bolt is named only to say this is not him.
@@ -194,5 +194,39 @@ test('the sprint view poses limbs only from the sourced table, never from invent
   assert.doesNotMatch(view + helpers, /poseLimb|createIllustration|ILLUSTRATION_CYCLE|Math\.(sin|cos)\(/);
   assert.match(view, /sprintLegCycle\(sprintKinematics\)/);
   assert.match(view, /from '..\/..\/..\/docs\/data\/sprint_kinematics\.json'/);
-  assert.doesNotMatch(view, /side\.(arm|forearm|ulna)/);
+  // Arms move only through the table-driven armAt; no arm angle is written in the view.
+  assert.match(view, /cycle\.armAt\(/);
+  assert.doesNotMatch(view, /side\.(arm|forearm|ulna)\b[^\n]*\d{2}/);
+});
+
+test('arm swing comes only from assumed table entries and gap.arm_swing stays a gap', () => {
+  for (const id of Object.values(SPRINT_ARM_KEYS)) {
+    assert.equal(entry(id)?.provenance, 'assumed', `${id} must be an assumed entry`);
+    assert.match(entry(id).note, /gap\.arm_swing/);
+  }
+  assert.equal(entry('gap.arm_swing').value, null);
+  const withoutElbow = { ...table, entries: table.entries.filter((e) => e.id !== SPRINT_ARM_KEYS.elbowForward) };
+  assert.throws(() => sprintLegCycle(withoutElbow), /assumed\.arm\.elbow_with_arm_forward/);
+});
+
+test('each arm counters the opposite leg: upper arm = opposite thigh, elbow bends as it comes forward', () => {
+  const back = value(SPRINT_ARM_KEYS.elbowBack);
+  const forward = value(SPRINT_ARM_KEYS.elbowForward);
+  for (let i = 0; i <= 400; i += 1) {
+    const p = i / 400;
+    const arm = cycle.armAt(p);
+    const sameLeg = cycle.legAt(p);
+    const otherLeg = cycle.legAt(p + cycle.oppositeLegOffset);
+    assert.ok(Math.abs(arm.upper - otherLeg.thigh * value(SPRINT_ARM_KEYS.perThigh)) < 1e-9, `p=${p}`);
+    assert.ok(arm.elbow <= back + 1e-9 && arm.elbow >= forward - 1e-9, `elbow ${arm.elbow} at p=${p}`);
+    assert.ok(Math.abs(arm.forearm - (arm.upper + 180 - arm.elbow)) < 1e-9);
+    // Contralateral: while this leg's thigh is behind the other's, this arm is ahead of the other arm.
+    const otherArm = cycle.armAt(p + cycle.oppositeLegOffset);
+    if (Math.abs(sameLeg.thigh - otherLeg.thigh) > 1) {
+      assert.equal(Math.sign(arm.upper - otherArm.upper), Math.sign(otherLeg.thigh - sameLeg.thigh), `p=${p}`);
+    }
+  }
+  const thighs = Array.from({ length: 401 }, (_, i) => cycle.legAt(i / 400).thigh);
+  const armAtMax = cycle.armAt(thighs.indexOf(Math.max(...thighs)) / 400 - cycle.oppositeLegOffset);
+  assert.ok(Math.abs(armAtMax.elbow - forward) < 0.5, 'elbow is most bent with the arm furthest forward');
 });

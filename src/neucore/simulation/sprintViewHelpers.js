@@ -7,7 +7,9 @@ export const SPRINT_TEST_KEYS = Object.freeze(['sprint_20m', 'split_0_10m', 'fly
 const SPRINT_ILLUSTRATION_TEXT = 'Reference cycle: group average of 79 sprinters at 9.9 m/s '
   + '(Miyashiro 2019) - not this client, not Bolt. Support phase from data; swing timing, path and '
   + 'the timing of the swing knee and thigh extremes are assumed, and the swing ankle is interpolated. '
-  + 'Trunk, arms and pelvis are held still; flight height, the knee and ankle give during ground '
+  + 'Arm swing is assumed, not measured: each upper arm copies the opposite thigh (arms counter the '
+  + 'legs, Hinrichs 1987) and the elbow bends from 105 to 75 deg as the arm comes forward. Trunk and '
+  + 'pelvis are held still; flight height, the knee and ankle give during ground '
   + 'contact and step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
   + 'feet may slide.';
 
@@ -29,6 +31,13 @@ export const SPRINT_LEG_KEYFRAMES = Object.freeze({
     { at: 'foot_strike', angle: 'top.foot_strike.ankle' },
     { at: 'toe_off', angle: 'top.toe_off.ankle' },
   ],
+});
+
+// Arm swing has no measured angles (gap.arm_swing); these assumed entries stand in for it.
+export const SPRINT_ARM_KEYS = Object.freeze({
+  perThigh: 'assumed.arm.shoulder_per_opposite_thigh',
+  elbowBack: 'assumed.arm.elbow_with_arm_back',
+  elbowForward: 'assumed.arm.elbow_with_arm_forward',
 });
 
 function drawableValue(table, id) {
@@ -64,18 +73,32 @@ export function sprintLegCycle(table) {
     keys.map(({ at, angle }) => ({ phase: keyframePhase(at, value), angle: value(angle) }))
       .sort((a, b) => a.phase - b.phase),
   ]));
+  const offset = value('top.opposite_leg_phase_offset');
+  const arm = Object.fromEntries(Object.entries(SPRINT_ARM_KEYS).map(([name, id]) => [name, value(id)]));
+  const thighAngles = channels.thigh.map((point) => point.angle);
+  const [thighBack, thighForward] = [Math.min(...thighAngles), Math.max(...thighAngles)];
+  const legAt = (phase) => {
+    const p = ((phase % 1) + 1) % 1;
+    const [thigh, knee, ankle] = ['thigh', 'knee', 'ankle'].map((name) => interpolateLoop(channels[name], p));
+    return { thigh, shank: thigh - (180 - knee), knee, ankle };
+  };
   return {
     cycleHz: value('top.cycle_hz'),
-    oppositeLegOffset: value('top.opposite_leg_phase_offset'),
+    oppositeLegOffset: offset,
     rest: {
       thigh: value('assumed.rig_rest.thigh_segment'),
       knee: value('assumed.rig_rest.knee'),
       ankle: value('assumed.rig_rest.ankle'),
     },
-    legAt(phase) {
-      const p = ((phase % 1) + 1) % 1;
-      const [thigh, knee, ankle] = ['thigh', 'knee', 'ankle'].map((name) => interpolateLoop(channels[name], p));
-      return { thigh, shank: thigh - (180 - knee), knee, ankle };
+    legAt,
+    // The arm on the side whose leg is at `phase`: it follows the other leg's thigh. The elbow
+    // flexes forward, so the forearm sits ahead of the upper arm (the shank sits behind).
+    armAt(phase) {
+      const thigh = legAt(phase + offset).thigh;
+      const forwardness = (thigh - thighBack) / (thighForward - thighBack);
+      const elbow = arm.elbowBack + (arm.elbowForward - arm.elbowBack) * forwardness;
+      const upper = arm.perThigh * thigh;
+      return { upper, elbow, forearm: upper + (180 - elbow) };
     },
   };
 }

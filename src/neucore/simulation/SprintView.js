@@ -71,10 +71,12 @@ function createSourcedLegPose(skeleton) {
   const flex = (bone, angle) => {
     if (bone) bone.quaternion.copy(bind.get(bone)).multiply(rotation.setFromAxisAngle(axis, angle));
   };
+  const arms = [L, R].map((side) => bindArm(skeleton, side));
   return (elapsed) => {
     const phase = elapsed * cycle.cycleHz;
     [L, R].forEach((side, index) => {
       poseLeg(side, cycle.legAt(phase + index * cycle.oppositeLegOffset), cycle.rest, flex);
+      arms[index]?.(cycle.armAt(phase + index * cycle.oppositeLegOffset));
     });
     // Clamp the whole posed foot geometry above the stadium plane, including toes.
     skeleton._root.position.y = 0;
@@ -85,9 +87,54 @@ function createSourcedLegPose(skeleton) {
   };
 }
 
+// The arm bones' local axes are not the legs', so each arm is turned about the body's
+// side-to-side axis (the hip axis) in world space. Turning about that axis changes the
+// side-view angle by exactly the turn, whatever the arm's sideways tilt. Rest angles are read
+// from the loaded model, because GLBSkeleton lowers the arms after load.
+function bindArm(skeleton, side) {
+  const hand = side.forearm && skeleton._gltfRoot.getObjectByName(side.forearm.name.replace('arm_radius', 'hand_center'));
+  if (!side.arm || !side.forearm || !hand) return null;
+  skeleton._root.updateMatrixWorld(true);
+  const { L, R } = skeleton.getGaitBones();
+  const at = (bone) => bone.getWorldPosition(new THREE.Vector3());
+  const lateral = at(R.thigh).sub(at(L.thigh)).normalize();
+  const up = new THREE.Vector3(0, 1, 0);
+  const forward = new THREE.Vector3().crossVectors(lateral, up).normalize();
+  if (at(side.contact).sub(at(side.foot)).dot(forward) < 0) forward.negate();
+  // Side-view angle from straight down, positive when the far end is forward.
+  const sideAngle = (from, to) => {
+    const v = at(to).sub(at(from));
+    return Math.atan2(v.dot(forward), -v.dot(up)) / DEG;
+  };
+  const forwardSign = Math.sign(up.clone().negate().applyAxisAngle(lateral, 0.1).dot(forward));
+  const restUpper = sideAngle(side.arm, side.forearm);
+  const restForearm = sideAngle(side.forearm, hand);
+  // A turn multiplied onto bone.quaternion acts in the frame parent.matrixWorld x rotation.
+  // The right scapula is mirrored (scale -1), so take the axis through that full matrix and
+  // reverse the turn wherever the frame is mirrored.
+  const bones = [side.arm, side.forearm, side.ulna].filter(Boolean).map((bone) => {
+    const frame = new THREE.Matrix4().makeRotationFromQuaternion(bone.quaternion).premultiply(bone.parent.matrixWorld);
+    return {
+      bone,
+      bind: bone.quaternion.clone(),
+      axis: lateral.clone().transformDirection(frame.clone().invert()),
+      sense: Math.sign(frame.determinant()),
+    };
+  });
+  const turn = new THREE.Quaternion();
+  const set = ({ bone, bind, axis, sense }, degrees) => {
+    bone.quaternion.copy(bind).multiply(turn.setFromAxisAngle(axis, sense * forwardSign * degrees * DEG));
+  };
+  return ({ upper, forearm }) => {
+    const shoulder = upper - restUpper;
+    const [humerus, ...lower] = bones;
+    set(humerus, shoulder);
+    lower.forEach((entry) => set(entry, (forearm - restForearm) - shoulder));
+  };
+}
+
 // Rotation signs match MovementSimulator's map for this model: thigh forward is a negative
-// X rotation, knee flexion positive, ankle dorsiflexion negative. Arms stay at rest: arm
-// swing is a gap in the source.
+// X rotation, knee flexion positive, ankle dorsiflexion negative.
 function poseLeg(side, leg, rest, flex) {
   flex(side.thigh, -(leg.thigh - rest.thigh) * DEG);
   flex(side.shank, (rest.knee - leg.knee) * DEG);

@@ -427,8 +427,9 @@ KINEMATICS_PATH = REPO_ROOT / "docs" / "data" / "sprint_kinematics.json"
 DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
 ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s (Miyashiro 2019) - not Bolt. "
-                     "Support phase from data; swing timing assumed. Trunk, arms, pelvis held still; flight "
-                     "height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
+                     "Support phase from data; swing timing assumed. Arm swing assumed, not measured: each upper "
+                     "arm copies the opposite thigh (Hinrichs 1987: arms counter the legs), elbow 105-75 deg. "
+                     "Trunk, pelvis held still; flight height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
                      "Muscle shell is the 3D model's surface carried by the skeleton, not measured muscle.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
@@ -441,6 +442,10 @@ LEG_KEYFRAMES = {
              ("assumed.swing.knee_minimum_at", "top.swing.knee_minimum")],
     "ankle": [("foot_strike", "top.foot_strike.ankle"), ("toe_off", "top.toe_off.ankle")],
 }
+# Mirrors SPRINT_ARM_KEYS: assumed stand-ins for gap.arm_swing.
+ARM_KEYS = {"per_thigh": "assumed.arm.shoulder_per_opposite_thigh",
+            "elbow_back": "assumed.arm.elbow_with_arm_back",
+            "elbow_forward": "assumed.arm.elbow_with_arm_forward"}
 
 
 def table_value(table, entry_id):
@@ -479,11 +484,23 @@ class LegCycle:
                      for name, entry in (("thigh", "thigh_segment"), ("knee", "knee"), ("ankle", "ankle"))}
         self.channels = {name: sorted((keyframe_phase(at, value), value(angle)) for at, angle in keys)
                          for name, keys in LEG_KEYFRAMES.items()}
+        self.arm = {name: value(entry) for name, entry in ARM_KEYS.items()}
+        thighs = [angle for _, angle in self.channels["thigh"]]
+        self.thigh_back, self.thigh_forward = min(thighs), max(thighs)
 
     def leg_at(self, phase):
         p = phase % 1.0
         thigh, knee, ankle = (interpolate_loop(self.channels[n], p) for n in ("thigh", "knee", "ankle"))
         return {"thigh": thigh, "shank": thigh - (180.0 - knee), "knee": knee, "ankle": ankle}
+
+    def arm_at(self, phase):
+        """The arm on the side whose leg is at phase follows the other leg's thigh. The elbow
+        flexes forward, so the forearm sits ahead of the upper arm."""
+        thigh = self.leg_at(phase + self.opposite_leg_offset)["thigh"]
+        forwardness = (thigh - self.thigh_back) / (self.thigh_forward - self.thigh_back)
+        elbow = self.arm["elbow_back"] + (self.arm["elbow_forward"] - self.arm["elbow_back"]) * forwardness
+        upper = self.arm["per_thigh"] * thigh
+        return {"upper": upper, "elbow": elbow, "forearm": upper + (180.0 - elbow)}
 
 
 CYCLE = LegCycle(json.loads(KINEMATICS_PATH.read_text(encoding="utf-8")))
@@ -709,6 +726,7 @@ def import_runner(glb_path):
             o.data.materials.append(mat)
             o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     mirror_roots = mirror_axial_bones(parts)
+    bind_arms(parts)
     build_muscle_shell(body, parts)
     for o in glb_rigs:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -743,6 +761,55 @@ def bend(part, degrees):
     part.rotation_quaternion = REST[part.name] @ Quaternion((1.0, 0.0, 0.0), math.radians(degrees))
 
 
+ARM_BIND = {}
+
+
+def bind_arms(parts):
+    """At rest, before the runner turns: per side, the rest side-view angles and each arm bone's
+    local copy of the body's side-to-side (hip) axis. Turning about that axis changes the
+    side-view angle by exactly the turn, whatever the arm's sideways tilt (the GLB's arms hang
+    out). The model faces -Y, so forward is -Y and up is +Z."""
+    bpy.context.view_layer.update()
+    at = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
+    lateral = (at("leg_femur.R") - at("leg_femur.L")).normalized()
+    forward, up = Vector((0.0, -1.0, 0.0)), Vector((0.0, 0.0, 1.0))
+    def side_angle(a, b):
+        v = at(b) - at(a)
+        return math.degrees(math.atan2(v.dot(forward), -v.dot(up)))
+    turn_sign = 1.0 if (Quaternion(lateral, 0.1) @ -up).dot(forward) > 0 else -1.0
+    for side in ("L", "R"):
+        bones = [f"arm_humerus.{side}", f"arm_radius.{side}", f"arm_ulna.{side}"]
+        ARM_BIND[side] = {
+            "rest_upper": side_angle(f"arm_humerus.{side}", f"arm_radius.{side}"),
+            "rest_forearm": side_angle(f"arm_radius.{side}", f"hand_center.{side}"),
+            "axes": {b: rotation_frame_axis(parts[b], lateral) for b in bones},
+            "sign": turn_sign,
+        }
+
+
+def rotation_frame_axis(part, world_axis):
+    """A turn composed onto rotation_quaternion acts in the frame parent x parent-inverse x
+    rest rotation. The right scapula is mirrored (scale -1): take the axis through that full
+    frame and reverse the turn where the frame is mirrored. Returns (axis, sense)."""
+    frame = part.matrix_world @ part.matrix_basis.inverted() @ REST[part.name].to_matrix().to_4x4()
+    linear = frame.to_3x3()
+    return (linear.inverted() @ world_axis).normalized(), (1.0 if linear.determinant() > 0 else -1.0)
+
+
+def turn_arm_bone(part, axis_sense, degrees):
+    axis, sense = axis_sense
+    part.rotation_quaternion = REST[part.name] @ Quaternion(axis, math.radians(sense * degrees))
+
+
+def pose_arm(parts, side, arm):
+    bind = ARM_BIND[side]
+    shoulder = bind["sign"] * (arm["upper"] - bind["rest_upper"])
+    elbow = bind["sign"] * (arm["forearm"] - bind["rest_forearm"]) - shoulder
+    turn_arm_bone(parts[f"arm_humerus.{side}"], bind["axes"][f"arm_humerus.{side}"], shoulder)
+    for bone in (f"arm_radius.{side}", f"arm_ulna.{side}"):
+        turn_arm_bone(parts[bone], bind["axes"][bone], elbow)
+
+
 def pose_at(parts, p):
     """Sourced leg pose for cycle phase p; the right leg runs half a cycle behind the left.
     Signs measured on this model in Blender 5.1: +bend on the femur tips the thigh back,
@@ -753,6 +820,7 @@ def pose_at(parts, p):
         bend(parts[f"leg_femur.{side}"], -(leg["thigh"] - rest["thigh"]))
         bend(parts[f"leg_tibula.{side}"], rest["knee"] - leg["knee"])
         bend(parts[f"foot_talus.{side}"], leg["ankle"] - rest["ankle"])
+        pose_arm(parts, side, CYCLE.arm_at(p + shift))
 
 
 def animate_runner(runner, parts, seconds, fps):
