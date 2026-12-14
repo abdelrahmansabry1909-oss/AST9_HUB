@@ -87,7 +87,7 @@
 
     { "id": "bolt.berlin2009.mean_speed_ms", "value": 10.44, "unit": "m/s", "provenance": "measured", "source": "mackala_mero2013", "section": "1" },
     { "id": "bolt.berlin2009.mean_frequency_hz", "value": 4.23, "unit": "Hz", "provenance": "measured", "source": "mackala_mero2013", "section": "1" },
-    { "id": "bolt.berlin2009.count", "value": 40.92, "unit": "steps", "provenance": "measured", "source": "mackala_mero2013", "section": "1", "note": "The paper calls these strides. 40.92 x 2.47 m = 101 m, so each one is a single step. The study's 'full cycle (two steps)' reading is contradicted by its own numbers." },
+    { "id": "bolt.berlin2009.count", "value": 40.92, "unit": "steps", "provenance": "measured", "source": "mackala_mero2013", "section": "1", "note": "The paper calls these strides. 40.92 x 2.47 m = 101 m, so each one is a single step. The study records this correction in section 1." },
     { "id": "bolt.berlin2009.mean_length_m", "value": 2.47, "unit": "m", "provenance": "measured", "source": "mackala_mero2013", "section": "1", "note": "Per step; see the count entry." },
 
     { "id": "gap.top_speed.trunk_lean", "value": null, "provenance": "unsourced", "section": "4" },
