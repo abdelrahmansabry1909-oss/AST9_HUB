@@ -308,7 +308,7 @@
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
                 <div style="font-size:16px;font-weight:700;color:var(--text-primary)">${esc(label)}</div>
-                ${monthsNum === 12 ? `<span style="font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:rgba(20,184,166,.12);color:${TEAL}">Annual Savings</span>` : ''}
+                ${monthsNum === 12 ? `<span style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:rgba(20,184,166,.12);color:${TEAL}">Annual Savings</span>` : ''}
               </div>
               <div style="margin-top:6px">
                 <span style="font-size:22px;font-weight:800;color:var(--text-primary)">${usdPrice}</span>

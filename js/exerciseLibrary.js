@@ -308,9 +308,9 @@ const ExerciseLibrary = (() => {
         ${exercise.cues ? `<div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">${exercise.cues}</div>` : ''}
         ${exercise.video_url ? `<a href="${exercise.video_url}" target="_blank" style="font-size:11px;color:var(--lime);text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-top:4px">▶ Watch</a>` : ''}
       </div>
-      <div style="text-align:center;min-width:40px"><div style="font-size:10px;color:var(--text-tertiary);margin-bottom:2px">Sets</div><div style="font-size:13px;font-weight:600;color:${phaseColor}">3</div></div>
-      <div style="text-align:center;min-width:60px"><div style="font-size:10px;color:var(--text-tertiary);margin-bottom:2px">Reps</div><div style="font-size:13px;font-weight:600">10</div></div>
-      <div style="text-align:center;min-width:50px"><div style="font-size:10px;color:var(--text-tertiary);margin-bottom:2px">Tempo</div><div style="font-size:12px;font-family:var(--font-mono);color:var(--text-secondary)">3-1-3</div></div>`;
+      <div style="text-align:center;min-width:40px"><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:2px">Sets</div><div style="font-size:13px;font-weight:600;color:${phaseColor}">3</div></div>
+      <div style="text-align:center;min-width:60px"><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:2px">Reps</div><div style="font-size:13px;font-weight:600">10</div></div>
+      <div style="text-align:center;min-width:50px"><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:2px">Tempo</div><div style="font-size:12px;font-family:var(--font-mono);color:var(--text-secondary)">3-1-3</div></div>`;
 
     if (mainSection) {
       mainSection.appendChild(newRow);

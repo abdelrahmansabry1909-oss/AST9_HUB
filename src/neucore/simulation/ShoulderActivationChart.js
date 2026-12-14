@@ -119,7 +119,7 @@ export class ShoulderActivationChart {
         </div>
         ${this._implications()}
         ${this._roles()}
-        <div style="font-size:10px;color:var(--text-tertiary);margin-top:12px">
+        <div style="font-size:11px;color:var(--text-tertiary);margin-top:12px">
           Curves read from Neumann Fig. 5-51 (data from Bagg &amp; Forrest 1986) — graph
           readings, accurate to about ±5 %MVIC.
         </div>
@@ -157,7 +157,7 @@ export class ShoulderActivationChart {
           <div style="background:var(--bg-raised);border:1px solid var(--border-subtle);border-left:3px solid var(--amber);border-radius:var(--r-md);padding:12px;margin-bottom:8px">
             <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:6px">${i.title}</div>
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;margin-bottom:6px">${i.detail}</div>
-            <div style="font-size:10px;color:var(--text-tertiary)">${i.source}</div>
+            <div style="font-size:11px;color:var(--text-tertiary)">${i.source}</div>
           </div>`).join('')}
       </div>`;
   }
@@ -167,7 +167,7 @@ export class ShoulderActivationChart {
   _roles() {
     return `
       <div style="border-top:1px solid var(--border-subtle);padding-top:12px">
-        <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Described, not plotted</div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Described, not plotted</div>
         ${this.model.described.map(d => `
           <div style="font-size:11px;color:var(--text-secondary);line-height:1.6;padding:3px 0">
             <strong style="color:var(--text-primary)">${d.label}:</strong> ${d.note}

@@ -687,7 +687,7 @@ const CommunityUI = (() => {
       <div class="comment-item" data-cid="${_esc(id || '')}">
         ${_avatar(name, role === 'coach' ? 'var(--teal)' : 'var(--lime)')}
         <div class="comment-body">
-          <div class="comment-author">${_esc(name || 'User')} <span class="badge" style="font-size:9px">${_esc(role || '')}</span></div>
+          <div class="comment-author">${_esc(name || 'User')} <span class="badge" style="font-size:11px">${_esc(role || '')}</span></div>
           <div class="comment-text">${_esc(content)}</div>
           <div class="comment-time">${_esc(time || 'just now')}</div>
         </div>
