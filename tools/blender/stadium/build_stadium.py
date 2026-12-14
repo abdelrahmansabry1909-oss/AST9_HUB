@@ -582,6 +582,7 @@ def build_muscle_shell(body, parts):
     """Rebind the body to bones that follow the posed skeleton. The GLB's own rig is unusable:
     every body vertex is weighted to one right finger bone."""
     align_body_to_skeleton(body)
+    weld_seams(body)
     body.modifiers.clear()
     body.vertex_groups.clear()
     body.data.materials.clear()
@@ -616,7 +617,61 @@ def build_muscle_shell(body, parts):
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
     bind_unweighted_to_nearest_bone(body, arm)
+    fit_shell_arms_to_skeleton(body, arm, parts)
     return body
+
+
+def weld_seams(body):
+    """The export split the surface at every texture seam, so heat weighting saw separate
+    pieces and the skin tore apart at the waist and hips once the thigh moved. Weld them."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    before = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0001)
+    print("MUSCLE_SHELL welded", before - len(bm.verts), "seam vertices")
+    bm.to_mesh(body.data)
+    bm.free()
+
+
+def weighted_centroid(body, group, minimum=0.6):
+    index = body.vertex_groups[group].index
+    points = [v.co for v in body.data.vertices
+              if any(e.group == index and e.weight > minimum for e in v.groups)]
+    return sum(points, Vector()) / len(points)
+
+
+def mesh_centroid(objects):
+    points = [o.matrix_world @ v.co for o in objects if o.type == "MESH" for v in o.data.vertices]
+    return sum(points, Vector()) / len(points)
+
+
+def swing_about(pivot, from_point, to_point):
+    """Rigid rotation about pivot that turns the pivot->from_point direction onto pivot->to_point."""
+    from mathutils import Matrix
+    turn = (from_point - pivot).rotation_difference(to_point - pivot).to_matrix().to_4x4()
+    return Matrix.Translation(pivot) @ turn @ Matrix.Translation(-pivot)
+
+
+def fit_shell_arms_to_skeleton(body, arm, parts):
+    """The shell's arms hang 4 cm inside and 7-10 cm below the skeleton's. Arms are held still
+    (a labelled gap), so give the shell one fixed pose: upper arm swung about the shoulder onto
+    the skeleton's elbow, then forearm and hand swung about that elbow onto the skeleton's hand."""
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="POSE")
+    for side in ("L", "R"):
+        shoulder = parts[f"arm_humerus.{side}"].matrix_world.translation
+        elbow = parts[f"arm_radius.{side}"].matrix_world.translation
+        hand = mesh_centroid([parts[f"hand_center.{side}"], *parts[f"hand_center.{side}"].children_recursive])
+        shell_elbow = (weighted_centroid(body, f"upper_arm.{side}", 0.25)
+                       + weighted_centroid(body, f"forearm.{side}", 0.25)) / 2
+        upper = swing_about(shoulder, shell_elbow, elbow)
+        moved_elbow = upper @ shell_elbow
+        lower = swing_about(moved_elbow, upper @ weighted_centroid(body, f"hand.{side}"), hand) @ upper
+        for bone, fit in ((f"upper_arm.{side}", upper), (f"forearm.{side}", lower), (f"hand.{side}", lower)):
+            arm.pose.bones[bone].matrix = fit @ arm.data.bones[bone].matrix_local
+        bpy.context.view_layer.update()
+    bpy.ops.object.mode_set(mode="OBJECT")
 
 
 def bind_unweighted_to_nearest_bone(body, arm):
