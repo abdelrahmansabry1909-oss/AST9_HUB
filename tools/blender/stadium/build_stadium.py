@@ -430,7 +430,7 @@ ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s 
                      "Support phase from data; swing timing assumed. Arm swing assumed, not measured: each upper "
                      "arm copies the opposite thigh (Hinrichs 1987: arms counter the legs), elbow 125-110 deg. "
                      "Trunk, pelvis held still; flight height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
-                     "Muscle shell is the 3D model's surface carried by the skeleton, not measured muscle.")
+                     "Body surface (from the 3D model), carried by the skeleton. Not individual muscles, not measured.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
 
@@ -537,16 +537,17 @@ def mirror_axial_bones(parts):
     return roots
 
 
-# Muscle shell: the GLB's body mesh, in the app's muscle colour (GLBSkeleton: 0x9A4F49) and
+# Body surface: the GLB's skin mesh (not individual muscles), tinted the app's muscle colour
+# (GLBSkeleton: 0x9A4F49) and
 # cut the app's way: the model's x >= 0 half solid, the other half see-through so bones show.
-MUSCLE_SRGB = (0x9A / 255, 0x4F / 255, 0x49 / 255)
-MUSCLE_SEE_THROUGH_ALPHA = 0.25
+SURFACE_SRGB = (0x9A / 255, 0x4F / 255, 0x49 / 255)
+SURFACE_SEE_THROUGH_ALPHA = 0.25
 BODY_NAME = "GEO-body_male_realistic"
-# Each shell bone follows one skeleton part, so the shell moves only as the sourced skeleton
+# Each surface bone follows one skeleton part, so the surface moves only as the sourced skeleton
 # moves: (bone, part at its head, tail, part it follows). A tail is a part name, or
 # (part to point toward, length in m), or (None, length) for straight up. Arm, chest and head
 # bones never move; they exist so the hands and torso bind to them, not to the legs.
-SHELL_BONES = [
+SURFACE_BONES = [
     ("pelvis", "hip", (None, 0.30), "hip"),
     ("chest", "ripcage", "skull", "ripcage"),
     ("head", "skull", (None, 0.22), "skull"),
@@ -564,8 +565,8 @@ def srgb_to_linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def muscle_material(name, alpha):
-    mat = make_material(name, tuple(srgb_to_linear(c) for c in MUSCLE_SRGB), roughness=0.55)
+def surface_material(name, alpha):
+    mat = make_material(name, tuple(srgb_to_linear(c) for c in SURFACE_SRGB), roughness=0.55)
     if alpha < 1.0:
         mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = alpha
         mat.surface_render_method = "BLENDED"
@@ -576,26 +577,26 @@ def muscle_material(name, alpha):
 def align_body_to_skeleton(body):
     """The GLB models the body 2.26 m to the side of the skeleton and 6% shorter. Scale it to
     the skeleton's height and centre it on the skeleton's floor, as the app's old _alignRig did,
-    and bake that into the vertices so the shell starts in skeleton space."""
+    and bake that into the vertices so the surface starts in skeleton space."""
     skeleton = [o.matrix_world @ v.co for o in bpy.data.objects
                 if o.name.startswith("GEO-skeletion.") and o.type == "MESH" for v in o.data.vertices]
     world = body.matrix_world.copy()
-    shell = [world @ v.co for v in body.data.vertices]
+    surface = [world @ v.co for v in body.data.vertices]
     def bounds(points):
         return [(min(p[i] for p in points), max(p[i] for p in points)) for i in range(3)]
-    sk, sh = bounds(skeleton), bounds(shell)
+    sk, sh = bounds(skeleton), bounds(surface)
     scale = (sk[2][1] - sk[2][0]) / (sh[2][1] - sh[2][0])
     centre = lambda b, i: (b[i][0] + b[i][1]) / 2  # noqa: E731
     placed = [Vector((centre(sk, 0) + (p.x - centre(sh, 0)) * scale,
                       centre(sk, 1) + (p.y - centre(sh, 1)) * scale,
-                      sk[2][0] + (p.z - sh[2][0]) * scale)) for p in shell]
+                      sk[2][0] + (p.z - sh[2][0]) * scale)) for p in surface]
     body.parent = None
     body.matrix_world.identity()
     body.data.vertices.foreach_set("co", [c for p in placed for c in p])
     body.data.update()
 
 
-def build_muscle_shell(body, parts):
+def build_body_surface(body, parts):
     """Rebind the body to bones that follow the posed skeleton. The GLB's own rig is unusable:
     every body vertex is weighted to one right finger bone."""
     align_body_to_skeleton(body)
@@ -603,18 +604,18 @@ def build_muscle_shell(body, parts):
     body.modifiers.clear()
     body.vertex_groups.clear()
     body.data.materials.clear()
-    body.data.materials.append(muscle_material("Muscle", 1.0))
-    body.data.materials.append(muscle_material("MuscleSeeThrough", MUSCLE_SEE_THROUGH_ALPHA))
+    body.data.materials.append(surface_material("BodySurface", 1.0))
+    body.data.materials.append(surface_material("BodySurfaceSeeThrough", SURFACE_SEE_THROUGH_ALPHA))
     body.data.polygons.foreach_set("material_index", [0 if f.center.x >= 0 else 1 for f in body.data.polygons])
     body.data.polygons.foreach_set("use_smooth", [True] * len(body.data.polygons))
     bpy.context.view_layer.update()
     joint = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
-    arm_data = bpy.data.armatures.new("ARM_MuscleShell")
-    arm = bpy.data.objects.new("ARM_MuscleShell", arm_data)
+    arm_data = bpy.data.armatures.new("ARM_BodySurface")
+    arm = bpy.data.objects.new("ARM_BodySurface", arm_data)
     bpy.context.scene.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
-    for bone, head, tail, _ in SHELL_BONES:
+    for bone, head, tail, _ in SURFACE_BONES:
         eb = arm_data.edit_bones.new(bone)
         eb.head = joint(head)
         if isinstance(tail, str):
@@ -624,7 +625,7 @@ def build_muscle_shell(body, parts):
             direction = (joint(toward) - eb.head) if toward else Vector((0.0, 0.0, 1.0))
             eb.tail = eb.head + direction.normalized() * length
     bpy.ops.object.mode_set(mode="OBJECT")
-    for bone, _, _, follows in SHELL_BONES:
+    for bone, _, _, follows in SURFACE_BONES:
         con = arm.pose.bones[bone].constraints.new("CHILD_OF")
         con.target = parts[follows]
         con.inverse_matrix = parts[follows].matrix_world.inverted()
@@ -634,7 +635,7 @@ def build_muscle_shell(body, parts):
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
     bind_unweighted_to_nearest_bone(body, arm)
-    fit_shell_arms_to_skeleton(body, arm, parts)
+    fit_surface_arms_to_skeleton(body, arm, parts)
     return body
 
 
@@ -646,7 +647,7 @@ def weld_seams(body):
     bm.from_mesh(body.data)
     before = len(bm.verts)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0001)
-    print("MUSCLE_SHELL welded", before - len(bm.verts), "seam vertices")
+    print("BODY_SURFACE welded", before - len(bm.verts), "seam vertices")
     bm.to_mesh(body.data)
     bm.free()
 
@@ -670,20 +671,20 @@ def swing_about(pivot, from_point, to_point):
     return Matrix.Translation(pivot) @ turn @ Matrix.Translation(-pivot)
 
 
-def fit_shell_arms_to_skeleton(body, arm, parts):
-    """The shell's arms hang 4 cm inside and 7-10 cm below the skeleton's. Arms are held still
-    (a labelled gap), so give the shell one fixed pose: upper arm swung about the shoulder onto
-    the skeleton's elbow, then forearm and hand swung about that elbow onto the skeleton's hand."""
+def fit_surface_arms_to_skeleton(body, arm, parts):
+    """The surface's arms hang 4 cm inside and 7-10 cm below the skeleton's. At rest, swing the
+    upper arm about the shoulder onto the skeleton's elbow, then forearm and hand about that
+    elbow onto the skeleton's hand; the Child Of bones then carry that fit as the arms swing."""
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="POSE")
     for side in ("L", "R"):
         shoulder = parts[f"arm_humerus.{side}"].matrix_world.translation
         elbow = parts[f"arm_radius.{side}"].matrix_world.translation
         hand = mesh_centroid([parts[f"hand_center.{side}"], *parts[f"hand_center.{side}"].children_recursive])
-        shell_elbow = (weighted_centroid(body, f"upper_arm.{side}", 0.25)
+        surface_elbow = (weighted_centroid(body, f"upper_arm.{side}", 0.25)
                        + weighted_centroid(body, f"forearm.{side}", 0.25)) / 2
-        upper = swing_about(shoulder, shell_elbow, elbow)
-        moved_elbow = upper @ shell_elbow
+        upper = swing_about(shoulder, surface_elbow, elbow)
+        moved_elbow = upper @ surface_elbow
         lower = swing_about(moved_elbow, upper @ weighted_centroid(body, f"hand.{side}"), hand) @ upper
         for bone, fit in ((f"upper_arm.{side}", upper), (f"forearm.{side}", lower), (f"hand.{side}", lower)):
             arm.pose.bones[bone].matrix = fit @ arm.data.bones[bone].matrix_local
@@ -704,7 +705,7 @@ def bind_unweighted_to_nearest_bone(body, arm):
         co = body.matrix_world @ v.co
         name = min(segments, key=lambda seg: distance(co, seg[1], seg[2]))[0]
         groups[name].add([v.index], 1.0, "REPLACE")
-    print("MUSCLE_SHELL vertices", len(body.data.vertices), "bound to nearest bone", len(skipped))
+    print("BODY_SURFACE vertices", len(body.data.vertices), "bound to nearest bone", len(skipped))
 
 
 def import_runner(glb_path):
@@ -727,7 +728,7 @@ def import_runner(glb_path):
             o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     mirror_roots = mirror_axial_bones(parts)
     bind_arms(parts)
-    build_muscle_shell(body, parts)
+    build_body_surface(body, parts)
     for o in glb_rigs:
         bpy.data.objects.remove(o, do_unlink=True)
     runner = bpy.data.objects.new("Runner", None)
