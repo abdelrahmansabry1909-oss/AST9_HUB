@@ -5789,3 +5789,74 @@ body.nc-bright:not(.nc-client) #tab-objective .pain-slider:focus-visible {
   outline: 2px solid var(--nc-indigo-ink) !important;
   outline-offset: 2px;
 }
+
+/* ── Sidebar fit (audit follow-up) ─────────────────────────────
+   User card: two rows so the name and role are never squeezed to a few
+   letters. Row 1 is the avatar plus name and role; row 2 is the two action
+   buttons side by side. Collapsed rail: section titles become a thin
+   divider (an invisible title row made uneven gaps) and the list fades at
+   its bottom edge so a clipped icon reads as "scrolls". */
+.sidebar .user-card .user-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 901px) {
+  body.nc-bright:not(.nc-client) .sidebar .sidebar-footer {
+    padding: 8px 0 0 !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card {
+    flex-wrap: wrap !important;
+    row-gap: 8px !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-details {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-card-actions {
+    display: flex !important;
+    flex: 1 0 100% !important;
+    gap: 8px !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar:not(:hover):not(:focus-within) .user-card .user-card-actions {
+    display: none !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-card-actions .logout-icon,
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-card-actions #notif-bell.logout-icon {
+    display: inline-flex !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    opacity: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-role-tag {
+    width: fit-content !important;
+    max-width: 100% !important;
+  }
+
+  body.nc-bright:not(.nc-client) .sidebar .sidebar-nav {
+    padding-bottom: 28px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  }
+  body.nc-bright:not(.nc-client) .sidebar:not(:hover):not(:focus-within) .sidebar-nav .nav-section {
+    height: 1px !important;
+    margin: 10px 14px !important;
+    padding: 0 !important;
+    width: auto !important;
+    opacity: 1 !important;
+    overflow: hidden !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    background: var(--border-subtle) !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar:not(:hover):not(:focus-within) .sidebar-nav > .nav-section:first-child {
+    display: none !important;
+  }
+}
