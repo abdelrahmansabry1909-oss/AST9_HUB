@@ -76,13 +76,58 @@ Sports Med 2019;49:1345-64 (PMC6684547), only the part read in full.
   the PDF.
 - **Not obtained:** trunk angle at set, at block exit, or step by step.
 
+## 3b. Elite start and first four steps (measured, world-class finalists)
+
+Source: Bezodis, Brazil, von Lieres und Wilkau et al., Front Sports Act Living 2019;1:23
+(PMC7739645). Eight 60 m finalists at the 2018 IAAF World Indoor Championships (three of
+the fastest twenty 60 m times ever run, per the paper), four cameras at 150 Hz, 3D
+reconstruction projected to the side view. Group means (SD). Segment angles are measured
+anticlockwise from the forward horizontal, joint angles are included angles (extension
+positive). Hurdlers were also studied and are left out here.
+
+Set position (Table 3): rear hip 80, rear knee 121, rear ankle 87; front hip 45, front
+knee 93, front ankle 102; **trunk -19 deg** (the hip-to-shoulder line points slightly
+downward, shoulders lower than hips). Front toe 0.56 m and back toe 0.84 m behind the line,
+block spacing 0.28 m.
+
+Timing (Table 2), seconds: reaction 0.155; double-leg push 0.194; single-leg push 0.148;
+total in blocks 0.497. Then contact and flight for steps 1-4:
+
+| Step | Contact | Flight after it |
+|---|---|---|
+| 1 | 0.175 | 0.044 |
+| 2 | 0.171 | 0.058 |
+| 3 | 0.138 | 0.063 |
+| 4 | 0.136 | 0.072 |
+
+Range of motion, in degrees, change from touchdown to toe-off (Table 3). These are
+**changes**, not absolute angles:
+
+| Phase | Hip | Knee | Ankle | Trunk | Thigh | Shank |
+|---|---|---|---|---|---|---|
+| Blocks, move to rear foot leaving | +33 | +7 | +41 | +25 | -9 | -2 |
+| Step 1 stance | +78 | +69 | +43 | -1 | -79 | -10 |
+| Step 3 stance | +71 | +48 | +43 | -2 | -73 | -25 |
+
+Trunk: from the first movement to the first touchdown it rises 59 deg. Added to the set
+value, that puts the trunk about 40 deg above the horizontal at first touchdown (about 50
+deg forward of vertical). This is **my sum of two reported means, not a reported value**.
+During stance 1 to 3 the trunk barely changes (-1 to -2 deg); it rises between the
+contacts, in flight.
+Reading it plainly: in the start the knee does a lot of the extending (69 deg in step 1,
+48 deg in step 3), where at top speed it does almost none (about 17 deg). The extension
+work moves from the knee towards the hip and ankle as speed rises.
+
+Not in this paper: absolute hip, knee or ankle angle at touchdown or toe-off, step length,
+steps 5-10, trunk angle per step.
+
 ## 4. What is NOT available yet
 
 | Needed | Status |
 |---|---|
 | Bolt's own hip/knee/ankle angles | Not found in any open source I could open. The World Athletics Berlin 2009 report may hold some; it failed to load here (redirect loop). |
-| Trunk lean from start to top speed | **UNSOURCED.** General coaching knowledge says strong forward lean at the start, rising to near upright; no number is verified. |
-| Acceleration-phase joint curves (steps 1-10) | Schache 2014 and Nagahara papers were blocked (cookie wall); not read. |
+| Trunk lean from start to top speed | Set -19 deg and first touchdown about 40 deg above horizontal (derived) are sourced (section 3b). Steps 2-10 and top speed: **UNSOURCED**. |
+| Acceleration-phase joint curves (steps 1-10) | Steps 1-4 as ranges only (section 3b). Steps 5-10 and absolute angles: Schache 2014 and Nagahara papers were blocked (cookie wall); not read. |
 | Full-stride angle curves (percent of cycle) | None obtained; only touchdown and toe-off events. |
 | Arm swing angles | None obtained. |
 | Pelvic tilt, rotation, thorax counter-rotation | None obtained. |
