@@ -68,7 +68,7 @@ written (Stage 0). Counts are filled in when the list exists; I will not guess t
 | Stage | Region | Bones and joints needed first | Examples |
 |---|---|---|---|
 | 0 | Canonical muscle name list for all stages | none | names only |
-| 1 | Pelvis, hip and thigh | pelvis, sacrum, femur; hip, knee | gluteals, iliopsoas, adductors, quadriceps heads, hamstrings, TFL, sartorius, gracilis |
+| 1 | Pelvis, hip and thigh | pelvis, sacrum, femur, patella, tibia (proximal), fibula (head); hip, knee (owner added patella, tibia, fibula 2026-12-14: thigh muscles insert there) | gluteals, iliopsoas, adductors, quadriceps heads, hamstrings, TFL, sartorius, gracilis |
 | 2 | Leg and foot | tibia, fibula, tarsals, metatarsals, phalanges; ankle, foot joints | gastrocnemius, soleus, tibialis, peroneals, intrinsic foot muscles |
 | 3 | Trunk | vertebrae, ribs, sternum | rectus abdominis, obliques, transversus, erector spinae, multifidus, intercostals, diaphragm |
 | 4 | Shoulder girdle and arm | clavicle, scapula, humerus (already in DB) | pectorals, latissimus, trapezius, rotator cuff, biceps, triceps |
