@@ -434,7 +434,6 @@ body.nc-bright:not(.nc-client) .tab-btn.active { color: var(--nc-indigo-ink, #4F
 body.nc-bright:not(.nc-client) .assess-section-head { color: var(--nc-indigo-ink, #4F5BD5); }
 
 /* Sidebar refinement — premium navy rail, tighter active pill */
-body.nc-bright:not(.nc-client) .sidebar { box-shadow: none !important; }
 body.nc-bright:not(.nc-client) .nav-item.active {
   background: var(--nc-teal-tint) !important;
   color: #043927 !important;
@@ -937,12 +936,8 @@ body.nc-bright:not(.nc-client) textarea {
 /* Select element layout alignment */
 body.nc-bright:not(.nc-client) select.form-input,
 body.nc-bright:not(.nc-client) select {
-  padding-right: 32px !important;
-  appearance: none !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23566378'%3E%3Cpath fill-rule='evenodd' d='M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E") !important;
   background-position: right 10px center !important;
-  background-repeat: no-repeat !important;
-  background-size: 18px !important;
 }
 
 /* Focus effect with indigo glow */
@@ -953,7 +948,6 @@ body.nc-bright:not(.nc-client) .neu-select:focus,
 body.nc-bright:not(.nc-client) input:focus,
 body.nc-bright:not(.nc-client) select:focus,
 body.nc-bright:not(.nc-client) textarea:focus {
-  outline: none !important;
   border-color: var(--nc-indigo, #5B6CFF) !important;
   box-shadow: 0 0 0 3px rgba(91, 108, 255, 0.16) !important;
 }
@@ -1253,7 +1247,6 @@ body.nc-bright:not(.nc-client) .tab-panel.active {
 
 /* Admin Business Section Polish */
 body.nc-bright:not(.nc-client) .abz-stat {
-  border: 1px solid var(--nc-border) !important;
   border-radius: 14px !important;
   background: var(--nc-bg-secondary) !important;
   box-shadow: var(--nc-shadow-sm) !important;
@@ -1374,7 +1367,6 @@ body.nc-bright:not(.nc-client) #session-tabs .tab-btn:focus-visible {
 
 /* ── 3. Objective/Subjective panel spacing consistency ── */
 body.nc-bright:not(.nc-client) .neucore-assess-layout {
-  gap: 24px !important;
 }
 @media (min-width: 1025px) {
   body.nc-bright:not(.nc-client) .neucore-assess-layout {
@@ -1385,9 +1377,6 @@ body.nc-bright:not(.nc-client) .neucore-assess-layout {
   }
 }
 body.nc-bright:not(.nc-client) .assess-grid {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important;
-  gap: 24px !important;
 }
 @media (max-width: 768px) {
   body.nc-bright:not(.nc-client) .neucore-assess-layout {
@@ -3556,7 +3545,6 @@ body.nc-bright:not(.nc-client) textarea {
 /* Specific overrides for textarea height (should not be restricted to 42px) */
 body.nc-bright:not(.nc-client) textarea,
 body.nc-bright:not(.nc-client) .neu-textarea {
-  height: auto !important;
   min-height: 88px !important;
 }
 
@@ -3634,12 +3622,8 @@ body.nc-bright:not(.nc-client) #tab-objective {
 
 /* Card backing - Porcelain/Ivory */
 body.nc-bright:not(.nc-client) #tab-objective .card {
-  background: #FFFFFF !important;
   border: 1px solid var(--nc-border) !important;
-  border-radius: 12px !important;
-  padding: 24px !important;
   box-shadow: var(--nc-shadow-card) !important;
-  opacity: 1 !important;
   position: relative !important;
   border-top: 4px solid var(--nc-border) !important;
 }
@@ -3668,20 +3652,14 @@ body.nc-bright:not(.nc-client) #tab-objective .card[data-zone="integration"] {
 
 /* Heading - Deep Royal Navy */
 body.nc-bright:not(.nc-client) #tab-objective .assess-section-head {
-  color: var(--nc-text-primary) !important;
   font-family: var(--nc-font-display) !important;
   font-size: 15px !important;
-  font-weight: 700 !important;
-  margin-bottom: 20px !important;
   border-bottom: 1px solid var(--nc-border) !important;
   padding-bottom: 8px !important;
-  letter-spacing: -0.01em !important;
 }
 
 /* Labels - Deep Royal Navy and clearly readable */
 body.nc-bright:not(.nc-client) #tab-objective .form-label {
-  color: var(--nc-text-secondary) !important;
-  font-weight: 600 !important;
   font-size: 11px !important;
   margin-bottom: 8px !important;
   letter-spacing: 0.05em !important;
