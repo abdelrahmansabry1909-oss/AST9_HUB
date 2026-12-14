@@ -568,9 +568,8 @@ def mirror_axial_bones(parts):
 
 
 # Body surface: the GLB's skin mesh (not individual muscles), fitted over the bones and
-# carried by them, in a natural skin tone, slightly see-through so the bones show faintly.
+# carried by them, in an opaque natural skin tone (owner's choice, 2026-12-14).
 SKIN_SRGB = (0.80, 0.55, 0.42)
-SKIN_ALPHA = 0.85
 MAX_PUSH_M = 0.03               # a bigger "need" is a mis-test, not a real miss
 SKIN_CLEARANCE_M = 0.006          # skin kept at least this far outside every bone point
 BODY_NAME = "GEO-body_male_realistic"
@@ -600,11 +599,10 @@ def skin_material():
     mat = make_material("BodySkin", tuple(srgb_to_linear(c) for c in SKIN_SRGB), roughness=0.45)
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     for name, value in (("Subsurface Weight", 0.25), ("Subsurface Scale", 0.01),
-                        ("Subsurface Radius", (1.0, 0.35, 0.2)), ("Alpha", SKIN_ALPHA)):
+                        ("Subsurface Radius", (1.0, 0.35, 0.2))):
         if name in bsdf.inputs:
             bsdf.inputs[name].default_value = value
-    mat.surface_render_method = "BLENDED"
-    mat.use_backface_culling = True
+    mat.surface_render_method = "DITHERED"
     return mat
 
 
@@ -1041,8 +1039,15 @@ def import_runner(glb_path):
             o.data.materials.append(mat)
             o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     mirror_roots = mirror_axial_bones(parts)
-    bind_arms(parts)
+    # The skin is fitted to the model's own arm pose; the arms are then lowered like any other
+    # pose, so the skin follows them through its binding. The lowered arms are the rest the arm
+    # swing turns from.
     build_body_surface(body, parts)
+    relax_arms_down(parts)
+    for side in ("L", "R"):
+        humerus = parts[f"arm_humerus.{side}"]
+        REST[humerus.name] = humerus.rotation_quaternion.copy()
+    bind_arms(parts)
     bind_trunk(parts)
     for o in glb_rigs:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -1052,6 +1057,23 @@ def import_runner(glb_path):
     for root in [parts["hip"], *mirror_roots]:
         root.parent = runner
     return runner, parts
+
+
+def relax_arms_down(parts):
+    """Mirrors GLBSkeleton._relaxArmsDown in the app: the GLB's arms hang out sideways (hands
+    43 cm from the midline), so point the left humerus's long axis (origin to bounding-box
+    centre) at the app's direction, slightly out from straight down, and copy its local rotation
+    to the right humerus, whose mirrored scapula makes the pose symmetric."""
+    bpy.context.view_layer.update()
+    left, right = parts["arm_humerus.L"], parts["arm_humerus.R"]
+    target = Vector((0.14, 0.0, -0.99)).normalized()     # app (x, y up, z) = (0.14, -0.99, 0)
+    centre = sum((Vector(corner) for corner in left.bound_box), Vector()) / 8
+    world = left.matrix_world
+    turn = (world.to_3x3() @ centre).normalized().rotation_difference(target).to_matrix().to_4x4()
+    origin = Matrix.Translation(world.translation)
+    left.matrix_world = origin @ turn @ origin.inverted() @ world
+    bpy.context.view_layer.update()
+    right.rotation_quaternion = left.rotation_quaternion.copy()
 
 
 def foot_subtree(root):
