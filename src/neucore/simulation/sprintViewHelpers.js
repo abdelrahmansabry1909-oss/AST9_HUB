@@ -37,6 +37,11 @@ export const SPRINT_LEG_KEYFRAMES = Object.freeze({
   ],
 });
 
+// Channels that keep their in-contact rate through foot strike and toe-off. The ankle is left
+// out: its toe-off angle is its measured peak plantarflexion, and carrying its 850 deg/s push
+// past toe-off pointed the foot 31 deg beyond it. Mirrors CARRY_THROUGH_EVENTS in build_stadium.py.
+export const SPRINT_CARRY_THROUGH_EVENTS = Object.freeze(['thigh', 'knee']);
+
 // Trunk lean, hip (greater trochanter) to suprasternal notch, derived from the study's hip and
 // thigh angles at foot strike and toe-off.
 export const SPRINT_TRUNK_KEYS = Object.freeze({
@@ -67,14 +72,19 @@ function keyframePhase(at, value) {
   return support + value(at) * (1 - support);
 }
 
-// Monotone (Fritsch-Carlson) slopes at each key of a closed loop: zero where the key is a peak
-// or a trough, so the curve never passes a measured extreme.
-function loopSlopes(points, period) {
+// Slopes at each key of a closed loop. With `support` given (the legs), foot strike (phase 0)
+// and toe-off (phase = support) carry the joint's average rate inside contact, so the body keeps
+// moving through both events: the table gives angles at the events, not turning points, and a
+// stop there stalled the planted body at toe-off. Every other key gets a monotone
+// (Fritsch-Carlson) slope: zero at a peak or trough, so the curve never passes a measured extreme.
+function loopSlopes(points, period, support) {
   const n = points.length;
   const gaps = points.map((point, i) => ((points[(i + 1) % n].phase - point.phase) % period + period) % period || period);
   const rises = points.map((point, i) => (points[(i + 1) % n].angle - point.angle) / gaps[i]);
   const slopes = points.map((_, i) => {
     const [before, after] = [rises[(i + n - 1) % n], rises[i]];
+    if (support !== undefined && points[i].phase === 0) return after;
+    if (support !== undefined && points[i].phase === support) return before;
     if (before * after <= 0) return 0;
     const [w1, w2] = [2 * gaps[i] + gaps[(i + n - 1) % n], gaps[i] + 2 * gaps[(i + n - 1) % n]];
     return (w1 + w2) / (w1 / before + w2 / after);
@@ -84,8 +94,8 @@ function loopSlopes(points, period) {
 
 // Smooth closed curve through keys sorted by phase, the first at 0, repeating every `period`.
 // Cubic Hermite: every key is hit exactly. Mirrors interpolate_loop in build_stadium.py.
-function interpolateLoop(points, phase, period = 1) {
-  const { gaps, slopes } = loopSlopes(points, period);
+function interpolateLoop(points, phase, period = 1, support = undefined) {
+  const { gaps, slopes } = loopSlopes(points, period, support);
   const p = ((phase % period) + period) % period;
   const i = points.reduce((last, point, k) => (point.phase <= p ? k : last), 0);
   const j = (i + 1) % points.length;
@@ -110,7 +120,7 @@ export function sprintLegCycle(table) {
   const thighAngles = channels.thigh.map((point) => point.angle);
   const [thighBack, thighForward] = [Math.min(...thighAngles), Math.max(...thighAngles)];
   const legAt = (phase) => {
-    const [thigh, knee, ankle] = ['thigh', 'knee', 'ankle'].map((name) => interpolateLoop(channels[name], phase));
+    const [thigh, knee, ankle] = ['thigh', 'knee', 'ankle'].map((name) => interpolateLoop(channels[name], phase, 1, SPRINT_CARRY_THROUGH_EVENTS.includes(name) ? support : undefined));
     return { thigh, shank: thigh - (180 - knee), knee, ankle };
   };
   return {
@@ -126,7 +136,7 @@ export function sprintLegCycle(table) {
     // flexes forward, so the forearm sits ahead of the upper arm (the shank sits behind).
     armAt(phase) {
       const thigh = legAt(phase + offset).thigh;
-      const forwardness = (thigh - thighBack) / (thighForward - thighBack);
+      const forwardness = Math.min(1, Math.max(0, (thigh - thighBack) / (thighForward - thighBack)));
       const elbow = arm.elbowBack + (arm.elbowForward - arm.elbowBack) * forwardness;
       const upper = arm.perThigh * thigh;
       return { upper, elbow, forearm: upper + (180 - elbow) };

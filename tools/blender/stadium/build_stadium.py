@@ -473,15 +473,24 @@ def keyframe_phase(at, value):
     return support + value(at) * (1.0 - support)
 
 
-def loop_slopes(points, period):
-    """Monotone (Fritsch-Carlson) slopes at each key of a closed loop: zero where the key is a
-    peak or a trough, so the curve never passes the measured extremes."""
+def loop_slopes(points, period, support):
+    """Slopes at each key of a closed loop. Foot strike (phase 0) and toe-off (phase = support)
+    carry the joint's average rate inside contact, so the body keeps moving through both events
+    (the table gives angles at the events, not turning points); a stop there stalled the planted
+    body to 0.5 m/s at toe-off. With support None (the trunk) no key carries. Every other key gets a monotone (Fritsch-Carlson) slope: zero at
+    a peak or trough, so the curve never passes a measured extreme."""
     n = len(points)
     gaps = [((points[(i + 1) % n][0] - points[i][0]) % period) or period for i in range(n)]
     rises = [(points[(i + 1) % n][1] - points[i][1]) / gaps[i] for i in range(n)]
     slopes = []
     for i in range(n):
         before, after = rises[i - 1], rises[i]
+        if support is not None and points[i][0] == 0.0:
+            slopes.append(after)
+            continue
+        if support is not None and points[i][0] == support:
+            slopes.append(before)
+            continue
         if before * after <= 0:
             slopes.append(0.0)
             continue
@@ -490,11 +499,11 @@ def loop_slopes(points, period):
     return gaps, slopes
 
 
-def interpolate_loop(points, p, period=1.0):
+def interpolate_loop(points, p, support, period=1.0):
     """Smooth closed curve through keys sorted by phase, first at 0, repeating every period.
     Mirrors interpolateLoop in sprintViewHelpers.js. Straight lines turned corners at every key,
-    which read as robotic; this keeps every key exact and never overshoots one."""
-    gaps, slopes = loop_slopes(points, period)
+    which read as robotic; this keeps every key exact."""
+    gaps, slopes = loop_slopes(points, period, support)
     p %= period
     i = max(k for k, (phase, _) in enumerate(points) if phase <= p)
     j = (i + 1) % len(points)
@@ -502,6 +511,12 @@ def interpolate_loop(points, p, period=1.0):
     s = (p - points[i][0]) / gap
     return ((2 * s**3 - 3 * s**2 + 1) * points[i][1] + (s**3 - 2 * s**2 + s) * gap * slopes[i]
             + (3 * s**2 - 2 * s**3) * points[j][1] + (s**3 - s**2) * gap * slopes[j])
+
+
+# Channels that keep their in-contact rate through foot strike and toe-off. The ankle is left
+# out: its toe-off angle is its measured peak plantarflexion, and carrying its 850 deg/s push
+# past toe-off pointed the foot 31 deg beyond it.
+CARRY_THROUGH_EVENTS = ("thigh", "knee")
 
 
 class LegCycle:
@@ -524,14 +539,15 @@ class LegCycle:
 
     def leg_at(self, phase):
         p = phase % 1.0
-        thigh, knee, ankle = (interpolate_loop(self.channels[n], p) for n in ("thigh", "knee", "ankle"))
+        thigh, knee, ankle = (interpolate_loop(self.channels[n], p, self.support if n in CARRY_THROUGH_EVENTS else None)
+                              for n in ("thigh", "knee", "ankle"))
         return {"thigh": thigh, "shank": thigh - (180.0 - knee), "knee": knee, "ankle": ankle}
 
     def arm_at(self, phase):
         """The arm on the side whose leg is at phase follows the other leg's thigh. The elbow
         flexes forward, so the forearm sits ahead of the upper arm."""
         thigh = self.leg_at(phase + self.opposite_leg_offset)["thigh"]
-        forwardness = (thigh - self.thigh_back) / (self.thigh_forward - self.thigh_back)
+        forwardness = min(1.0, max(0.0, (thigh - self.thigh_back) / (self.thigh_forward - self.thigh_back)))
         elbow = self.arm["elbow_back"] + (self.arm["elbow_forward"] - self.arm["elbow_back"]) * forwardness
         upper = self.arm["per_thigh"] * thigh
         return {"upper": upper, "elbow": elbow, "forearm": upper + (180.0 - elbow)}
@@ -540,7 +556,7 @@ class LegCycle:
         """One trunk serves both legs, so it repeats every step (half a cycle): foot strike to
         toe-off from the table, then back to the next foot strike; the path between is assumed."""
         keys = [(0.0, self.trunk["foot_strike"]), (self.support, self.trunk["toe_off"])]
-        return interpolate_loop(keys, phase, self.opposite_leg_offset)
+        return interpolate_loop(keys, phase, None, self.opposite_leg_offset)
 
 
 def trunk_turn_for(lean, pivot, hip, notch):
