@@ -6,7 +6,7 @@ import { StadiumEnvironment } from './StadiumEnvironment.js';
 import { deriveSprintSegments } from './SprintMetrics.js';
 import {
   SPRINT_TEST_KEYS, latestSprintResults, sprintLegCycle, sprintStartText,
-  sprintSegmentOptions, sprintTableRows, sprintPlaybackLabels, sprintRejectionText,
+  sprintSegmentOptions, sprintTableRows, sprintPlaybackLabels, sprintRejectionText, trunkTurnFor,
 } from './sprintViewHelpers.js';
 import sprintKinematics from '../../../docs/data/sprint_kinematics.json' with { type: 'json' };
 
@@ -72,11 +72,14 @@ function createSourcedLegPose(skeleton) {
     if (bone) bone.quaternion.copy(bind.get(bone)).multiply(rotation.setFromAxisAngle(axis, angle));
   };
   const arms = [L, R].map((side) => bindArm(skeleton, side));
+  const trunk = bindTrunk(skeleton);
   return (elapsed) => {
     const phase = elapsed * cycle.cycleHz;
+    const trunkTurn = trunk ? trunkTurnFor(cycle.trunkAt(phase), trunk.sideView) : 0;
+    trunk?.turn(trunkTurn);
     [L, R].forEach((side, index) => {
       poseLeg(side, cycle.legAt(phase + index * cycle.oppositeLegOffset), cycle.rest, flex);
-      arms[index]?.(cycle.armAt(phase + index * cycle.oppositeLegOffset));
+      arms[index]?.(cycle.armAt(phase + index * cycle.oppositeLegOffset), trunkTurn);
     });
     // Clamp the whole posed foot geometry above the stadium plane, including toes.
     skeleton._root.position.y = 0;
@@ -87,6 +90,69 @@ function createSourcedLegPose(skeleton) {
   };
 }
 
+// The body's side-view frame at rest: lateral is the hip axis, forward points from the foot to
+// its contact point.
+function bodyFrame(skeleton) {
+  skeleton._root.updateMatrixWorld(true);
+  const { L, R } = skeleton.getGaitBones();
+  const at = (object) => object.getWorldPosition(new THREE.Vector3());
+  const lateral = at(R.thigh).sub(at(L.thigh)).normalize();
+  const up = new THREE.Vector3(0, 1, 0);
+  const forward = new THREE.Vector3().crossVectors(lateral, up).normalize();
+  if (at(L.contact).sub(at(L.foot)).dot(forward) < 0) forward.negate();
+  return { at, lateral, up, forward, hip: at(L.thigh).add(at(R.thigh)).multiplyScalar(0.5) };
+}
+
+// The study's trunk runs from the hip to the suprasternal notch: the top front of the rib cage
+// on the midline. The rib cage and the lumbar spine (and their mirrored halves) turn as one
+// piece about the lumbosacral joint, so the spine does not part from the sacrum; the pelvis and
+// legs stay put, so the leg angles are unchanged.
+function bindTrunk(skeleton) {
+  const find = (name) => skeleton._gltfRoot.getObjectByName(name);
+  const ribs = find('GEO-skeletionripcage');
+  const lumbar = find('GEO-skeletionspine_lumbar_l5');
+  if (!ribs?.geometry || !lumbar) return null;
+  const { at, lateral, up, forward, hip } = bodyFrame(skeleton);
+  const midline = at(ribs);
+  const points = [];
+  const position = ribs.geometry.attributes.position;
+  for (let i = 0; i < position.count; i += 1) {
+    const p = new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(ribs.matrixWorld);
+    if (Math.abs(p.clone().sub(midline).dot(lateral)) < 0.012) points.push(p);
+  }
+  const front = Math.max(...points.map((p) => p.dot(forward)));
+  const notch = points.filter((p) => p.dot(forward) > front - 0.03)
+    .reduce((top, p) => (p.dot(up) > top.dot(up) ? p : top));
+  const pivot = at(lumbar);
+  const sideView = (p) => [p.dot(forward), p.dot(up)];
+  const tip = notch.clone().sub(pivot).applyAxisAngle(lateral, 0.1);
+  const leanSign = Math.sign(tip.dot(forward) - notch.clone().sub(pivot).dot(forward));
+  const pieces = [ribs, lumbar].flatMap((o) => [o, find(`${o.name}_mirror`)]).filter(Boolean).map((object) => {
+    object.updateMatrix();
+    const toParent = object.parent.matrixWorld.clone().invert();
+    return {
+      object,
+      rest: object.matrix.clone(),
+      pivot: pivot.clone().applyMatrix4(toParent),
+      axis: lateral.clone().transformDirection(toParent),
+      sense: Math.sign(object.parent.matrixWorld.determinant()),
+    };
+  });
+  const turnMatrix = new THREE.Matrix4();
+  const shift = new THREE.Matrix4();
+  return {
+    sideView: { pivot: sideView(pivot), hip: sideView(hip), notch: sideView(notch) },
+    turn(degrees) {
+      for (const { object, rest, pivot: p, axis, sense } of pieces) {
+        turnMatrix.makeRotationAxis(axis, sense * leanSign * degrees * DEG);
+        shift.makeTranslation(p.x, p.y, p.z).multiply(turnMatrix)
+          .multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)).multiply(rest);
+        shift.decompose(object.position, object.quaternion, object.scale);
+      }
+    },
+  };
+}
+
 // The arm bones' local axes are not the legs', so each arm is turned about the body's
 // side-to-side axis (the hip axis) in world space. Turning about that axis changes the
 // side-view angle by exactly the turn, whatever the arm's sideways tilt. Rest angles are read
@@ -94,13 +160,7 @@ function createSourcedLegPose(skeleton) {
 function bindArm(skeleton, side) {
   const hand = side.forearm && skeleton._gltfRoot.getObjectByName(side.forearm.name.replace('arm_radius', 'hand_center'));
   if (!side.arm || !side.forearm || !hand) return null;
-  skeleton._root.updateMatrixWorld(true);
-  const { L, R } = skeleton.getGaitBones();
-  const at = (bone) => bone.getWorldPosition(new THREE.Vector3());
-  const lateral = at(R.thigh).sub(at(L.thigh)).normalize();
-  const up = new THREE.Vector3(0, 1, 0);
-  const forward = new THREE.Vector3().crossVectors(lateral, up).normalize();
-  if (at(side.contact).sub(at(side.foot)).dot(forward) < 0) forward.negate();
+  const { at, lateral, up, forward } = bodyFrame(skeleton);
   // Side-view angle from straight down, positive when the far end is forward.
   const sideAngle = (from, to) => {
     const v = at(to).sub(at(from));
@@ -125,11 +185,13 @@ function bindArm(skeleton, side) {
   const set = ({ bone, bind, axis, sense }, degrees) => {
     bone.quaternion.copy(bind).multiply(turn.setFromAxisAngle(axis, sense * forwardSign * degrees * DEG));
   };
-  return ({ upper, forearm }) => {
-    const shoulder = upper - restUpper;
+  // The arms ride on the rib cage: tipping the trunk forward by trunkTurn swings them back by
+  // the same amount, so it is added back to keep the arm angles as drawn.
+  return ({ upper, forearm }, trunkTurn) => {
+    const shoulder = upper - restUpper + trunkTurn;
     const [humerus, ...lower] = bones;
     set(humerus, shoulder);
-    lower.forEach((entry) => set(entry, (forearm - restForearm) - shoulder));
+    lower.forEach((entry) => set(entry, (forearm - restForearm + trunkTurn) - shoulder));
   };
 }
 

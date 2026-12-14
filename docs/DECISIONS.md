@@ -246,8 +246,11 @@
   this client and not Bolt. Every drawn angle comes from `docs/data/sprint_kinematics.json`.
 - **Consequence:** support (foot strike to toe-off) is drawn from the measured events. The
   swing back is smooth but assumed: its timing and path are "assumed" entries, kept separate
-  from "measured" and "derived", and the on-screen label says so. Trunk and pelvis are held
-  still. Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
+  from "measured" and "derived", and the on-screen label says so. The trunk leans forward by the
+  lean the study's hip and thigh angles imply (15.1 deg at foot strike, 12.3 at toe-off; trunk =
+  greater trochanter to suprasternal notch, the paper's 4-segment model), joined by an assumed
+  straight line. These two values were marked "do not draw" until the owner approved drawing them
+  on 2026-12-14, after the paper's Methods confirmed its trunk segment. The pelvis is held still. Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
   assumed stand-in: each upper arm copies the opposite thigh's table angle (arms counter the
   legs, Hinrichs 1987) and the elbow eases from 125 to 110 deg as the arm comes forward. These
   are "assumed" entries chosen by eye on this model, labelled on screen as not measured. Flight height, the knee and ankle give during ground contact and the step 1-4

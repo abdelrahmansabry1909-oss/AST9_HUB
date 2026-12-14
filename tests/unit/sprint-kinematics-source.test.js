@@ -111,11 +111,11 @@ test('the gaps named in the study stay listed as gaps', () => {
   }
 });
 
-test('implied trunk lean is derived and marked not drawable', () => {
+test('implied trunk lean is derived and names the paper\'s trunk line', () => {
   for (const entry of table.entries.filter((e) => /trunk/.test(e.id) && e.id.startsWith('top.'))) {
     assert.equal(entry.provenance, 'derived');
-    assert.equal(entry.drawable, false, `${entry.id} must not be drawable`);
   }
+  assert.match(byId.get('top.trunk_lean_implied_foot_strike').note, /greater trochanter to suprasternal/);
 });
 
 // Internal consistency: these hold only if the numbers were copied correctly and the

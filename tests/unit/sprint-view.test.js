@@ -5,7 +5,8 @@ import { deriveSprintSegments } from '../../src/neucore/simulation/SprintMetrics
 import {
   latestSprintResults, sprintSegmentOptions, sprintTableRows,
   sprintPlaybackLabels, sprintRejectionText,
-  SPRINT_LEG_KEYFRAMES, SPRINT_ARM_KEYS, sprintLegCycle, sprintStartText,
+  SPRINT_LEG_KEYFRAMES, SPRINT_ARM_KEYS, SPRINT_TRUNK_KEYS, sprintLegCycle, sprintStartText,
+  trunkTurnFor,
 } from '../../src/neucore/simulation/sprintViewHelpers.js';
 
 const table = JSON.parse(
@@ -149,6 +150,43 @@ test('swing reaches the measured knee minimum and thigh lift and never goes past
   assert.ok(Math.max(...samples.map((leg) => leg.thigh)) <= thighMax + 1e-9);
 });
 
+test('trunk lean gives back the study\'s hip angle at both events of both legs', () => {
+  const support = value('top.support_fraction');
+  // The right leg's events come half a cycle after the left's; one trunk serves both.
+  for (const [event, at] of [['foot_strike', 0], ['toe_off', support]]) {
+    for (const shift of [0, cycle.oppositeLegOffset]) {
+      const hip = 180 - cycle.legAt(at).thigh - cycle.trunkAt(at + shift);
+      assert.ok(Math.abs(hip - value(`top.${event}.hip`)) < 0.15, `${event} +${shift}: hip ${hip}`);
+    }
+  }
+  for (const id of Object.values(SPRINT_TRUNK_KEYS)) assert.equal(entry(id).provenance, 'derived');
+});
+
+test('trunk lean repeats every step and stays between its two derived values', () => {
+  const [strike, toeOff] = Object.values(SPRINT_TRUNK_KEYS).map(value);
+  for (let i = 0; i <= 400; i += 1) {
+    const lean = cycle.trunkAt(i / 400);
+    assert.ok(Math.abs(lean - cycle.trunkAt(i / 400 + cycle.oppositeLegOffset)) < 1e-9);
+    assert.ok(lean >= Math.min(strike, toeOff) - 1e-9 && lean <= Math.max(strike, toeOff) + 1e-9);
+  }
+  const noTrunk = { ...table, entries: table.entries.filter((e) => e.id !== SPRINT_TRUNK_KEYS.toeOff) };
+  assert.throws(() => sprintLegCycle(noTrunk), /no drawable value/);
+});
+
+test('the trunk turn puts the hip-to-notch line at the asked lean', () => {
+  // Side-view landmarks of the 3D model at rest, metres: lumbosacral joint, hip joints, notch.
+  const sideView = { pivot: [-0.023, 1.062], hip: [-0.020, 0.944], notch: [0.064, 1.394] };
+  for (const lean of [12.3, 15.1, 10]) {
+    const turn = trunkTurnFor(lean, sideView);
+    const [f, u] = [sideView.notch[0] - sideView.pivot[0], sideView.notch[1] - sideView.pivot[1]];
+    const [c, s] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
+    const notch = [sideView.pivot[0] + f * c + u * s, sideView.pivot[1] - f * s + u * c];
+    const got = Math.atan2(notch[0] - sideView.hip[0], notch[1] - sideView.hip[1]) * 180 / Math.PI;
+    assert.ok(Math.abs(got - lean) < 1e-6, `${lean}: ${got}`);
+  }
+  assert.ok(trunkTurnFor(15.1, sideView) > trunkTurnFor(12.3, sideView), 'more lean needs more turn');
+});
+
 // Finite differences on a dense grid, wrap included. Each cap applies only in its phase:
 // the paper reports 443 deg/s knee extension for support, nothing for swing extension.
 test('angular velocities stay under the measured peaks in the phase each was measured', () => {
@@ -169,7 +207,9 @@ test('angular velocities stay under the measured peaks in the phase each was mea
       peak.thighLiftSwing = Math.max(peak.thighLiftSwing, rate('thigh'));
     }
   }
-  // Trunk is held still, so the thigh's backward rate is the hip extension rate.
+  // Hip = 180 - thigh - trunk lean, so hip extension in support adds the trunk's own rate.
+  const supportSeconds = support / cycle.cycleHz;
+  peak.thighSupport += Math.abs(cycle.trunkAt(support) - cycle.trunkAt(0)) / supportSeconds;
   assert.ok(peak.thighSupport < value('top.peak_velocity.hip_extension_support'), `${peak.thighSupport}`);
   assert.ok(peak.kneeExtSupport < value('top.peak_velocity.knee_extension_support'), `${peak.kneeExtSupport}`);
   assert.ok(peak.ankleSupport < value('top.peak_velocity.ankle_plantarflexion'), `${peak.ankleSupport}`);
@@ -191,11 +231,16 @@ test('start text quotes only the set pose and block timings and says the start i
 test('the sprint view poses limbs only from the sourced table, never from invented waves', () => {
   const view = readFileSync(new URL('../../src/neucore/simulation/SprintView.js', import.meta.url), 'utf8');
   const helpers = readFileSync(new URL('../../src/neucore/simulation/sprintViewHelpers.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(view + helpers, /poseLimb|createIllustration|ILLUSTRATION_CYCLE|Math\.(sin|cos)\(/);
+  // Trig is allowed only inside trunkTurnFor, and there only on the trunk's turn angle (geometry,
+  // not a wave): the function is cut out before the wave check and its trig is pinned here.
+  const solver = helpers.match(/export function trunkTurnFor[\s\S]*?\n}\r?\n/)[0];
+  assert.deepEqual(solver.match(/Math\.(sin|cos)\([^)]*\)/g), ['Math.cos(turn * Math.PI / 180)', 'Math.sin(turn * Math.PI / 180)']);
+  assert.doesNotMatch(view + helpers.replace(solver, ''), /poseLimb|createIllustration|ILLUSTRATION_CYCLE|Math\.(sin|cos)\(/);
   assert.match(view, /sprintLegCycle\(sprintKinematics\)/);
   assert.match(view, /from '..\/..\/..\/docs\/data\/sprint_kinematics\.json'/);
   // Arms move only through the table-driven armAt; no arm angle is written in the view.
   assert.match(view, /cycle\.armAt\(/);
+  assert.match(view, /trunkTurnFor\(cycle\.trunkAt\(phase\)/);
   assert.doesNotMatch(view, /side\.(arm|forearm|ulna)\b[^\n]*\d{2}/);
 });
 

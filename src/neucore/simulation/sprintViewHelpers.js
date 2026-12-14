@@ -8,8 +8,9 @@ const SPRINT_ILLUSTRATION_TEXT = 'Reference cycle: group average of 79 sprinters
   + '(Miyashiro 2019) - not this client, not Bolt. Support phase from data; swing timing, path and '
   + 'the timing of the swing knee and thigh extremes are assumed, and the swing ankle is interpolated. '
   + 'Arm swing is assumed, not measured: each upper arm copies the opposite thigh (arms counter the '
-  + 'legs, Hinrichs 1987) and the elbow bends from 125 to 110 deg as the arm comes forward. Trunk and '
-  + 'pelvis are held still; flight height, the knee and ankle give during ground '
+  + 'legs, Hinrichs 1987) and the elbow bends from 125 to 110 deg as the arm comes forward. Trunk lean '
+  + 'comes from the study\'s hip and thigh angles (15.1 deg forward at foot strike, 12.3 at toe-off, '
+  + 'a straight line between is assumed); the pelvis is held still; flight height, the knee and ankle give during ground '
   + 'contact and step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
   + 'feet may slide.';
 
@@ -31,6 +32,13 @@ export const SPRINT_LEG_KEYFRAMES = Object.freeze({
     { at: 'foot_strike', angle: 'top.foot_strike.ankle' },
     { at: 'toe_off', angle: 'top.toe_off.ankle' },
   ],
+});
+
+// Trunk lean, hip (greater trochanter) to suprasternal notch, derived from the study's hip and
+// thigh angles at foot strike and toe-off.
+export const SPRINT_TRUNK_KEYS = Object.freeze({
+  footStrike: 'top.trunk_lean_implied_foot_strike',
+  toeOff: 'top.trunk_lean_implied_toe_off',
 });
 
 // Arm swing has no measured angles (gap.arm_swing); these assumed entries stand in for it.
@@ -75,6 +83,8 @@ export function sprintLegCycle(table) {
   ]));
   const offset = value('top.opposite_leg_phase_offset');
   const arm = Object.fromEntries(Object.entries(SPRINT_ARM_KEYS).map(([name, id]) => [name, value(id)]));
+  const trunk = Object.fromEntries(Object.entries(SPRINT_TRUNK_KEYS).map(([name, id]) => [name, value(id)]));
+  const support = value('top.support_fraction');
   const thighAngles = channels.thigh.map((point) => point.angle);
   const [thighBack, thighForward] = [Math.min(...thighAngles), Math.max(...thighAngles)];
   const legAt = (phase) => {
@@ -100,7 +110,32 @@ export function sprintLegCycle(table) {
       const upper = arm.perThigh * thigh;
       return { upper, elbow, forearm: upper + (180 - elbow) };
     },
+    // One trunk serves both legs, so it repeats every step (half a cycle): foot strike to
+    // toe-off from the table, then a straight line back to the next foot strike (assumed path).
+    trunkAt(phase) {
+      const q = ((phase % offset) + offset) % offset;
+      if (q <= support) return trunk.footStrike + ((trunk.toeOff - trunk.footStrike) * q) / support;
+      return trunk.toeOff + ((trunk.footStrike - trunk.toeOff) * (q - support)) / (offset - support);
+    },
   };
+}
+
+// The trunk is tipped as one rigid piece about the lumbosacral joint (pivot), so the spine does
+// not part from the sacrum. Returns the forward turn, in degrees, that puts the line from the hip
+// joint to the suprasternal notch `lean` degrees forward of vertical. Points are side-view
+// [forward, up] pairs. The lean rises steadily with the turn, so bisection finds it.
+export function trunkTurnFor(lean, { pivot, hip, notch }) {
+  const [f, u] = [notch[0] - pivot[0], notch[1] - pivot[1]];
+  const leanAfter = (turn) => {
+    const [c, s] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
+    return Math.atan2(pivot[0] + f * c + u * s - hip[0], pivot[1] - f * s + u * c - hip[1]) * 180 / Math.PI;
+  };
+  let [low, high] = [-60, 60];
+  for (let i = 0; i < 40; i += 1) {
+    const mid = (low + high) / 2;
+    if (leanAfter(mid) < lean) low = mid; else high = mid;
+  }
+  return (low + high) / 2;
 }
 
 export function sprintStartText(table) {

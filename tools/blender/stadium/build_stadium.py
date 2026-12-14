@@ -421,7 +421,7 @@ def render_video(name, out_path, w=1280, h=720, samples=24, seconds=8, fps=24):
 # same keyframes as src/neucore/simulation/sprintViewHelpers.js. Every angle is a table entry:
 # Miyashiro 2019 group means at foot strike and toe-off plus the swing knee minimum and thigh
 # lift, joined by straight lines. Swing timing and the model's rest pose are "assumed" entries.
-# Trunk, arms and pelvis stay at rest and flight height is not drawn: the source has no data.
+# The pelvis stays at rest and flight height is not drawn: the source has no data.
 REPO_ROOT = Path(__file__).resolve().parents[3]
 KINEMATICS_PATH = REPO_ROOT / "docs" / "data" / "sprint_kinematics.json"
 DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
@@ -429,7 +429,8 @@ REST = {}      # rest quaternion per bone (the right femur is stored as a 180 de
 ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s (Miyashiro 2019) - not Bolt. "
                      "Support phase from data; swing timing assumed. Arm swing assumed, not measured: each upper "
                      "arm copies the opposite thigh (Hinrichs 1987: arms counter the legs), elbow 125-110 deg. "
-                     "Trunk, pelvis held still; flight height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
+                     "Trunk lean from the study's hip and thigh angles (15.1 deg at foot strike, 12.3 at toe-off, straight line between assumed); "
+                     "pelvis held still; flight height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
                      "Body surface: the 3D model's skin fitted over the bones and carried by them. Not individual muscles, not measured.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
@@ -443,6 +444,9 @@ LEG_KEYFRAMES = {
     "ankle": [("foot_strike", "top.foot_strike.ankle"), ("toe_off", "top.toe_off.ankle")],
 }
 # Mirrors SPRINT_ARM_KEYS: assumed stand-ins for gap.arm_swing.
+# Mirrors SPRINT_TRUNK_KEYS: hip (greater trochanter) to suprasternal notch, derived.
+TRUNK_KEYS = {"foot_strike": "top.trunk_lean_implied_foot_strike",
+              "toe_off": "top.trunk_lean_implied_toe_off"}
 ARM_KEYS = {"per_thigh": "assumed.arm.shoulder_per_opposite_thigh",
             "elbow_back": "assumed.arm.elbow_with_arm_back",
             "elbow_forward": "assumed.arm.elbow_with_arm_forward"}
@@ -485,6 +489,8 @@ class LegCycle:
         self.channels = {name: sorted((keyframe_phase(at, value), value(angle)) for at, angle in keys)
                          for name, keys in LEG_KEYFRAMES.items()}
         self.arm = {name: value(entry) for name, entry in ARM_KEYS.items()}
+        self.trunk = {name: value(entry) for name, entry in TRUNK_KEYS.items()}
+        self.support = value("top.support_fraction")
         thighs = [angle for _, angle in self.channels["thigh"]]
         self.thigh_back, self.thigh_forward = min(thighs), max(thighs)
 
@@ -501,6 +507,29 @@ class LegCycle:
         elbow = self.arm["elbow_back"] + (self.arm["elbow_forward"] - self.arm["elbow_back"]) * forwardness
         upper = self.arm["per_thigh"] * thigh
         return {"upper": upper, "elbow": elbow, "forearm": upper + (180.0 - elbow)}
+
+    def trunk_at(self, phase):
+        """One trunk serves both legs, so it repeats every step (half a cycle): foot strike to
+        toe-off from the table, then a straight line back to the next foot strike (assumed)."""
+        step, strike, toe_off = self.opposite_leg_offset, self.trunk["foot_strike"], self.trunk["toe_off"]
+        q = phase % step
+        if q <= self.support:
+            return strike + (toe_off - strike) * q / self.support
+        return toe_off + (strike - toe_off) * (q - self.support) / (step - self.support)
+
+
+def trunk_turn_for(lean, pivot, hip, notch):
+    """Mirrors trunkTurnFor: the forward turn about the lumbosacral joint (pivot) that puts the
+    hip-to-notch line `lean` degrees forward of vertical. Points are side-view (forward, up)."""
+    f, u = notch[0] - pivot[0], notch[1] - pivot[1]
+    def lean_after(turn):
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        return math.degrees(math.atan2(pivot[0] + f * c + u * s - hip[0], pivot[1] - f * s + u * c - hip[1]))
+    low, high = -60.0, 60.0
+    for _ in range(40):
+        mid = (low + high) / 2
+        low, high = (mid, high) if lean_after(mid) < lean else (low, mid)
+    return (low + high) / 2
 
 
 CYCLE = LegCycle(json.loads(KINEMATICS_PATH.read_text(encoding="utf-8")))
@@ -1013,6 +1042,7 @@ def import_runner(glb_path):
     mirror_roots = mirror_axial_bones(parts)
     bind_arms(parts)
     build_body_surface(body, parts)
+    bind_trunk(parts)
     for o in glb_rigs:
         bpy.data.objects.remove(o, do_unlink=True)
     runner = bpy.data.objects.new("Runner", None)
@@ -1081,15 +1111,67 @@ def rotation_frame_axis(part, world_axis):
     return (linear.inverted() @ world_axis).normalized(), (1.0 if linear.determinant() > 0 else -1.0)
 
 
+TRUNK = {}
+
+
+def bind_trunk(parts):
+    """At rest, before the runner turns. The study's trunk runs from the hip to the suprasternal
+    notch: the top front of the rib cage on the midline. The rib cage and the lumbar spine, with
+    their mirrored halves, are hung from one pivot at the lumbosacral joint, so the spine turns
+    as one piece and does not part from the sacrum; the pelvis and legs stay put."""
+    bpy.context.view_layer.update()
+    at = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
+    lateral = (at("leg_femur.R") - at("leg_femur.L")).normalized()
+    forward, up = Vector((0.0, -1.0, 0.0)), Vector((0.0, 0.0, 1.0))
+    ribs = parts["ripcage"]
+    centre = ribs.matrix_world.translation
+    midline = [ribs.matrix_world @ v.co for v in ribs.data.vertices
+               if abs((ribs.matrix_world @ v.co - centre).dot(lateral)) < 0.012]
+    front = max(p.dot(forward) for p in midline)
+    notch = max((p for p in midline if p.dot(forward) > front - 0.03), key=lambda p: p.dot(up))
+    pivot_point = at("spine_lumbar_l5")
+    side_view = lambda p: (p.dot(forward), p.dot(up))  # noqa: E731
+    tipped = Quaternion(lateral, 0.1) @ (notch - pivot_point)
+    pivot = bpy.data.objects.new("TrunkPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    pivot.rotation_mode = "QUATERNION"
+    pivot.location = pivot_point
+    pivot.parent = parts["hip"]
+    pivot.matrix_parent_inverse = parts["hip"].matrix_world.inverted()
+    bpy.context.view_layer.update()
+    for name in ("ripcage", "spine_lumbar_l5"):
+        for piece in (parts[name], bpy.data.objects.get(parts[name].name + "_mirror")):
+            if piece is not None:
+                world = piece.matrix_world.copy()
+                piece.parent = pivot
+                piece.matrix_world = world
+    REST[pivot.name] = pivot.rotation_quaternion.copy()
+    parts["trunk_pivot"] = pivot
+    TRUNK.update(pivot=pivot, axis=rotation_frame_axis(pivot, lateral),
+                 lean_sign=1.0 if tipped.dot(forward) > (notch - pivot_point).dot(forward) else -1.0,
+                 side_view=(side_view(pivot_point), side_view(at("leg_femur.L") / 2 + at("leg_femur.R") / 2),
+                            side_view(notch)))
+
+
+def pose_trunk(lean):
+    """Tip the trunk to `lean` (hip-to-notch, degrees forward); returns the turn applied."""
+    turn = trunk_turn_for(lean, *TRUNK["side_view"])
+    axis, sense = TRUNK["axis"]
+    TRUNK["pivot"].rotation_quaternion = Quaternion(axis, math.radians(sense * TRUNK["lean_sign"] * turn))
+    return turn
+
+
 def turn_arm_bone(part, axis_sense, degrees):
     axis, sense = axis_sense
     part.rotation_quaternion = REST[part.name] @ Quaternion(axis, math.radians(sense * degrees))
 
 
-def pose_arm(parts, side, arm):
+def pose_arm(parts, side, arm, trunk_turn):
+    """The arms ride on the rib cage: tipping the trunk forward by trunk_turn swings them back
+    by the same amount, so it is added back to keep the arm angles as drawn."""
     bind = ARM_BIND[side]
-    shoulder = bind["sign"] * (arm["upper"] - bind["rest_upper"])
-    elbow = bind["sign"] * (arm["forearm"] - bind["rest_forearm"]) - shoulder
+    shoulder = bind["sign"] * (arm["upper"] - bind["rest_upper"] + trunk_turn)
+    elbow = bind["sign"] * (arm["forearm"] - bind["rest_forearm"] + trunk_turn) - shoulder
     turn_arm_bone(parts[f"arm_humerus.{side}"], bind["axes"][f"arm_humerus.{side}"], shoulder)
     for bone in (f"arm_radius.{side}", f"arm_ulna.{side}"):
         turn_arm_bone(parts[bone], bind["axes"][bone], elbow)
@@ -1100,12 +1182,13 @@ def pose_at(parts, p):
     Signs measured on this model in Blender 5.1: +bend on the femur tips the thigh back,
     on the tibula flexes the knee, on the talus plantarflexes the ankle."""
     rest = CYCLE.rest
+    trunk_turn = pose_trunk(CYCLE.trunk_at(p))
     for side, shift in (("L", 0.0), ("R", CYCLE.opposite_leg_offset)):
         leg = CYCLE.leg_at(p + shift)
         bend(parts[f"leg_femur.{side}"], -(leg["thigh"] - rest["thigh"]))
         bend(parts[f"leg_tibula.{side}"], rest["knee"] - leg["knee"])
         bend(parts[f"foot_talus.{side}"], leg["ankle"] - rest["ankle"])
-        pose_arm(parts, side, CYCLE.arm_at(p + shift))
+        pose_arm(parts, side, CYCLE.arm_at(p + shift), trunk_turn)
 
 
 def animate_runner(runner, parts, seconds, fps):
