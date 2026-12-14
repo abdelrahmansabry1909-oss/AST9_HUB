@@ -249,12 +249,21 @@
   from "measured" and "derived", and the on-screen label says so. The trunk leans forward by the
   lean the study's hip and thigh angles imply (15.1 deg at foot strike, 12.3 at toe-off; trunk =
   greater trochanter to suprasternal notch, the paper's 4-segment model), joined by an assumed
-  straight line. These two values were marked "do not draw" until the owner approved drawing them
+  smooth path. These two values were marked "do not draw" until the owner approved drawing them
   on 2026-12-14, after the paper's Methods confirmed its trunk segment. The pelvis is held still. Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
   assumed stand-in: each upper arm copies the opposite thigh's table angle (arms counter the
   legs, Hinrichs 1987) and the elbow eases from 125 to 110 deg as the arm comes forward. These
-  are "assumed" entries chosen by eye on this model, labelled on screen as not measured. Flight height, the knee and ankle give during ground contact and the step 1-4
-  angles are not shown. The start appears only as set-position knees and block timings, in text.
+  are "assumed" entries chosen by eye on this model, labelled on screen as not measured.
+  Since 2026-12-14 (owner: "robotic ... ground contact fails") keys are joined by monotone
+  cubic curves, not straight lines, so joint speed carries through each key without passing a
+  measured extreme; the knee and ankle bend after touchdown by the measured 13.6 and 19.1 deg
+  (derived minima, assumed timing chosen to stay under the measured peak velocities); and the
+  foot segment is the paper's ankle to fifth metatarsal head (Figure 1B), which moved the
+  model's rest ankle from 91.1 to 124.1 deg (the old value drew the foot 33 deg too far
+  toes-down). The Blender runner also plants the ball of the stance foot and flies the body
+  under gravity for the measured flight time, and plays 4x slower than real time; the app keeps
+  the client's recorded speed, so there the feet may still slide. The step 1-4 angles are not
+  shown. The start appears only as set-position knees and block timings, in text.
   The cycle is never compared with the client: no grade, norm or percentile (D4, D5, D8).
   Tests fail if an angle has no table entry, if the events are missed, or if a rate exceeds
   its measured peak. The app (`SprintView.js`) and the Blender runner (`build_stadium.py`)

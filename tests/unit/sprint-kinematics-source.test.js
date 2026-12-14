@@ -44,6 +44,7 @@ const FORMULAS = {
   reciprocal: ([a]) => 1 / a,
   ratio: ([a, b]) => a / b,
   sum: ([a, b]) => a + b,
+  difference: ([a, b]) => a - b,
   step_over_stride: ([stepHz, cycleHz]) => 1 / (stepHz / cycleHz),
   trunk_from_hip_and_thigh: ([hip, thigh]) => 180 - hip - thigh,
 };

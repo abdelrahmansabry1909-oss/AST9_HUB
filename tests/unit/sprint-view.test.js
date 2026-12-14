@@ -94,7 +94,8 @@ test('playback always identifies illustrated movement and display text contains 
     assert.match(labels.illustration, /Miyashiro 2019/);
     assert.match(labels.illustration, /not this client, not Bolt\./);
     for (const gap of ['Support phase from data', 'swing timing', 'are assumed', 'swing ankle is interpolated',
-      'Arm swing is assumed, not measured', 'opposite thigh', 'Trunk', 'pelvis', 'flight height', 'step 1-4 angles are not shown', 'feet may slide']) {
+      'Arm swing is assumed, not measured', 'opposite thigh', 'Trunk', 'pelvis', 'flight height', 'step 1-4 angles are not shown', 'feet may slide',
+      'bend after touchdown by the measured amounts', 'when they bottom out is assumed', 'smooth curves (assumed shape)']) {
       assert.ok(labels.illustration.includes(gap), `label must name: ${gap}`);
     }
     // Bolt is named only to say this is not him.
@@ -136,6 +137,22 @@ test('the cycle hits the measured events at foot strike and toe-off and closes o
   }
   assert.equal(cycle.cycleHz, value('top.cycle_hz'));
   assert.equal(cycle.oppositeLegOffset, value('top.opposite_leg_phase_offset'));
+});
+
+test('in support the knee and ankle bend to their derived minima at the assumed time and no further', () => {
+  const support = value('top.support_fraction');
+  const at = value('assumed.support.minimum_at') * support;
+  assert.equal(entry('assumed.support.minimum_at').provenance, 'assumed');
+  for (const joint of ['knee', 'ankle']) {
+    const minimum = value(`top.support.${joint}_minimum`);
+    assert.equal(entry(`top.support.${joint}_minimum`).provenance, 'derived');
+    assert.ok(Math.abs(cycle.legAt(at)[joint] - minimum) < 1e-9, `${joint} at its minimum`);
+    const inSupport = Array.from({ length: 2001 }, (_, i) => cycle.legAt((i / 2000) * support)[joint]);
+    assert.ok(Math.min(...inSupport) >= minimum - 1e-9, `${joint} passes its minimum`);
+  }
+  // The bend is measured from the foot-strike angle, and the push from the minimum reaches toe-off.
+  assert.ok(Math.abs(value('top.foot_strike.knee') - value('top.support.knee_minimum') - value('top.support.knee_flexion_after_touchdown')) < 1e-9);
+  assert.ok(Math.abs(value('top.support.ankle_minimum') + value('top.support.ankle_plantarflexion') - value('top.toe_off.ankle')) < 0.05);
 });
 
 test('swing reaches the measured knee minimum and thigh lift and never goes past them', () => {
@@ -199,7 +216,9 @@ test('angular velocities stay under the measured peaks in the phase each was mea
     const b = cycle.legAt((i + 1) / steps);
     const rate = (channel) => (b[channel] - a[channel]) / dt;
     if ((i + 0.5) / steps < support) {
-      peak.thighSupport = Math.max(peak.thighSupport, -rate('thigh'));
+      // Hip = 180 - thigh - trunk lean, so hip extension adds the trunk's own rate.
+      const trunkRate = (cycle.trunkAt((i + 1) / steps) - cycle.trunkAt(i / steps)) / dt;
+      peak.thighSupport = Math.max(peak.thighSupport, -rate('thigh') - trunkRate);
       peak.kneeExtSupport = Math.max(peak.kneeExtSupport, rate('knee'));
       peak.ankleSupport = Math.max(peak.ankleSupport, rate('ankle'));
     } else {
@@ -207,14 +226,34 @@ test('angular velocities stay under the measured peaks in the phase each was mea
       peak.thighLiftSwing = Math.max(peak.thighLiftSwing, rate('thigh'));
     }
   }
-  // Hip = 180 - thigh - trunk lean, so hip extension in support adds the trunk's own rate.
-  const supportSeconds = support / cycle.cycleHz;
-  peak.thighSupport += Math.abs(cycle.trunkAt(support) - cycle.trunkAt(0)) / supportSeconds;
   assert.ok(peak.thighSupport < value('top.peak_velocity.hip_extension_support'), `${peak.thighSupport}`);
   assert.ok(peak.kneeExtSupport < value('top.peak_velocity.knee_extension_support'), `${peak.kneeExtSupport}`);
   assert.ok(peak.ankleSupport < value('top.peak_velocity.ankle_plantarflexion'), `${peak.ankleSupport}`);
   assert.ok(peak.kneeFlexSwing < -value('top.peak_velocity.knee_flexion_swing'), `${peak.kneeFlexSwing}`);
   assert.ok(peak.thighLiftSwing < value('top.peak_velocity.thigh_lift'), `${peak.thighLiftSwing}`);
+});
+
+// Straight lines between keys turned a corner at every key (a jump in angular velocity), which
+// read as robotic. Each joint's velocity must now carry through every key and the trunk's too.
+test('joint and trunk velocities carry smoothly through every key', () => {
+  const h = 1e-6;
+  const rateAt = (fn, p, side) => (side > 0 ? fn(p + h) - fn(p) : fn(p) - fn(p - h)) / h;
+  const support = value('top.support_fraction');
+  const keyPhases = Object.values(SPRINT_LEG_KEYFRAMES).flat().map(({ at }) => {
+    if (at === 'foot_strike') return 0;
+    if (at === 'toe_off') return support;
+    if (at.startsWith('assumed.support.')) return value(at) * support;
+    return support + value(at) * (1 - support);
+  });
+  for (const p of keyPhases) {
+    for (const channel of ['thigh', 'knee', 'ankle']) {
+      const fn = (q) => cycle.legAt(q)[channel];
+      const [before, after] = [rateAt(fn, p, -1), rateAt(fn, p, 1)];
+      assert.ok(Math.abs(after - before) < 1 + 1e-3 * Math.abs(before), `${channel} at ${p}: ${before} vs ${after}`);
+    }
+    const [before, after] = [rateAt(cycle.trunkAt, p, -1), rateAt(cycle.trunkAt, p, 1)];
+    assert.ok(Math.abs(after - before) < 1 + 1e-3 * Math.abs(before), `trunk at ${p}`);
+  }
 });
 
 test('start text quotes only the set pose and block timings and says the start is not drawn', () => {

@@ -10,13 +10,14 @@ const SPRINT_ILLUSTRATION_TEXT = 'Reference cycle: group average of 79 sprinters
   + 'Arm swing is assumed, not measured: each upper arm copies the opposite thigh (arms counter the '
   + 'legs, Hinrichs 1987) and the elbow bends from 125 to 110 deg as the arm comes forward. Trunk lean '
   + 'comes from the study\'s hip and thigh angles (15.1 deg forward at foot strike, 12.3 at toe-off, '
-  + 'a straight line between is assumed); the pelvis is held still; flight height, the knee and ankle give during ground '
-  + 'contact and step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
+  + 'the path between is assumed). The knee and ankle bend after touchdown by the measured amounts; when '
+  + 'they bottom out is assumed. Angles are joined by smooth curves (assumed shape). The pelvis is held '
+  + 'still; flight height and step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
   + 'feet may slide.';
 
-// Each leg channel is a closed loop of keyframes joined by straight lines. Every angle and
-// every swing time is a table id, so nothing drawn can lack an entry in sprint_kinematics.json.
-// Straight lines, not easing: easing would push swing knee flexion past its 1185 deg/s peak.
+// Each leg channel is a closed loop of keyframes joined by a smooth monotone curve. Every angle
+// and every key time is a table id, so nothing drawn can lack an entry in sprint_kinematics.json.
+// The assumed key times are chosen so the curves stay under the measured peak velocities.
 export const SPRINT_LEG_KEYFRAMES = Object.freeze({
   thigh: [
     { at: 'foot_strike', angle: 'top.foot_strike.thigh_segment' },
@@ -25,11 +26,13 @@ export const SPRINT_LEG_KEYFRAMES = Object.freeze({
   ],
   knee: [
     { at: 'foot_strike', angle: 'top.foot_strike.knee' },
+    { at: 'assumed.support.minimum_at', angle: 'top.support.knee_minimum' },
     { at: 'toe_off', angle: 'top.toe_off.knee' },
     { at: 'assumed.swing.knee_minimum_at', angle: 'top.swing.knee_minimum' },
   ],
   ankle: [
     { at: 'foot_strike', angle: 'top.foot_strike.ankle' },
+    { at: 'assumed.support.minimum_at', angle: 'top.support.ankle_minimum' },
     { at: 'toe_off', angle: 'top.toe_off.ankle' },
   ],
 });
@@ -60,16 +63,35 @@ function keyframePhase(at, value) {
   const support = value('top.support_fraction');
   if (at === 'foot_strike') return 0;
   if (at === 'toe_off') return support;
+  if (at.startsWith('assumed.support.')) return value(at) * support;
   return support + value(at) * (1 - support);
 }
 
-// p is already in [0, 1); the loop closes on the foot-strike keyframe at p = 1.
-function interpolateLoop(points, p) {
-  const closed = [...points, { phase: 1, angle: points[0].angle }];
-  const next = closed.findIndex((point) => point.phase > p);
-  const from = closed[next - 1];
-  const to = closed[next];
-  return from.angle + ((to.angle - from.angle) * (p - from.phase)) / (to.phase - from.phase);
+// Monotone (Fritsch-Carlson) slopes at each key of a closed loop: zero where the key is a peak
+// or a trough, so the curve never passes a measured extreme.
+function loopSlopes(points, period) {
+  const n = points.length;
+  const gaps = points.map((point, i) => ((points[(i + 1) % n].phase - point.phase) % period + period) % period || period);
+  const rises = points.map((point, i) => (points[(i + 1) % n].angle - point.angle) / gaps[i]);
+  const slopes = points.map((_, i) => {
+    const [before, after] = [rises[(i + n - 1) % n], rises[i]];
+    if (before * after <= 0) return 0;
+    const [w1, w2] = [2 * gaps[i] + gaps[(i + n - 1) % n], gaps[i] + 2 * gaps[(i + n - 1) % n]];
+    return (w1 + w2) / (w1 / before + w2 / after);
+  });
+  return { gaps, slopes };
+}
+
+// Smooth closed curve through keys sorted by phase, the first at 0, repeating every `period`.
+// Cubic Hermite: every key is hit exactly. Mirrors interpolate_loop in build_stadium.py.
+function interpolateLoop(points, phase, period = 1) {
+  const { gaps, slopes } = loopSlopes(points, period);
+  const p = ((phase % period) + period) % period;
+  const i = points.reduce((last, point, k) => (point.phase <= p ? k : last), 0);
+  const j = (i + 1) % points.length;
+  const s = (p - points[i].phase) / gaps[i];
+  return (2 * s ** 3 - 3 * s ** 2 + 1) * points[i].angle + (s ** 3 - 2 * s ** 2 + s) * gaps[i] * slopes[i]
+    + (3 * s ** 2 - 2 * s ** 3) * points[j].angle + (s ** 3 - s ** 2) * gaps[i] * slopes[j];
 }
 
 // One leg's cycle from the sourced table. Phase p = 0 is foot strike; angles are degrees in
@@ -88,8 +110,7 @@ export function sprintLegCycle(table) {
   const thighAngles = channels.thigh.map((point) => point.angle);
   const [thighBack, thighForward] = [Math.min(...thighAngles), Math.max(...thighAngles)];
   const legAt = (phase) => {
-    const p = ((phase % 1) + 1) % 1;
-    const [thigh, knee, ankle] = ['thigh', 'knee', 'ankle'].map((name) => interpolateLoop(channels[name], p));
+    const [thigh, knee, ankle] = ['thigh', 'knee', 'ankle'].map((name) => interpolateLoop(channels[name], phase));
     return { thigh, shank: thigh - (180 - knee), knee, ankle };
   };
   return {
@@ -111,11 +132,10 @@ export function sprintLegCycle(table) {
       return { upper, elbow, forearm: upper + (180 - elbow) };
     },
     // One trunk serves both legs, so it repeats every step (half a cycle): foot strike to
-    // toe-off from the table, then a straight line back to the next foot strike (assumed path).
+    // toe-off from the table, then back to the next foot strike; the path between is assumed.
     trunkAt(phase) {
-      const q = ((phase % offset) + offset) % offset;
-      if (q <= support) return trunk.footStrike + ((trunk.toeOff - trunk.footStrike) * q) / support;
-      return trunk.toeOff + ((trunk.footStrike - trunk.toeOff) * (q - support)) / (offset - support);
+      const keys = [{ phase: 0, angle: trunk.footStrike }, { phase: support, angle: trunk.toeOff }];
+      return interpolateLoop(keys, phase, offset);
     },
   };
 }

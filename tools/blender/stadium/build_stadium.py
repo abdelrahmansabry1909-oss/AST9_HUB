@@ -426,11 +426,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 KINEMATICS_PATH = REPO_ROOT / "docs" / "data" / "sprint_kinematics.json"
 DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
-ILLUSTRATION_NOTE = ("Reference cycle: mean of 79 sprinters at 9.9 m/s (Miyashiro 2019), not Bolt. Support from data; "
-                     "swing timing assumed. Trunk lean derived from the study's hip and thigh angles (15.1 deg at foot"
-                     " strike, 12.3 at toe-off; path between assumed). Arm swing assumed, not measured: upper arm "
-                     "copies the opposite thigh, elbow 125-110 deg. Pelvis held still; flight height, steps 1-4 not "
-                     "shown. Feet may slide. Body surface: the model's skin over the bones. Not muscles, not measured.")
+ILLUSTRATION_NOTE = ('Reference cycle: mean of 79 sprinters at 9.9 m/s (Miyashiro 2019), not Bolt. Played 4x slower '
+                     'than real time. Angles at foot strike, toe-off and the knee and ankle bend in contact are from '
+                     'data; when the bend and swing peaks happen, and the smooth curves between, are assumed. Trunk '
+                     'lean derived from hip and thigh angles. Arm swing assumed, not measured. Body height: foot '
+                     "planted in contact, gravity in flight; pelvis held still. Body surface: the model's skin, not "
+                     'muscles.')
 # The stamp is drawn in a fixed band: a 614-character note was cut off mid-word, so fail instead.
 NOTE_MAX_CHARS = 480
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
@@ -440,9 +441,10 @@ RUN_START_X = -30.0
 LEG_KEYFRAMES = {
     "thigh": [("foot_strike", "top.foot_strike.thigh_segment"), ("toe_off", "top.toe_off.thigh_segment"),
               ("assumed.swing.thigh_lift_maximum_at", "top.swing.thigh_lift_maximum")],
-    "knee": [("foot_strike", "top.foot_strike.knee"), ("toe_off", "top.toe_off.knee"),
-             ("assumed.swing.knee_minimum_at", "top.swing.knee_minimum")],
-    "ankle": [("foot_strike", "top.foot_strike.ankle"), ("toe_off", "top.toe_off.ankle")],
+    "knee": [("foot_strike", "top.foot_strike.knee"), ("assumed.support.minimum_at", "top.support.knee_minimum"),
+             ("toe_off", "top.toe_off.knee"), ("assumed.swing.knee_minimum_at", "top.swing.knee_minimum")],
+    "ankle": [("foot_strike", "top.foot_strike.ankle"), ("assumed.support.minimum_at", "top.support.ankle_minimum"),
+              ("toe_off", "top.toe_off.ankle")],
 }
 # Mirrors SPRINT_ARM_KEYS: assumed stand-ins for gap.arm_swing.
 # Mirrors SPRINT_TRUNK_KEYS: hip (greater trochanter) to suprasternal notch, derived.
@@ -466,15 +468,40 @@ def keyframe_phase(at, value):
         return 0.0
     if at == "toe_off":
         return support
+    if at.startswith("assumed.support."):
+        return value(at) * support
     return support + value(at) * (1.0 - support)
 
 
-def interpolate_loop(points, p):
-    """points sorted by phase, first at 0; the loop closes on it at p = 1."""
-    closed = points + [(1.0, points[0][1])]
-    i = next(k for k, (phase, _) in enumerate(closed) if phase > p)
-    (p0, a0), (p1, a1) = closed[i - 1], closed[i]
-    return a0 + (a1 - a0) * (p - p0) / (p1 - p0)
+def loop_slopes(points, period):
+    """Monotone (Fritsch-Carlson) slopes at each key of a closed loop: zero where the key is a
+    peak or a trough, so the curve never passes the measured extremes."""
+    n = len(points)
+    gaps = [((points[(i + 1) % n][0] - points[i][0]) % period) or period for i in range(n)]
+    rises = [(points[(i + 1) % n][1] - points[i][1]) / gaps[i] for i in range(n)]
+    slopes = []
+    for i in range(n):
+        before, after = rises[i - 1], rises[i]
+        if before * after <= 0:
+            slopes.append(0.0)
+            continue
+        w1, w2 = 2 * gaps[i] + gaps[i - 1], gaps[i] + 2 * gaps[i - 1]
+        slopes.append((w1 + w2) / (w1 / before + w2 / after))
+    return gaps, slopes
+
+
+def interpolate_loop(points, p, period=1.0):
+    """Smooth closed curve through keys sorted by phase, first at 0, repeating every period.
+    Mirrors interpolateLoop in sprintViewHelpers.js. Straight lines turned corners at every key,
+    which read as robotic; this keeps every key exact and never overshoots one."""
+    gaps, slopes = loop_slopes(points, period)
+    p %= period
+    i = max(k for k, (phase, _) in enumerate(points) if phase <= p)
+    j = (i + 1) % len(points)
+    gap = gaps[i]
+    s = (p - points[i][0]) / gap
+    return ((2 * s**3 - 3 * s**2 + 1) * points[i][1] + (s**3 - 2 * s**2 + s) * gap * slopes[i]
+            + (3 * s**2 - 2 * s**3) * points[j][1] + (s**3 - s**2) * gap * slopes[j])
 
 
 class LegCycle:
@@ -511,12 +538,9 @@ class LegCycle:
 
     def trunk_at(self, phase):
         """One trunk serves both legs, so it repeats every step (half a cycle): foot strike to
-        toe-off from the table, then a straight line back to the next foot strike (assumed)."""
-        step, strike, toe_off = self.opposite_leg_offset, self.trunk["foot_strike"], self.trunk["toe_off"]
-        q = phase % step
-        if q <= self.support:
-            return strike + (toe_off - strike) * q / self.support
-        return toe_off + (strike - toe_off) * (q - self.support) / (step - self.support)
+        toe-off from the table, then back to the next foot strike; the path between is assumed."""
+        keys = [(0.0, self.trunk["foot_strike"]), (self.support, self.trunk["toe_off"])]
+        return interpolate_loop(keys, phase, self.opposite_leg_offset)
 
 
 def trunk_turn_for(lean, pivot, hip, notch):
@@ -1298,17 +1322,66 @@ def pose_at(parts, p):
         pose_arm(parts, side, CYCLE.arm_at(p + shift), trunk_turn)
 
 
+SLOW_MOTION = 4          # playback is this many times slower than the run; stamped in the note
+GRAVITY_MS2 = 9.81
+STEP_SAMPLES = 240
+
+
+def step_body_path(parts):
+    """Where the body is during one step (half a cycle, left foot down first), as
+    (phase, forward m, height m) samples. Support: the ball of the stance foot (fifth metatarsal
+    head) stays where it landed and the stance foot's lowest point stays on the track. Flight:
+    the body moves at a constant forward speed and falls under gravity for the measured flight
+    time, landing where the other foot's support begins. Forward speed averaged over the step is
+    the table's step length x step rate."""
+    step = CYCLE.opposite_leg_offset
+    ball, sole = parts["proximal.5.L"], foot_subtree(parts["leg_tibula.L"])
+    support = []
+    for i in range(STEP_SAMPLES + 1):
+        q = CYCLE.support * i / STEP_SAMPLES
+        pose_at(parts, q)
+        bpy.context.view_layer.update()
+        support.append((q, -ball.matrix_world.translation.x, -lowest_z(sole)))
+    support = [(q, x - support[0][1], z) for q, x, z in support]
+    step_m, flight_s = RUN_SPEED_MS / (2 * RUN_CYCLES_PER_S), (step - CYCLE.support) / RUN_CYCLES_PER_S
+    (_, x0, z0), z1 = support[-1], support[0][2]
+    flight_speed = (step_m - x0) / flight_s
+    rise = (z1 - z0) / flight_s + GRAVITY_MS2 * flight_s / 2
+    flight = []
+    for i in range(1, STEP_SAMPLES):
+        t = flight_s * i / STEP_SAMPLES
+        flight.append((CYCLE.support + t * RUN_CYCLES_PER_S, x0 + flight_speed * t,
+                       z0 + rise * t - GRAVITY_MS2 * t * t / 2))
+    print(f"BODY_PATH support {x0:.3f} m in {CYCLE.support / RUN_CYCLES_PER_S:.3f} s "
+          f"({x0 * RUN_CYCLES_PER_S / CYCLE.support:.2f} m/s), flight {step_m - x0:.3f} m "
+          f"({flight_speed:.2f} m/s), body height range {min(z for *_, z in support + flight) * 100:.1f}"
+          f"..{max(z for *_, z in support + flight) * 100:.1f} cm")
+    return support + flight, step_m
+
+
+def body_at(path, step_m, p):
+    """Forward and height of the body at cycle phase p, from the one-step path."""
+    step = CYCLE.opposite_leg_offset
+    steps, q = divmod(p, step)
+    i = max(k for k, (phase, *_) in enumerate(path) if phase <= q)
+    (q0, x0, z0) = path[i]
+    (q1, x1, z1) = path[i + 1] if i + 1 < len(path) else (step, step_m, path[0][2])
+    w = (q - q0) / (q1 - q0)
+    return steps * step_m + x0 + (x1 - x0) * w, z0 + (z1 - z0) * w
+
+
 def animate_runner(runner, parts, seconds, fps):
+    """seconds of playback; the run inside it is SLOW_MOTION times shorter."""
     scene = bpy.context.scene
-    feet = foot_subtree(parts["leg_tibula.L"]) + foot_subtree(parts["leg_tibula.R"])
+    runner.location = (0.0, 0.0, 0.0)
+    path, step_m = step_body_path(parts)
     frames = int(seconds * fps)
     for f in range(frames + 1):
-        t = f / fps
+        p = f / fps / SLOW_MOTION * RUN_CYCLES_PER_S
         scene.frame_set(f + 1)
-        pose_at(parts, (t * RUN_CYCLES_PER_S) % 1.0)
-        runner.location = (RUN_START_X + RUN_SPEED_MS * t, RUN_LANE_Y, 0.0)
-        bpy.context.view_layer.update()
-        runner.location.z -= lowest_z(feet)      # keep the lowest foot exactly on the track
+        pose_at(parts, p % 1.0)
+        forward, height = body_at(path, step_m, p)
+        runner.location = (RUN_START_X + forward, RUN_LANE_Y, height)
         runner.keyframe_insert("location", frame=f + 1)
         for o in parts.values():
             o.keyframe_insert("rotation_quaternion", frame=f + 1)
@@ -1323,6 +1396,8 @@ def burn_in_note():
                  "use_stamp_sequencer_strip"):
         if hasattr(r, flag):
             setattr(r, flag, False)
+    if f"{SLOW_MOTION}x slower" not in ILLUSTRATION_NOTE:
+        raise ValueError("burned-in note must state the slow-motion factor")
     if len(ILLUSTRATION_NOTE) > NOTE_MAX_CHARS:
         raise ValueError(f"burned-in note is {len(ILLUSTRATION_NOTE)} characters; over {NOTE_MAX_CHARS} it is cut off")
     r.use_stamp_note = True
@@ -1356,8 +1431,7 @@ def render_runner(name, out_path, w, h, samples, seconds, glb_path, fps=24, stil
     # Key every frame like the runner: two Bezier keys ease the camera, and at 9.89 m/s the
     # eased camera loses the runner mid-clip (Python keyframe_insert ignores the user default).
     for f in range(scene.frame_start, scene.frame_end + 1):
-        t = (f - 1) / fps
-        x = RUN_START_X + RUN_SPEED_MS * t
+        x = RUN_START_X + RUN_SPEED_MS * (f - 1) / fps / SLOW_MOTION
         cam.location = (x + off[0], RUN_LANE_Y + off[1], off[2])
         target.location = (x + aim_off[0], RUN_LANE_Y + aim_off[1], aim_off[2])
         cam.keyframe_insert("location", frame=f)
