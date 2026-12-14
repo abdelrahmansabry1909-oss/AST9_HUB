@@ -108,7 +108,7 @@ const AthleticService = (() => {
 
       cachedClients = data || [];
 
-      const selectIds = ['story-athlete-select', 'assess-athlete-select', 'profile-athlete-select'];
+      const selectIds = ['story-athlete-select', 'assess-athlete-select', 'profile-athlete-select', 'twin-athlete-select'];
       selectIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;

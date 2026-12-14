@@ -205,7 +205,8 @@ export class BodyCanvas {
       if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return;
       this._onClick(e);
     });
-    window.addEventListener('resize', () => this._onResize());
+    this._resizeListener = () => this._onResize();
+    window.addEventListener('resize', this._resizeListener);
   }
 
   _onResize() {
@@ -349,6 +350,7 @@ export class BodyCanvas {
 
   destroy() {
     this._disposed = true;
+    window.removeEventListener('resize', this._resizeListener);
     if (this._rafId) cancelAnimationFrame(this._rafId);
     this._frameCallbacks.clear();
     if (this._fxLayer && typeof this._fxLayer.destroy === 'function') {

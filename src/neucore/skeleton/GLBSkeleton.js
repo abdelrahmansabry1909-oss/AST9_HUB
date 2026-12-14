@@ -493,6 +493,8 @@ export class GLBSkeleton {
         foot:  get('GEO-skeletionfoot_talusL'),
         contact: get('GEO-skeletionfoot_centerL'),
         arm:   get('GEO-skeletionarm_humerusL'),
+        forearm: get('GEO-skeletionarm_radiusL'),
+        ulna: get('GEO-skeletionarm_ulnaL'),
       },
       R: {
         thigh: get('GEO-skeletionleg_femurR'),
@@ -500,6 +502,8 @@ export class GLBSkeleton {
         foot:  get('GEO-skeletionfoot_talusR'),
         contact: get('GEO-skeletionfoot_centerR'),
         arm:   get('GEO-skeletionarm_humerusR'),
+        forearm: get('GEO-skeletionarm_radiusR'),
+        ulna: get('GEO-skeletionarm_ulnaR'),
       },
     };
   }
