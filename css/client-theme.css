@@ -73,6 +73,13 @@ body.nc-client .dr-card svg text { fill: var(--nc-text-primary, #F8FAFC) !import
 /* Assessment report labels used an off-system cyan; calm them down. */
 body.nc-client .cd-assessment-label { color: var(--nc-text-muted, #64748B); }
 
+/* The client inherits the existing dark ink token when no indigo ink is defined. */
+body.nc-client :where(button, a, [role="button"], [tabindex], input, select, textarea, summary):focus-visible,
+body.nc-client .nc-topbar-search input:focus-visible {
+  outline: 2px solid var(--nc-indigo-ink, var(--ink-primary));
+  outline-offset: 2px;
+}
+
 /* ─────────────────────────────────────────────────────────────
    2. Loading skeleton (shared via ClientUtil.skeleton).
    ───────────────────────────────────────────────────────────── */
