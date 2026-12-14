@@ -954,8 +954,7 @@ def build_body_surface(body, parts):
     body.vertex_groups.clear()
     retarget_skin_to_bones(body, parts)
     push_skin_outside_bones(body, parts)
-    body.data.materials.clear()
-    body.data.materials.append(skin_material())
+    dress_body(body, parts)
     body.data.polygons.foreach_set("use_smooth", [True] * len(body.data.polygons))
     bpy.context.view_layer.update()
     joint = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
@@ -985,6 +984,91 @@ def build_body_surface(body, parts):
         if modifier.type == "ARMATURE":
             modifier.use_deform_preserve_volume = True
     return body
+
+
+# Sprint kit, close-fitting as race kit is: a T-shirt and shorts drawn on the skin itself and
+# lifted a few millimetres so their hems read, so they move exactly as the body does. No cloth
+# simulation: it would add flapping that nothing measured supports. Each vertex stores how far
+# inside each garment it lies (metres, negative outside); the shader draws the hem where that
+# crosses zero, so hems run straight through the triangles instead of zigzagging along them.
+SHIRT_SRGB = (0.10, 0.28, 0.55)
+SHORTS_SRGB = (0.07, 0.07, 0.08)
+FABRIC_LIFT_M = 0.004
+WAIST_ABOVE_HIP_M = 0.12        # waistband height above the hip joints
+SLEEVE_SHARE = 0.45             # sleeves cover this share of the upper arm
+SHORTS_LEG_SHARE = 0.45         # shorts cover this share of the thigh
+COLLAR_BELOW_C7_M = 0.03
+OUTSIDE_M = -1.0
+
+
+def share_along(point, head, tail):
+    """How far along head->tail the point lies, 0 at head and 1 at tail."""
+    axis = tail - head
+    return (point - head).dot(axis) / axis.length_squared
+
+
+def inside_garments(point, label, marks):
+    """(shirt, shorts): metres inside each garment's hems for one rest skin point."""
+    base, _, side = label.partition(".")
+    waist, collar = marks["hips"].z + WAIST_ABOVE_HIP_M, marks["c7"].z - COLLAR_BELOW_C7_M
+    if base == "torso":
+        return min(point.z - waist, collar - point.z), waist - point.z
+    if base == "upper_arm":
+        head, tail = marks[f"shoulder.{side}"], marks[f"elbow.{side}"]
+        return (SLEEVE_SHARE - share_along(point, head, tail)) * (tail - head).length, OUTSIDE_M
+    if base == "thigh":
+        head, tail = marks[f"hip.{side}"], marks[f"knee.{side}"]
+        return OUTSIDE_M, (SHORTS_LEG_SHARE - share_along(point, head, tail)) * (tail - head).length
+    return OUTSIDE_M, OUTSIDE_M
+
+
+def kit_material():
+    """Skin, shirt and shorts in one material, chosen per pixel by the 'shirt' and 'shorts'
+    vertex attributes (positive inside)."""
+    mat = skin_material()
+    mat.name = "BodyKit"
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    output = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+    shader = output.inputs["Surface"].links[0].from_socket
+    for garment, srgb in (("shirt", SHIRT_SRGB), ("shorts", SHORTS_SRGB)):
+        fabric = nodes.new("ShaderNodeBsdfPrincipled")
+        fabric.inputs["Base Color"].default_value = (*(srgb_to_linear(c) for c in srgb), 1.0)
+        fabric.inputs["Roughness"].default_value = 0.8
+        if "Sheen Weight" in fabric.inputs:
+            fabric.inputs["Sheen Weight"].default_value = 0.4
+        attribute = nodes.new("ShaderNodeAttribute")
+        attribute.attribute_type = "GEOMETRY"
+        attribute.attribute_name = garment
+        inside = nodes.new("ShaderNodeMath")
+        inside.operation = "GREATER_THAN"
+        inside.inputs[1].default_value = 0.0
+        links.new(attribute.outputs["Fac"], inside.inputs[0])
+        mix = nodes.new("ShaderNodeMixShader")
+        links.new(inside.outputs[0], mix.inputs["Fac"])
+        links.new(shader, mix.inputs[1])
+        links.new(fabric.outputs["BSDF"], mix.inputs[2])
+        shader = mix.outputs["Shader"]
+    links.new(shader, output.inputs["Surface"])
+    return mat
+
+
+def dress_body(body, parts):
+    """At rest, after the fit: store each vertex's depth inside the shirt and the shorts, and
+    lift garment vertices off the skin, easing from 0 at the hem to FABRIC_LIFT_M 1 cm in."""
+    marks = bone_landmarks(parts)
+    points = [v.co.copy() for v in body.data.vertices]
+    labels = label_vertices(points, segment_lines(marks))
+    depths = [inside_garments(p, lab, marks) for p, lab in zip(points, labels)]
+    for index, garment in enumerate(("shirt", "shorts")):
+        attribute = body.data.attributes.new(garment, "FLOAT", "POINT")
+        attribute.data.foreach_set("value", [d[index] for d in depths])
+    body.data.materials.clear()
+    body.data.materials.append(kit_material())
+    body.data.update()
+    normals = [v.normal.copy() for v in body.data.vertices]
+    for v, depth, normal in zip(body.data.vertices, depths, normals):
+        v.co += normal * FABRIC_LIFT_M * min(1.0, max(0.0, max(depth) / 0.01))
+    print("BODY_SURFACE dressed: vertices in shirt", sum(d[0] > 0 for d in depths), "shorts", sum(d[1] > 0 for d in depths))
 
 
 def weld_seams(body):
