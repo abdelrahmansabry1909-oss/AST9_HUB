@@ -428,7 +428,7 @@ DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
 ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s (Miyashiro 2019) - not Bolt. "
                      "Support phase from data; swing timing assumed. Arm swing assumed, not measured: each upper "
-                     "arm copies the opposite thigh (Hinrichs 1987: arms counter the legs), elbow 105-75 deg. "
+                     "arm copies the opposite thigh (Hinrichs 1987: arms counter the legs), elbow 125-110 deg. "
                      "Trunk, pelvis held still; flight height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
                      "Muscle shell is the 3D model's surface carried by the skeleton, not measured muscle.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4

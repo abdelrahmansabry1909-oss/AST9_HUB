@@ -8,7 +8,7 @@ const SPRINT_ILLUSTRATION_TEXT = 'Reference cycle: group average of 79 sprinters
   + '(Miyashiro 2019) - not this client, not Bolt. Support phase from data; swing timing, path and '
   + 'the timing of the swing knee and thigh extremes are assumed, and the swing ankle is interpolated. '
   + 'Arm swing is assumed, not measured: each upper arm copies the opposite thigh (arms counter the '
-  + 'legs, Hinrichs 1987) and the elbow bends from 105 to 75 deg as the arm comes forward. Trunk and '
+  + 'legs, Hinrichs 1987) and the elbow bends from 125 to 110 deg as the arm comes forward. Trunk and '
   + 'pelvis are held still; flight height, the knee and ankle give during ground '
   + 'contact and step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
   + 'feet may slide.';
