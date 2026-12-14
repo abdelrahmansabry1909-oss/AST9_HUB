@@ -239,3 +239,19 @@
   and says so. D21's colour exception covers this view's scene and nothing else.
 - **Status:** In force from 2026-12-14. It needs a real signed-in smoke by an admin and a
   coach before D6 (no public launch until smoked) is met for it.
+
+## D23 — The sprint figure runs a labelled reference cycle built only from the sourced table
+- **Rationale:** on 2026-12-14 the owner replaced the frozen figure (PR #266) with a reference
+  cycle. The legs follow published group means (Miyashiro 2019, 79 sprinters at 9.9 m/s), not
+  this client and not Bolt. Every drawn angle comes from `docs/data/sprint_kinematics.json`.
+- **Consequence:** support (foot strike to toe-off) is drawn from the measured events. The
+  swing back is smooth but assumed: its timing and path are "assumed" entries, kept separate
+  from "measured" and "derived", and the on-screen label says so. Trunk, arms and pelvis are
+  held still. Flight height, the knee and ankle give during ground contact and the step 1-4
+  angles are not shown. The start appears only as set-position knees and block timings, in text.
+  The cycle is never compared with the client: no grade, norm or percentile (D4, D5, D8).
+  Tests fail if an angle has no table entry, if the events are missed, or if a rate exceeds
+  its measured peak. The app (`SprintView.js`) and the Blender runner (`build_stadium.py`)
+  draw the same keyframes.
+- **Status:** Accepted 2026-12-14. Before launch it needs a real signed-in smoke by an admin
+  and a coach (D6), as D22 does.
