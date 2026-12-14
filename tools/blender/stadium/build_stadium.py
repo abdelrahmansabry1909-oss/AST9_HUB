@@ -570,9 +570,6 @@ def animate_runner(runner, parts, seconds, fps):
         runner.keyframe_insert("location", frame=f + 1)
         for o in parts.values():
             o.keyframe_insert("rotation_quaternion", frame=f + 1)
-    for fc in runner.animation_data.action.fcurves if hasattr(runner.animation_data.action, "fcurves") else []:
-        for kp in fc.keyframe_points:
-            kp.interpolation = "LINEAR"
 
 
 def burn_in_note():
@@ -612,7 +609,9 @@ def render_runner(name, out_path, w, h, samples, seconds, glb_path, fps=24, stil
     scene.camera = cam
     target = bpy.data.objects.new("CamTarget", None)
     scene.collection.objects.link(target)
-    for f in (scene.frame_start, scene.frame_end):
+    # Key every frame like the runner: two Bezier keys ease the camera, and at 9.89 m/s the
+    # eased camera loses the runner mid-clip (Python keyframe_insert ignores the user default).
+    for f in range(scene.frame_start, scene.frame_end + 1):
         t = (f - 1) / fps
         x = RUN_START_X + RUN_SPEED_MS * t
         cam.location = (x + off[0], RUN_LANE_Y + off[1], off[2])
