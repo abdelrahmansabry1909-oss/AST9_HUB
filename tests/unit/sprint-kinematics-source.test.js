@@ -9,7 +9,7 @@ const study = readFileSync(new URL(`../../${table.study}`, import.meta.url), 'ut
 const byId = new Map(table.entries.map((entry) => [entry.id, entry]));
 const value = (id) => byId.get(id).value;
 
-const PROVENANCE = new Set(['measured', 'derived', 'unsourced']);
+const PROVENANCE = new Set(Object.keys(table.provenance_values));
 
 // Split the study at its "## <n>." headings so a number is only accepted from the
 // section its entry cites, not from anywhere in the file.
@@ -88,6 +88,17 @@ test('unsourced entries carry no number, so nothing can draw them as fact', () =
   const gaps = table.entries.filter((e) => e.provenance === 'unsourced');
   assert.ok(gaps.length > 0);
   for (const entry of gaps) assert.equal(entry.value, null, `${entry.id}: unsourced must be null`);
+});
+
+test('assumed placeholders are numbers with a reason and never pose as study values', () => {
+  const assumed = table.entries.filter((e) => e.provenance === 'assumed');
+  assert.ok(assumed.length > 0);
+  for (const entry of assumed) {
+    assert.equal(typeof entry.value, 'number', `${entry.id}: assumed value must be a number`);
+    assert.ok(entry.id.startsWith('assumed.'), `${entry.id}: assumed ids must say so`);
+    assert.ok(entry.note?.length > 20, `${entry.id}: assumed values need a written reason`);
+    assert.equal(entry.source, undefined, `${entry.id}: an assumption cannot cite a source`);
+  }
 });
 
 test('the gaps named in the study stay listed as gaps', () => {

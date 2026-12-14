@@ -5,9 +5,12 @@ import { LocomotionScene } from './LocomotionScene.js';
 import { StadiumEnvironment } from './StadiumEnvironment.js';
 import { deriveSprintSegments } from './SprintMetrics.js';
 import {
-  SPRINT_TEST_KEYS, SPRINT_ILLUSTRATION_CYCLE_HZ, latestSprintResults,
+  SPRINT_TEST_KEYS, latestSprintResults, sprintLegCycle, sprintStartText,
   sprintSegmentOptions, sprintTableRows, sprintPlaybackLabels, sprintRejectionText,
 } from './sprintViewHelpers.js';
+import sprintKinematics from '../../../docs/data/sprint_kinematics.json' with { type: 'json' };
+
+const DEG = Math.PI / 180;
 
 function element(tag, className, text = '') {
   const node = document.createElement(tag);
@@ -49,11 +52,12 @@ function playbackControls(segments) {
   play.type = 'button';
   play.disabled = true;
   const notice = element('p', '', labels.illustration);
-  controls.append(label, play, notice);
+  controls.append(label, play, notice, element('p', '', sprintStartText(sprintKinematics)));
   return { controls, select, play, notice };
 }
 
 function createIllustration(skeleton) {
+  const cycle = sprintLegCycle(sprintKinematics);
   const { L, R } = skeleton.getGaitBones();
   const bind = new Map();
   for (const side of [L, R]) {
@@ -68,8 +72,10 @@ function createIllustration(skeleton) {
     if (bone) bone.quaternion.copy(bind.get(bone)).multiply(rotation.setFromAxisAngle(axis, angle));
   };
   return (elapsed) => {
-    const phase = elapsed * SPRINT_ILLUSTRATION_CYCLE_HZ * Math.PI * 2;
-    [L, R].forEach((side, index) => poseLimb(side, Math.sin(phase + index * Math.PI), flex));
+    const phase = elapsed * cycle.cycleHz;
+    [L, R].forEach((side, index) => {
+      poseLeg(side, cycle.legAt(phase + index * cycle.oppositeLegOffset), cycle.rest, flex);
+    });
     // Clamp the whole posed foot geometry above the stadium plane, including toes.
     skeleton._root.position.y = 0;
     skeleton._root.updateMatrixWorld(true);
@@ -79,14 +85,13 @@ function createIllustration(skeleton) {
   };
 }
 
-function poseLimb(side, wave, flex) {
-  // Arbitrary illustration amplitudes in radians; no measured or NSCA angles.
-  flex(side.thigh, -0.35 * wave);
-  flex(side.shank, 0.3 + 0.3 * wave);
-  flex(side.foot, -0.12 * wave);
-  flex(side.arm, 0.3 * wave);
-  flex(side.forearm, -0.45 + 0.15 * wave);
-  flex(side.ulna, -0.45 + 0.15 * wave);
+// Rotation signs match MovementSimulator's map for this model: thigh forward is a negative
+// X rotation, knee flexion positive, ankle dorsiflexion negative. Arms stay at rest: arm
+// swing is a gap in the source.
+function poseLeg(side, leg, rest, flex) {
+  flex(side.thigh, -(leg.thigh - rest.thigh) * DEG);
+  flex(side.shank, (rest.knee - leg.knee) * DEG);
+  flex(side.foot, (leg.ankle - rest.ankle) * DEG);
 }
 
 async function readSprintResults(clientId) {

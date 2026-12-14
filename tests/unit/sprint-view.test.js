@@ -1,10 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { deriveSprintSegments } from '../../src/neucore/simulation/SprintMetrics.js';
 import {
   latestSprintResults, sprintSegmentOptions, sprintTableRows,
   sprintPlaybackLabels, sprintRejectionText,
+  SPRINT_LEG_KEYFRAMES, sprintLegCycle, sprintStartText,
 } from '../../src/neucore/simulation/sprintViewHelpers.js';
+
+const table = JSON.parse(
+  readFileSync(new URL('../../docs/data/sprint_kinematics.json', import.meta.url), 'utf8')
+);
+const entry = (id) => table.entries.find((candidate) => candidate.id === id);
+const value = (id) => entry(id).value;
+const cycle = sprintLegCycle(table);
 
 const row = (test_key, raw_value, extra = {}) => ({ test_key, raw_value, unit: 's', ...extra });
 
@@ -80,9 +89,98 @@ test('playback always identifies illustrated movement and display text contains 
   const { segments } = deriveSprintSegments([row('sprint_20m', 3.2), row('split_0_10m', 2)]);
   for (const [state, button] of [['playing', 'Stop'], ['stopped', 'Play']]) {
     const labels = sprintPlaybackLabels(state);
-    assert.equal(labels.illustration, 'Illustration - movement is not measured');
+    assert.match(labels.illustration, /^Illustration of top-speed leg angles/);
+    assert.match(labels.illustration, /Miyashiro 2019/);
+    assert.match(labels.illustration, /not this client and not any named athlete/i);
+    for (const gap of ['Swing timing is assumed', 'Trunk', 'arms', 'pelvis', 'flight', 'feet may slide']) {
+      assert.ok(labels.illustration.includes(gap), `label must name: ${gap}`);
+    }
+    assert.doesNotMatch(labels.illustration, /\bbolt\b/i);
     assert.equal(labels.button, button);
     const text = JSON.stringify([labels, sprintTableRows(segments), sprintSegmentOptions(segments)]);
     assert.doesNotMatch(text, /\b(grade|score|norm|normative|percentile|risk|good|bad|population)\b/i);
   }
+});
+
+test('every drawn angle and swing time is a drawable table entry', () => {
+  const allowed = new Set(['measured', 'derived', 'assumed']);
+  for (const keys of Object.values(SPRINT_LEG_KEYFRAMES)) {
+    for (const { at, angle } of keys) {
+      for (const id of [angle, at].filter((id) => !['foot_strike', 'toe_off'].includes(id))) {
+        assert.ok(allowed.has(entry(id)?.provenance), `${id} must be a sourced or assumed entry`);
+        assert.notEqual(entry(id).drawable, false, `${id} is marked not drawable`);
+      }
+      if (!['foot_strike', 'toe_off'].includes(at)) assert.equal(entry(at).provenance, 'assumed');
+    }
+  }
+  assert.deepEqual(Object.keys(cycle.legAt(0.3)).sort(), ['ankle', 'knee', 'shank', 'thigh']);
+  const withoutEntry = { ...table, entries: table.entries.filter((e) => e.id !== 'top.swing.knee_minimum') };
+  assert.throws(() => sprintLegCycle(withoutEntry), /top.swing.knee_minimum/);
+  const gapAsAngle = { ...table, entries: table.entries.map((e) => (
+    e.id === 'top.toe_off.ankle' ? { ...e, value: null, provenance: 'unsourced' } : e)) };
+  assert.throws(() => sprintLegCycle(gapAsAngle), /top.toe_off.ankle/);
+});
+
+test('the cycle hits the measured events at foot strike and toe-off and closes on itself', () => {
+  for (const [phase, event] of [[0, 'foot_strike'], [value('top.support_fraction'), 'toe_off'], [1, 'foot_strike']]) {
+    const leg = cycle.legAt(phase);
+    for (const channel of ['thigh', 'shank']) {
+      assert.ok(Math.abs(leg[channel] - value(`top.${event}.${channel}_segment`)) < 0.05, `${event} ${channel}`);
+    }
+    for (const joint of ['knee', 'ankle']) {
+      assert.ok(Math.abs(leg[joint] - value(`top.${event}.${joint}`)) < 1e-9, `${event} ${joint}`);
+    }
+  }
+  assert.equal(cycle.cycleHz, value('top.cycle_hz'));
+  assert.equal(cycle.oppositeLegOffset, value('top.opposite_leg_phase_offset'));
+});
+
+test('swing reaches the measured knee minimum and thigh lift and never goes past them', () => {
+  const support = value('top.support_fraction');
+  const swingPhase = (id) => support + value(id) * (1 - support);
+  const kneeMin = value('top.swing.knee_minimum');
+  const thighMax = value('top.swing.thigh_lift_maximum');
+  assert.ok(Math.abs(cycle.legAt(swingPhase('assumed.swing.knee_minimum_at')).knee - kneeMin) < 1e-9);
+  assert.ok(Math.abs(cycle.legAt(swingPhase('assumed.swing.thigh_lift_maximum_at')).thigh - thighMax) < 1e-9);
+  const samples = Array.from({ length: 4001 }, (_, i) => cycle.legAt(i / 4000));
+  assert.ok(Math.min(...samples.map((leg) => leg.knee)) >= kneeMin - 1e-9);
+  assert.ok(Math.max(...samples.map((leg) => leg.thigh)) <= thighMax + 1e-9);
+});
+
+// Finite differences on a dense grid, wrap included. Each cap applies only in its phase:
+// the paper reports 443 deg/s knee extension for support, nothing for swing extension.
+test('angular velocities stay under the measured peaks in the phase each was measured', () => {
+  const steps = 20000;
+  const dt = 1 / (steps * cycle.cycleHz);
+  const support = value('top.support_fraction');
+  const peak = { thighSupport: 0, kneeExtSupport: 0, ankleSupport: 0, kneeFlexSwing: 0, thighLiftSwing: 0 };
+  for (let i = 0; i < steps; i += 1) {
+    const a = cycle.legAt(i / steps);
+    const b = cycle.legAt((i + 1) / steps);
+    const rate = (channel) => (b[channel] - a[channel]) / dt;
+    if ((i + 0.5) / steps < support) {
+      peak.thighSupport = Math.max(peak.thighSupport, -rate('thigh'));
+      peak.kneeExtSupport = Math.max(peak.kneeExtSupport, rate('knee'));
+      peak.ankleSupport = Math.max(peak.ankleSupport, rate('ankle'));
+    } else {
+      peak.kneeFlexSwing = Math.max(peak.kneeFlexSwing, -rate('knee'));
+      peak.thighLiftSwing = Math.max(peak.thighLiftSwing, rate('thigh'));
+    }
+  }
+  // Trunk is held still, so the thigh's backward rate is the hip extension rate.
+  assert.ok(peak.thighSupport < value('top.peak_velocity.hip_extension_support'), `${peak.thighSupport}`);
+  assert.ok(peak.kneeExtSupport < value('top.peak_velocity.knee_extension_support'), `${peak.kneeExtSupport}`);
+  assert.ok(peak.ankleSupport < value('top.peak_velocity.ankle_plantarflexion'), `${peak.ankleSupport}`);
+  assert.ok(peak.kneeFlexSwing < -value('top.peak_velocity.knee_flexion_swing'), `${peak.kneeFlexSwing}`);
+  assert.ok(peak.thighLiftSwing < value('top.peak_velocity.thigh_lift'), `${peak.thighLiftSwing}`);
+});
+
+test('start text quotes only the set pose and block timings and says the start is not drawn', () => {
+  const text = sprintStartText(table);
+  for (const id of ['start.set.front_knee', 'start.set.rear_knee', 'start.timing.reaction_s',
+    'start.timing.double_leg_push_s', 'start.timing.single_leg_push_s']) {
+    assert.ok(text.includes(`${value(id)} `), `${id} missing from start text`);
+  }
+  assert.match(text, /not drawn/);
+  assert.doesNotMatch(text, /\b(grade|score|norm|normative|percentile|risk|good|bad|population)\b/i);
 });
