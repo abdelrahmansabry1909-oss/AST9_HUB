@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { deriveSprintSegments } from '../../src/neucore/simulation/SprintMetrics.js';
 import {
   latestSprintResults, sprintSegmentOptions, sprintTableRows,
@@ -76,13 +77,19 @@ test('all rejection reasons are plain words and valid segments remain selectable
   }
 });
 
-test('playback always identifies illustrated movement and display text contains no grading', () => {
+test('playback states that the figure is held still and display text contains no grading', () => {
   const { segments } = deriveSprintSegments([row('sprint_20m', 3.2), row('split_0_10m', 2)]);
   for (const [state, button] of [['playing', 'Stop'], ['stopped', 'Play']]) {
     const labels = sprintPlaybackLabels(state);
-    assert.equal(labels.illustration, 'Illustration - movement is not measured');
+    assert.equal(labels.note, 'Figure is held still. Ground speed is the recorded time. Limb movement is not shown.');
     assert.equal(labels.button, button);
     const text = JSON.stringify([labels, sprintTableRows(segments), sprintSegmentOptions(segments)]);
     assert.doesNotMatch(text, /\b(grade|score|norm|normative|percentile|risk|good|bad|population)\b/i);
   }
+});
+
+test('the sprint view source poses no limbs: the figure is held still', () => {
+  const view = readFileSync(new URL('../../src/neucore/simulation/SprintView.js', import.meta.url), 'utf8');
+  const helpers = readFileSync(new URL('../../src/neucore/simulation/sprintViewHelpers.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(view + helpers, /poseLimb|createIllustration|ILLUSTRATION_CYCLE|getGaitBones|quaternion/);
 });
