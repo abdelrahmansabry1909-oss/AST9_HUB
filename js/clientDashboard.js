@@ -60,7 +60,7 @@ const ClientDashboard = (() => {
     const style = PILL_TONE[pill.tone] || PILL_TONE.gray;
     return `<div title="Subscription status"
       style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
-             font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;${style}">
+             font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;${style}">
       <span style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7"></span>${_esc(pill.label)}</div>`;
   }
 
@@ -149,7 +149,7 @@ const ClientDashboard = (() => {
         ${_dialSVG(hasScore ? score : 0, band.color)}
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
           <div style="font-size:54px;font-weight:800;line-height:1;color:var(--nc-text-primary,#F8FAFC)">${hasScore ? score : '–'}</div>
-          <div style="font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:6px">Recovery</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:6px">Recovery</div>
         </div>
       </div>
       <div style="margin-top:14px;font-size:13px;font-weight:700;letter-spacing:.04em;color:${band.color}">${_esc(band.word)}</div>
@@ -259,7 +259,7 @@ const ClientDashboard = (() => {
     };
     const x = map[m] || map.flat;
     return `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
-            font-size:10.5px;font-weight:700;background:${x.bg};color:${x.c};border:1px solid ${x.bd}">${x.t}</span>`;
+            font-size:11px;font-weight:700;background:${x.bg};color:${x.c};border:1px solid ${x.bd}">${x.t}</span>`;
   }
 
   // One plain-language reason — data-aware where it helps, never clinical.

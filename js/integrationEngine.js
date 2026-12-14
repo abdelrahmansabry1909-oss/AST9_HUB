@@ -334,16 +334,16 @@ const IntegrationEngine = (() => {
     const card = (f) => `
       <div style="background:var(--bg-raised);border:1px solid var(--border-subtle);border-left:3px solid ${sevColor[f.severity]};border-radius:var(--r-md);padding:14px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <span style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${sevColor[f.severity]}">${f.severity}</span>
+          <span style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${sevColor[f.severity]}">${f.severity}</span>
           <span style="font-size:13px;font-weight:600;color:var(--text-primary)">${f.title}</span>
         </div>
-        <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.5px;color:var(--text-tertiary);margin-bottom:8px">${f.chain}</div>
+        <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:.5px;color:var(--text-tertiary);margin-bottom:8px">${f.chain}</div>
         <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">${f.finding}</div>
         <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;margin-bottom:8px">${f.why}</div>
         <div style="font-size:11px;margin-bottom:8px">
           ${f.actions.map((x) => `<div style="color:var(--lime);padding:2px 0">▸ ${x}</div>`).join('')}
         </div>
-        <div style="font-size:10px;color:var(--text-tertiary)">${f.source}</div>
+        <div style="font-size:11px;color:var(--text-tertiary)">${f.source}</div>
       </div>`;
 
     const pending = (n) => `
@@ -368,7 +368,7 @@ const IntegrationEngine = (() => {
         ${result.findings.length ? result.findings.map(card).join('') : clear}
         ${result.not_assessed.length ? `
         <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle)">
-          <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Not assessed</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Not assessed</div>
           ${result.not_assessed.map(pending).join('')}
         </div>` : ''}
       </div>`;

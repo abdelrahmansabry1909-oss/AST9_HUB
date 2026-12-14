@@ -274,7 +274,7 @@
         || (pickedSubMeta?.video_url && typeof ExerciseLibrary?.getThumbnailUrl === 'function'
             ? ExerciseLibrary.getThumbnailUrl(pickedSubMeta.video_url) : null);
       const tagsHTML = Array.isArray(pickedSubMeta?.tags) && pickedSubMeta.tags.length
-        ? `<div style="font-size:10px;color:var(--text-tertiary);margin-top:2px">
+        ? `<div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">
              ${pickedSubMeta.tags.slice(0,4).map(esc).join(' · ')}
            </div>` : '';
       previewHost.innerHTML = `

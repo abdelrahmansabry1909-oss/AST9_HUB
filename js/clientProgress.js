@@ -192,7 +192,7 @@
         </div>
         ${rec != null ? `<div style="text-align:right">
           <div style="font-size:30px;font-weight:800;line-height:1;color:var(--nc-text-primary,#F8FAFC)">${rec}</div>
-          <div style="font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:3px">Recovery</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:3px">Recovery</div>
         </div>` : ''}
       </div>
       ${spark}

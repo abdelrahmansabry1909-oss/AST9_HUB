@@ -460,18 +460,18 @@
                     title="Pick from Library"
                     style="white-space:nowrap;padding:6px 9px">📚 Library</button>
           </div>
-          ${linked ? `<div style="font-size:10px;color:var(--nc-teal,#14b8a6);letter-spacing:.04em">
+          ${linked ? `<div style="font-size:11px;color:var(--nc-teal,#14b8a6);letter-spacing:.04em">
             ◈ linked · ${esc(ex.exercise_id).slice(0,8)}…
           </div>` : ''}
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px">
             ${hasVideo
               ? `<span style="color:var(--nc-teal,#14b8a6);font-weight:600">▶ Demo linked</span>
                  <button type="button" class="btn btn-ghost btn-sm" data-linkdemo="${wi}:${key}:${i}"
-                         title="Choose a different demo video" style="padding:2px 8px;font-size:10px">Change</button>
+                         title="Choose a different demo video" style="padding:2px 8px;font-size:11px">Change</button>
                  <button type="button" class="btn btn-ghost btn-sm" data-unlinkdemo="${wi}:${key}:${i}"
-                         title="Remove the demo video" style="padding:2px 8px;font-size:10px;color:var(--rose)">Unlink</button>`
+                         title="Remove the demo video" style="padding:2px 8px;font-size:11px;color:var(--rose)">Unlink</button>`
               : `<button type="button" class="btn btn-ghost btn-sm" data-linkdemo="${wi}:${key}:${i}"
-                         title="Attach a demo video from the library — keeps this exercise name" style="padding:2px 8px;font-size:10px">▶ Link demo</button>
+                         title="Attach a demo video from the library — keeps this exercise name" style="padding:2px 8px;font-size:11px">▶ Link demo</button>
                  <span style="color:var(--text-tertiary)">no demo video</span>`}
           </div>
           ${f('notes', ex.notes, 'Coaching notes', 'font-size:12px')}
@@ -733,7 +733,7 @@
       const meta = [ex.sets && `${esc(ex.sets)} sets`, ex.reps && `${esc(ex.reps)} reps`,
         ex.tempo && `tempo ${esc(ex.tempo)}`, ex.rest && `rest ${esc(ex.rest)}`].filter(Boolean).join(' · ');
       return `<div style="padding:7px 0;border-bottom:1px solid var(--border-subtle)">
-        <div style="font-weight:600;font-size:13px;color:var(--text-primary)">${esc(ex.name)}${ex.exercise_id ? ' <span style="color:var(--nc-teal,#14b8a6);font-size:10px">◈ library</span>' : ''}</div>
+        <div style="font-weight:600;font-size:13px;color:var(--text-primary)">${esc(ex.name)}${ex.exercise_id ? ' <span style="color:var(--nc-teal,#14b8a6);font-size:11px">◈ library</span>' : ''}</div>
         ${meta ? `<div style="font-size:11px;color:var(--text-tertiary)">${meta}</div>` : ''}
         ${ex.notes ? `<div style="font-size:11px;color:var(--text-secondary);margin-top:2px">${esc(ex.notes)}</div>` : ''}
       </div>`;

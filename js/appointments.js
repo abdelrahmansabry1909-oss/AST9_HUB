@@ -184,7 +184,7 @@
       cancelled: 'background:rgba(244,63,94,.12);color:#f43f5e;border:1px solid rgba(244,63,94,.30)',
     };
     return `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
-      font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;${map[s] || map.completed}">${esc(s)}</span>`;
+      font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;${map[s] || map.completed}">${esc(s)}</span>`;
   };
 
   function _card(a) {

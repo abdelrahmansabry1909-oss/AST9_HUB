@@ -190,7 +190,7 @@
       badge.style.cssText = `
         position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;
         padding:0 4px;border-radius:99px;background:#f43f5e;color:#fff;
-        font-size:10px;font-weight:700;display:none;align-items:center;
+        font-size:11px;font-weight:700;display:none;align-items:center;
         justify-content:center;line-height:1`;
       el.style.position = el.style.position || 'relative';
       el.appendChild(badge);

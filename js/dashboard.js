@@ -1281,7 +1281,7 @@ h1 em{color:${phaseColor};font-style:normal}
 .meta{display:flex;gap:20px;margin-top:16px;flex-wrap:wrap}
 .mi{font-size:11px;color:#7a8399;text-transform:uppercase;letter-spacing:1.5px}
 .mi strong{color:#f0f2f7}
-.ph{display:inline-block;padding:4px 14px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid ${phaseColor}44;color:${phaseColor};margin-top:16px;background:${phaseColor}10}
+.ph{display:inline-block;padding:4px 14px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid ${phaseColor}44;color:${phaseColor};margin-top:16px;background:${phaseColor}10}
 .content{padding:44px 0}
 pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-height:1.9;color:#7a8399;white-space:pre-wrap;background:#10131a;border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:28px}
 .footer{text-align:center;padding:32px;color:#2d3344;font-size:12px;border-top:1px solid rgba(255,255,255,0.04)}
@@ -1581,7 +1581,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
             <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-subtle);">
               <div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                  <span class="badge ${badgeClass}" style="font-size:9.5px; padding:1px 5px;">${statusText}</span>
+                  <span class="badge ${badgeClass}" style="font-size:11px; padding:1px 5px;">${statusText}</span>
                   <span style="font-weight:600; font-size:13px; color:var(--text-primary);">${p.phase || 'Phase 1'}</span>
                 </div>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">

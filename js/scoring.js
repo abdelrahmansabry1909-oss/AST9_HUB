@@ -473,7 +473,7 @@ const ScoringEngine = (() => {
       <div class="card" style="margin-bottom:14px">
         <div class="card-header">
           <span class="card-title">Movement Quality Scores</span>
-          <span class="badge" style="background:${phaseColor}18;color:${phaseColor};border:1px solid ${phaseColor}30;font-size:10px">
+          <span class="badge" style="background:${phaseColor}18;color:${phaseColor};border:1px solid ${phaseColor}30;font-size:11px">
             ${scores.phase_recommendation}
           </span>
         </div>
@@ -488,7 +488,7 @@ const ScoringEngine = (() => {
         ${_regionRow(scores.region_scores)}
 
         <div style="background:var(--bg-raised);border-radius:var(--r-md);padding:14px">
-          <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Composite Score</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Composite Score</div>
           ${bar(scores.composite_score, phaseColor)}
           <div style="font-family:var(--font-display);font-size:32px;font-weight:800;color:${phaseColor};margin-top:8px;letter-spacing:-1px">${scores.composite_score}<span style="font-size:16px">%</span></div>
         </div>
@@ -528,7 +528,7 @@ const ScoringEngine = (() => {
       if (val == null) {
         return `
         <div style="background:var(--bg-raised);border-radius:var(--r-sm);padding:12px">
-          <div style="font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:6px">${label}</div>
+          <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:6px">${label}</div>
           <div style="font-family:var(--font-display);font-size:15px;font-weight:600;color:var(--text-tertiary);letter-spacing:-0.2px">Not assessed</div>
           <div style="height:3px;border-radius:2px;background:var(--border-default);margin-top:8px"></div>
         </div>`;
@@ -539,7 +539,7 @@ const ScoringEngine = (() => {
 
     return `
       <div style="margin-bottom:14px">
-        <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Range of Motion by Region</div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Range of Motion by Region</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
           ${order.map(cell).join('')}
         </div>
@@ -549,7 +549,7 @@ const ScoringEngine = (() => {
   function _scoreItem(label, val, color) {
     return `
     <div style="background:var(--bg-raised);border-radius:var(--r-sm);padding:12px">
-      <div style="font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:6px">${label}</div>
+      <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:6px">${label}</div>
       <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:${color};letter-spacing:-1px">${val}<span style="font-size:13px">%</span></div>
       <div style="height:3px;border-radius:2px;background:var(--border-default);margin-top:8px;overflow:hidden">
         <div style="width:${Math.min(val,100)}%;height:100%;background:${color};border-radius:2px;transition:width 0.5s ease"></div>
