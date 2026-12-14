@@ -92,7 +92,7 @@ test('playback always identifies illustrated movement and display text contains 
     assert.match(labels.illustration, /^Illustration of top-speed leg angles/);
     assert.match(labels.illustration, /Miyashiro 2019/);
     assert.match(labels.illustration, /not this client and not any named athlete/i);
-    for (const gap of ['Swing timing is assumed', 'Trunk', 'arms', 'pelvis', 'flight', 'feet may slide']) {
+    for (const gap of ['Swing timing is assumed', 'swing ankle is interpolated', 'Trunk', 'arms', 'pelvis', 'flight', 'feet may slide']) {
       assert.ok(labels.illustration.includes(gap), `label must name: ${gap}`);
     }
     assert.doesNotMatch(labels.illustration, /\bbolt\b/i);

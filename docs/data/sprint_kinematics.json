@@ -6,7 +6,7 @@
     "measured": "a group mean or value printed in the cited paper, as recorded in the study",
     "derived": "arithmetic over measured values; formula and inputs are listed and recomputed by tests",
     "unsourced": "no source; value is null and must never be drawn as fact",
-    "assumed": "not from the study: a placeholder where the study has no number, or a property of the 3D model; it carries a note and must be labelled on screen as assumed"
+    "assumed": "not from the study: a placeholder where the study has no number, or a property of the 3D model; it carries a note; placeholders that change what is drawn (swing timing) are labelled on screen, while the model's rest pose only cancels the model's own offset"
   },
   "sources": {
     "miyashiro2019": "Miyashiro et al., Front Sports Act Living 2019;1:37 (PMC7739839). 79 male sprinters, top speed 40-50 m, 2D video 150 Hz, right leg.",

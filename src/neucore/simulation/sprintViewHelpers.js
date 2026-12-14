@@ -6,7 +6,7 @@ export const SPRINT_TEST_KEYS = Object.freeze(['sprint_20m', 'split_0_10m', 'fly
 
 const SPRINT_ILLUSTRATION_TEXT = 'Illustration of top-speed leg angles: group means of 79 sprinters '
   + '(Miyashiro 2019) at foot strike and toe-off, joined by straight lines. Not this client and not '
-  + 'any named athlete. Swing timing is assumed. Trunk, arms and pelvis are held still and flight '
+  + 'any named athlete. Swing timing is assumed and the swing ankle is interpolated. Trunk, arms and pelvis are held still and flight '
   + 'height is not drawn, because the source has no data for them; the knee and ankle give during '
   + 'ground contact is also left out. Body speed follows the selected segment, so the feet may slide.';
 
