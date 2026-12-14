@@ -963,7 +963,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; color: 
 .nc-3d-tag-4 { bottom: 14%; right: 16%; animation-delay: -4s; }
 
 @media (max-width: 640px) {
-  .nc-3d-tag { font-size: 10px; padding: 4px 8px; }
+  .nc-3d-tag { font-size: 11px; padding: 4px 8px; }
   .nc-3d-tag-1 { top: 8%; left: 4%; }
   .nc-3d-tag-2 { top: 18%; right: 4%; }
   .nc-3d-tag-3 { bottom: 18%; left: 4%; }
@@ -1459,7 +1459,7 @@ button:focus-visible,
 }
 
 .nc-dash-preview-metric-label {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--nc-text-muted);
@@ -1484,7 +1484,7 @@ button:focus-visible,
 }
 
 .nc-dash-preview-progress-label {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--nc-text-muted);

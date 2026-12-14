@@ -610,22 +610,22 @@ const ProgramGenerator = (() => {
           ${ex.notes ? `<div style="font-size:11px;color:var(--text-tertiary);margin-top:2px;line-height:1.4">${ex.notes}</div>` : ''}
         </div>
         <div style="text-align:center;min-width:40px">
-          <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:2px">Sets</div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:2px">Sets</div>
           <div style="font-size:13px;font-weight:600;color:${phaseColor}">${ex.sets}</div>
         </div>
         <div style="text-align:center;min-width:60px">
-          <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:2px">Reps</div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:2px">Reps</div>
           <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${ex.reps}</div>
         </div>
         <div style="text-align:center;min-width:50px">
-          <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:2px">Tempo</div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:2px">Tempo</div>
           <div style="font-size:12px;font-family:var(--font-mono);color:var(--text-secondary)">${ex.tempo || '–'}</div>
         </div>
       </div>`;
 
     const section = (title, exercises, color) => `
       <div style="margin-bottom:4px">
-        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${color};padding:8px 0 4px;border-bottom:1px solid ${color}22">${title}</div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${color};padding:8px 0 4px;border-bottom:1px solid ${color}22">${title}</div>
         ${exercises.length ? exercises.map((ex, i) => exerciseRow(ex, i)).join('') : `<div style="font-size:12px;color:var(--text-tertiary);padding:12px 0">No exercises added</div>`}
       </div>`;
 
@@ -647,7 +647,7 @@ const ProgramGenerator = (() => {
         <!-- Sets/Reps defaults badge row -->
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
           ${Object.entries(program.defaults).map(([k, v]) => `
-            <span style="font-size:10px;padding:3px 10px;border-radius:20px;background:var(--bg-raised);border:1px solid var(--border-subtle);color:var(--text-secondary)">
+            <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:var(--bg-raised);border:1px solid var(--border-subtle);color:var(--text-secondary)">
               <strong style="color:var(--text-tertiary)">${k}:</strong> ${v}
             </span>`).join('')}
         </div>

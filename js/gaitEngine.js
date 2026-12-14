@@ -414,7 +414,7 @@ const GaitEngine = (() => {
       return `
         <div style="flex:1;text-align:center">
           <div title="${ph.name}: ${def ? def.severity : 'normal'}" style="height:8px;border-radius:2px;background:${color};margin-bottom:4px"></div>
-          <div style="font-size:9px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ph.pct}</div>
+          <div style="font-size:11px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ph.pct}</div>
         </div>`;
     }).join('');
 
@@ -422,7 +422,7 @@ const GaitEngine = (() => {
     const deficitCards = gait.deficits.map(d => `
       <div style="background:${sevBg[d.severity]};border:1px solid ${sevBdr[d.severity]};border-radius:var(--r-md);padding:14px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-          <span style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:20px;background:${sevBg[d.severity]};color:${sevColor[d.severity]};border:1px solid ${sevBdr[d.severity]}">${d.severity}</span>
+          <span style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:20px;background:${sevBg[d.severity]};color:${sevColor[d.severity]};border:1px solid ${sevBdr[d.severity]}">${d.severity}</span>
           <span style="font-size:13px;font-weight:600;color:var(--text-primary)">${d.label}</span>
         </div>
         <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px">
@@ -448,9 +448,9 @@ const GaitEngine = (() => {
 
         <!-- Gait cycle phase bar -->
         <div style="margin-bottom:16px">
-          <div style="font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Gait cycle dysfunction map</div>
+          <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px">Gait cycle dysfunction map</div>
           <div style="display:flex;gap:3px">${phaseBar}</div>
-          <div style="display:flex;gap:12px;margin-top:8px;font-size:10px">
+          <div style="display:flex;gap:12px;margin-top:8px;font-size:11px">
             <span style="color:var(--teal)">● Mild</span>
             <span style="color:var(--amber)">● Moderate</span>
             <span style="color:var(--rose)">● Severe</span>

@@ -144,7 +144,7 @@ const ExerciseUI = (() => {
           <div class="ex-card-title">${_esc(ex.name)}</div>
           <div class="ex-card-badges">
             <span class="badge ${_phaseBadge(ex.phase)}">${ex.phase}</span>
-            <span style="font-size:10px;font-weight:600;color:${catColor};padding:2px 8px;border-radius:var(--r-full);border:1px solid ${catColor}44;background:${catColor}10">${ex.category}</span>
+            <span style="font-size:11px;font-weight:600;color:${catColor};padding:2px 8px;border-radius:var(--r-full);border:1px solid ${catColor}44;background:${catColor}10">${ex.category}</span>
           </div>
           ${ex.cues ? `<p class="ex-card-cues">${_esc(ex.cues.slice(0, 80))}${ex.cues.length > 80 ? '…' : ''}</p>` : ''}
           ${Array.isArray(ex.tags) && ex.tags.length ? `

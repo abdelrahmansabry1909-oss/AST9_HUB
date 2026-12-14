@@ -160,7 +160,7 @@
   function _statusBadge(key) {
     const s = STATUS[key];
     return `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
-            font-size:10.5px;font-weight:700;letter-spacing:.03em;background:${s.bg};color:${s.fg};border:1px solid ${s.bd}">
+            font-size:11px;font-weight:700;letter-spacing:.03em;background:${s.bg};color:${s.fg};border:1px solid ${s.bd}">
             <span aria-hidden="true">${s.dot}</span>${s.label}</span>`;
   }
 
@@ -477,7 +477,7 @@
 
   function _subBadge(ex) {
     return `<span title="Originally: ${esc(ex._substitutedFrom)}${ex._substituteResponse ? ' — ' + esc(ex._substituteResponse) : ''}"
-      style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;
+      style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;
              background:rgba(20,184,166,.14);color:var(--nc-teal,#14B8A6);border:1px solid rgba(20,184,166,.35);cursor:help;vertical-align:1px">
              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;vertical-align:-1px"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>Substituted</span>`;
   }
@@ -851,7 +851,7 @@
           <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--nc-text-secondary,#94A3B8)">
             Intensity — <span data-cp2-int-val>7</span>/10</label>
           <input type="range" data-cp2-intensity min="1" max="10" step="1" value="7" style="width:100%;margin-top:8px">
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--nc-text-muted,#64748B)"><span>Easy</span><span>Maximal</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--nc-text-muted,#64748B)"><span>Easy</span><span>Maximal</span></div>
           <textarea data-cp2-fnotes class="form-input" placeholder="How did it feel? Any pain, fatigue, wins?"
                     style="margin-top:12px;width:100%;min-height:74px;font-size:13px"></textarea>
         </div>
@@ -918,11 +918,11 @@
         <div style="display:flex;gap:10px;justify-content:center;margin-top:22px">
           <div style="border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:14px;padding:12px 18px;background:var(--nc-fill-1)">
             <div style="font-size:20px;font-weight:800;color:var(--nc-text-primary,#F8FAFC)">${summary.total}</div>
-            <div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:2px">Exercises</div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:2px">Exercises</div>
           </div>
           <div style="border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:14px;padding:12px 18px;background:var(--nc-fill-1)">
             <div style="font-size:20px;font-weight:800;color:var(--nc-text-primary,#F8FAFC)">${esc(timeLine)}</div>
-            <div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:2px">Duration</div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:2px">Duration</div>
           </div>
         </div>
         <button type="button" data-cp2-complete-back style="margin-top:26px;width:100%;min-height:54px;border-radius:var(--nc-r-lg,16px);

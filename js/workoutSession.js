@@ -479,7 +479,7 @@
     const subBadge = (ex && ex._substitutedFrom) ? `
       <span title="Originally: ${esc(ex._substitutedFrom)}${ex._substituteResponse ? ' — ' + esc(ex._substituteResponse) : ''}"
             style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;
-                   padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;
+                   padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;
                    background:rgba(20,184,166,.14);color:var(--nc-teal,#14b8a6);
                    border:1px solid rgba(20,184,166,.35);cursor:help;vertical-align:1px">
         🔄 Substituted
@@ -662,7 +662,7 @@
             <div class="form-group">
               <label class="form-label">Intensity Rating — <span id="fw-int-val">7</span>/10</label>
               <input type="range" id="fw-intensity" min="1" max="10" step="1" value="7" style="width:100%">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-tertiary);margin-top:2px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-tertiary);margin-top:2px">
                 <span>Easy</span><span>Maximal</span>
               </div>
             </div>

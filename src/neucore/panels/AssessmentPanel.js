@@ -22,7 +22,7 @@ export class AssessmentPanel extends PopPanel {
 
     return `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <div style="font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+        <div style="font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;
                    color:rgba(0,212,255,0.5)">Assessment</div>
         <button class="pop-panel__close" style="
           background:none;border:none;cursor:pointer;

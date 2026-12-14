@@ -183,7 +183,7 @@
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center">
               <div style="font-size:15px;font-weight:700;color:var(--text-primary)">${esc(p.label)}</div>
-              ${isCurrent ? `<span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(20,184,166,.14);color:${TEAL};border:1px solid rgba(20,184,166,.35)">Current</span>` : ''}
+              ${isCurrent ? `<span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(20,184,166,.14);color:${TEAL};border:1px solid rgba(20,184,166,.35)">Current</span>` : ''}
             </div>
             <div style="margin-top:10px">${priceBlock}</div>
             ${saveNote}

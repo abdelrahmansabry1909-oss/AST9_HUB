@@ -1051,7 +1051,7 @@ body.nc-bright:not(.nc-client) .badge {
   gap: 5px;
   padding: 4px 10px !important;
   border-radius: var(--nc-r-full, 9999px) !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
   letter-spacing: 0.04em !important;
   text-transform: uppercase !important;
@@ -1630,7 +1630,7 @@ body.nc-bright:not(.nc-client) .ex-card-thumb-placeholder {
 
 body.nc-bright:not(.nc-client) .ex-card-thumb-placeholder::after {
   content: "NO VIDEO" !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
   letter-spacing: 0.05em !important;
   color: var(--nc-text-muted) !important;
@@ -1790,7 +1790,7 @@ body.nc-bright:not(.nc-client) #ep-list [data-row-id] div[style*="background:rgb
 
 body.nc-bright:not(.nc-client) #ep-list [data-row-id] div[style*="background:rgba(255,255,255,.04)"]::after {
   content: "NO VID" !important;
-  font-size: 9px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em !important;
   color: var(--nc-text-muted) !important;
@@ -1915,7 +1915,7 @@ body.nc-bright:not(.nc-client) #ep-list [data-row-id] div[style*="background:rgb
   }
 
   .sidebar .user-role-tag {
-    font-size: 10px !important;
+    font-size: 11px !important;
     color: var(--nc-text-muted) !important;
     text-transform: uppercase !important;
     font-weight: 600 !important;
@@ -2830,7 +2830,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   right: -4px;
   background: #ef4444;
   color: #ffffff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 8px;
@@ -2895,7 +2895,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   color: var(--nc-text-secondary);
 }
 .nc-status-banner-content .badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 6px;
@@ -2953,7 +2953,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 .nc-quickstart-steps .step-arrow {
@@ -3013,7 +3013,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   line-height: 1.1 !important;
 }
 .nc-kpi-sub {
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   color: var(--nc-text-muted) !important;
   margin-top: 2px !important;
 }
@@ -3038,7 +3038,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   border-radius: 10px;
 }
 .nc-telemetry-stat .lbl {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--nc-text-muted);
 }
@@ -3053,7 +3053,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   gap: 4px;
 }
 .nc-telemetry-bar-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--nc-text-muted);
 }
@@ -3086,7 +3086,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   border-radius: 10px;
 }
 .nc-schedule-item .time {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--nc-indigo);
   background: var(--nc-indigo-soft);
@@ -3109,7 +3109,7 @@ body.nc-bright:not(.nc-client) .sidebar .logout-icon:hover {
   text-overflow: ellipsis;
 }
 .nc-schedule-item .details .subtitle {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--nc-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -4065,7 +4065,7 @@ body.nc-bright:not(.nc-client) #section-dashboard .nc-dash-welcome-panel {
 
 body.nc-bright:not(.nc-client) #section-dashboard .nc-dash-eyebrow {
   font-family: var(--font-mono) !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
   color: var(--dash-emerald) !important;
   text-transform: uppercase !important;
@@ -4136,7 +4136,7 @@ body.nc-bright:not(.nc-client) #section-dashboard .nc-quickstart-steps-integrate
   background: var(--dash-brand-10) !important;
   color: var(--dash-brand) !important;
   border-radius: 50% !important;
-  font-size: 9.5px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
 }
 
@@ -4933,7 +4933,7 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .gait-phase-cell {
 }
 
 body.nc-bright:not(.nc-client) #neucore-gait-container .gait-phase-label {
-  font-size: 9px !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
   letter-spacing: .05em !important;
   text-transform: uppercase !important;
@@ -5025,7 +5025,7 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .gait-deficit-card {
 }
 
 body.nc-bright:not(.nc-client) #neucore-gait-container .gait-deficit-severity {
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
   letter-spacing: .08em !important;
   text-transform: uppercase !important;
@@ -5090,7 +5090,7 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .gait-score-item {
 }
 
 body.nc-bright:not(.nc-client) #neucore-gait-container .gait-score-label {
-  font-size: 10px !important;
+  font-size: 11px !important;
   color: #7E8299 !important;
   text-transform: uppercase !important;
   letter-spacing: .08em !important;
@@ -5123,7 +5123,7 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .gait-score-footer {
 }
 
 body.nc-bright:not(.nc-client) #neucore-gait-container .gait-score-composite-label {
-  font-size: 10px !important;
+  font-size: 11px !important;
   color: #7E8299 !important;
   text-transform: uppercase !important;
   letter-spacing: .08em !important;
@@ -5223,7 +5223,7 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .gait-worst-case-risk-bul
 }
 
 body.nc-bright:not(.nc-client) #neucore-gait-container .gait-worst-case-card-footer {
-  font-size: 10px !important;
+  font-size: 11px !important;
   color: #7E8299 !important;
   margin-top: 8px !important;
   text-transform: uppercase !important;
@@ -5259,7 +5259,7 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .gait-loader-error-title 
 
 body.nc-bright:not(.nc-client) #neucore-gait-container .gait-loader-error-desc {
   color: #7E8299 !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   max-width: 280px !important;
   line-height: 1.5 !important;
   margin-bottom: 12px !important;

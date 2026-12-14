@@ -709,7 +709,7 @@ const AthleticService = (() => {
 
       const titleDiv = document.createElement('div');
       titleDiv.innerHTML = `
-        <span class="badge" style="background:rgba(225,29,72,0.12);color:#FB7185;margin-right:8px;font-size:10px">${t.category}</span>
+        <span class="badge" style="background:rgba(225,29,72,0.12);color:#FB7185;margin-right:8px;font-size:11px">${t.category}</span>
         <strong style="color:var(--nc-text-primary);font-size:14px">${t.test_key || 'Unnamed Parameter'}</strong>
       `;
       header.appendChild(titleDiv);
@@ -735,7 +735,7 @@ const AthleticService = (() => {
       for (let i = 0; i < 3; i++) {
         const grp = document.createElement('div');
         grp.className = 'form-group';
-        grp.innerHTML = `<label class="form-label" style="font-size:10.5px">Trial ${i + 1}</label>`;
+        grp.innerHTML = `<label class="form-label" style="font-size:11px">Trial ${i + 1}</label>`;
 
         const input = document.createElement('input');
         input.type = 'number';
@@ -753,7 +753,7 @@ const AthleticService = (() => {
 
       const sideGrp = document.createElement('div');
       sideGrp.className = 'form-group';
-      sideGrp.innerHTML = '<label class="form-label" style="font-size:10.5px">Side</label>';
+      sideGrp.innerHTML = '<label class="form-label" style="font-size:11px">Side</label>';
       const sideSelect = document.createElement('select');
       sideSelect.className = 'form-input';
       ['Bilateral', 'Left', 'Right'].forEach(s => {
@@ -769,7 +769,7 @@ const AthleticService = (() => {
 
       const unitGrp = document.createElement('div');
       unitGrp.className = 'form-group';
-      unitGrp.innerHTML = '<label class="form-label" style="font-size:10.5px">Unit</label>';
+      unitGrp.innerHTML = '<label class="form-label" style="font-size:11px">Unit</label>';
       const unitInput = document.createElement('input');
       unitInput.type = 'text';
       unitInput.className = 'form-input';
@@ -796,7 +796,7 @@ const AthleticService = (() => {
       const bestLabel = document.createElement('div');
       bestLabel.style.textAlign = 'center';
       bestLabel.innerHTML = `
-        <span style="font-size:9.5px;color:var(--nc-text-muted);display:block;text-transform:uppercase">Best Trial</span>
+        <span style="font-size:11px;color:var(--nc-text-muted);display:block;text-transform:uppercase">Best Trial</span>
         <strong class="best-value" style="font-size:16px;color:#FB7185">-</strong>
       `;
       bestDiv.appendChild(bestLabel);
@@ -809,7 +809,7 @@ const AthleticService = (() => {
 
       const condGrp = document.createElement('div');
       condGrp.className = 'form-group';
-      condGrp.innerHTML = '<label class="form-label" style="font-size:10.5px">Specific Conditions</label>';
+      condGrp.innerHTML = '<label class="form-label" style="font-size:11px">Specific Conditions</label>';
       const condInput = document.createElement('input');
       condInput.type = 'text';
       condInput.className = 'form-input';
@@ -821,7 +821,7 @@ const AthleticService = (() => {
 
       const noteGrp = document.createElement('div');
       noteGrp.className = 'form-group';
-      noteGrp.innerHTML = '<label class="form-label" style="font-size:10.5px">Coach note</label>';
+      noteGrp.innerHTML = '<label class="form-label" style="font-size:11px">Coach note</label>';
       const noteInput = document.createElement('input');
       noteInput.type = 'text';
       noteInput.className = 'form-input';
@@ -1139,7 +1139,7 @@ const AthleticService = (() => {
         <div style="text-align:center;padding:20px 12px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:rgba(255,255,255,0.01)">
           <span style="font-size:24px;margin-bottom:6px;display:block">⏱</span>
           <strong style="font-size:12px;color:var(--nc-text-primary)">No Assessments Yet</strong>
-          <p style="margin:4px 0 0;font-size:10.5px;color:var(--nc-text-muted);line-height:1.4">Use the Telemetry Lab to record this athlete's first session.</p>
+          <p style="margin:4px 0 0;font-size:11px;color:var(--nc-text-muted);line-height:1.4">Use the Telemetry Lab to record this athlete's first session.</p>
         </div>`;
       return;
     }
@@ -1242,7 +1242,7 @@ const AthleticService = (() => {
             <div style="display:flex;flex-direction:column;gap:6px">
               <!-- Left Bar -->
               <div style="display:flex;align-items:center;gap:10px">
-                <span style="font-size:10px;color:var(--nc-text-muted);width:12px">L</span>
+                <span style="font-size:11px;color:var(--nc-text-muted);width:12px">L</span>
                 <div style="flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden">
                   <div style="width:${leftPct}%;height:100%;background:linear-gradient(90deg, #E11D48, #FB7185)"></div>
                 </div>
@@ -1250,7 +1250,7 @@ const AthleticService = (() => {
               </div>
               <!-- Right Bar -->
               <div style="display:flex;align-items:center;gap:10px">
-                <span style="font-size:10px;color:var(--nc-text-muted);width:12px">R</span>
+                <span style="font-size:11px;color:var(--nc-text-muted);width:12px">R</span>
                 <div style="flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden">
                   <div style="width:${rightPct}%;height:100%;background:linear-gradient(90deg, #9F1239, #E11D48)"></div>
                 </div>
@@ -1494,7 +1494,7 @@ const AthleticService = (() => {
         <div style="text-align:center;padding:32px 12px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:rgba(255,255,255,0.01)">
           <span style="font-size:24px;margin-bottom:6px;display:block">👁</span>
           <strong style="font-size:12px;color:var(--nc-text-primary)">No Observations Recorded</strong>
-          <p style="margin:4px 0 0;font-size:10.5px;color:var(--nc-text-muted)">Record the first observation for this session using the form on the left.</p>
+          <p style="margin:4px 0 0;font-size:11px;color:var(--nc-text-muted)">Record the first observation for this session using the form on the left.</p>
         </div>`;
       return;
     }
@@ -1533,7 +1533,7 @@ const AthleticService = (() => {
       }
 
       const tagsHtml = Array.isArray(o.finding_tags) && o.finding_tags.length > 0
-        ? o.finding_tags.map(t => `<span class="badge" style="background:rgba(225,29,72,0.1);color:#FB7185;margin-right:4px;margin-bottom:4px;font-size:9.5px;padding:2px 6px">${TAG_LABELS[t] || t}</span>`).join('')
+        ? o.finding_tags.map(t => `<span class="badge" style="background:rgba(225,29,72,0.1);color:#FB7185;margin-right:4px;margin-bottom:4px;font-size:11px;padding:2px 6px">${TAG_LABELS[t] || t}</span>`).join('')
         : '';
 
       const notes = [
@@ -1545,9 +1545,9 @@ const AthleticService = (() => {
       card.insertAdjacentHTML('beforeend', `
         <div style="padding-right:20px">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-            <span class="badge" style="background:rgba(225,29,72,0.12);color:#FB7185;font-size:10px">${domainText}</span>
-            ${o.quality_rating && o.quality_rating !== 'not_assessed' ? `<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--nc-text-secondary);font-size:10px">${o.quality_rating}</span>` : ''}
-            ${o.pain_flag ? `<span class="badge" style="background:#210D11;color:#F5426C;font-size:10px;font-weight:700">⚠️ PAIN</span>` : ''}
+            <span class="badge" style="background:rgba(225,29,72,0.12);color:#FB7185;font-size:11px">${domainText}</span>
+            ${o.quality_rating && o.quality_rating !== 'not_assessed' ? `<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--nc-text-secondary);font-size:11px">${o.quality_rating}</span>` : ''}
+            ${o.pain_flag ? `<span class="badge" style="background:#210D11;color:#F5426C;font-size:11px;font-weight:700">⚠️ PAIN</span>` : ''}
           </div>
           <div style="font-size:12.5px;font-weight:600;color:var(--nc-text-primary)">
             ${o.region} ${o.joint ? `(${o.joint})` : ''} ${o.chain ? `[${o.chain} chain]` : ''}
@@ -1800,11 +1800,11 @@ const AthleticService = (() => {
 
     const avgAsymmetry = asymmetryCount > 0 ? (asymmetrySum / asymmetryCount).toFixed(1) : null;
     const asymmetryLine = avgAsymmetry ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.05)">
-      <span>Avg Side Variance:</span> <strong style="color:#FB7185">${avgAsymmetry}%</strong> <span style="color:var(--nc-text-muted);font-size:10px">(${asymmetryCount} checks)</span>
+      <span>Avg Side Variance:</span> <strong style="color:#FB7185">${avgAsymmetry}%</strong> <span style="color:var(--nc-text-muted);font-size:11px">(${asymmetryCount} checks)</span>
     </div>` : '<div style="color:var(--nc-text-muted);margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.05)">No side asymmetry logged.</div>';
 
     document.getElementById('profile-obs-control').innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:10.5px">${ratingLines}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px">${ratingLines}</div>
       ${asymmetryLine}
     `;
 
@@ -1822,7 +1822,7 @@ const AthleticService = (() => {
     const topTags = Object.keys(tagsCount)
       .sort((a, b) => tagsCount[b] - tagsCount[a])
       .slice(0, 3)
-      .map(t => `<span class="badge" style="background:rgba(225,29,72,0.1);color:#FB7185;margin-right:4px;margin-bottom:4px;font-size:9.5px;padding:2px 5px">${TAG_LABELS[t] || t} (${tagsCount[t]})</span>`)
+      .map(t => `<span class="badge" style="background:rgba(225,29,72,0.1);color:#FB7185;margin-right:4px;margin-bottom:4px;font-size:11px;padding:2px 5px">${TAG_LABELS[t] || t} (${tagsCount[t]})</span>`)
       .join('');
 
     document.getElementById('profile-obs-flags').innerHTML = `

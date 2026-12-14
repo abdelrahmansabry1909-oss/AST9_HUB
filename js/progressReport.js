@@ -86,7 +86,7 @@ const ProgressReport = (() => {
       const d = curr[field] - pr[field];
       const sign = d > 0 ? '+' : '';
       const col = d > 0 ? '#3df5c1' : d < 0 ? '#f5426c' : '#7a8399';
-      return `<span style="color:${col};font-size:10px;margin-left:4px">${sign}${d.toFixed(1)}</span>`;
+      return `<span style="color:${col};font-size:11px;margin-left:4px">${sign}${d.toFixed(1)}</span>`;
     }
 
     const scoreRows = [
@@ -116,7 +116,7 @@ const ProgressReport = (() => {
         <td style="padding:8px 12px;text-align:center;font-size:12px">${s.force_score?.toFixed(0) ?? '–'}</td>
         <td style="padding:8px 12px;text-align:center;font-size:12px">${s.neurology_score?.toFixed(0) ?? '–'}</td>
         <td style="padding:8px 12px;text-align:center;font-size:12px;font-weight:700;color:${phaseColor}">${s.composite_score?.toFixed(0) ?? '–'}</td>
-        <td style="padding:8px 12px;text-align:center"><span style="font-size:10px;padding:2px 8px;border-radius:9px;background:${phaseColor}20;color:${phaseColor};border:1px solid ${phaseColor}50">${s.phase || '–'}</span></td>
+        <td style="padding:8px 12px;text-align:center"><span style="font-size:11px;padding:2px 8px;border-radius:9px;background:${phaseColor}20;color:${phaseColor};border:1px solid ${phaseColor}50">${s.phase || '–'}</span></td>
       </tr>`).join('');
 
     const gaitSection = gait ? `
@@ -125,7 +125,7 @@ const ProgressReport = (() => {
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
           ${Object.entries(gait.phase_deficiencies || {}).map(([phase, defs]) => `
             <div style="background:#10131a;border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px">
-              <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7a8399;margin-bottom:8px">${phase.replace(/_/g,' ')}</div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7a8399;margin-bottom:8px">${phase.replace(/_/g,' ')}</div>
               ${Array.isArray(defs) && defs.length ? defs.map(d => `<div style="font-size:11px;color:#f0f2f7;padding:3px 0">• ${d}</div>`).join('') : `<div style="font-size:11px;color:#3d4558">No deficits recorded</div>`}
             </div>`).join('')}
         </div>
@@ -147,11 +147,11 @@ body{font-family:'Satoshi',sans-serif;background:#060709;color:#f0f2f7;min-heigh
 .logo{font-family:'Cabinet Grotesk',sans-serif;font-size:22px;font-weight:800;color:${phaseColor};letter-spacing:-0.5px}
 .client-name{font-family:'Cabinet Grotesk',sans-serif;font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1.5px;line-height:1;margin:8px 0}
 .meta{font-size:12px;color:#7a8399;letter-spacing:0.5px}
-.phase-pill{display:inline-block;padding:4px 14px;border-radius:9999px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid ${phaseColor}44;color:${phaseColor};background:${phaseColor}10;margin-top:12px}
+.phase-pill{display:inline-block;padding:4px 14px;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid ${phaseColor}44;color:${phaseColor};background:${phaseColor}10;margin-top:12px}
 h2{font-family:'Cabinet Grotesk',sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.5px;margin:40px 0 16px;color:#f0f2f7}
 h2 span{color:${phaseColor}}
 table{width:100%;border-collapse:collapse;font-size:12px}
-th{text-align:left;padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#3d4558;border-bottom:1px solid rgba(255,255,255,0.06)}
+th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#3d4558;border-bottom:1px solid rgba(255,255,255,0.06)}
 tr:not(:last-child) td{border-bottom:1px solid rgba(255,255,255,0.04)}
 .card{background:#10131a;border:1px solid rgba(255,255,255,0.06);border-radius:12px;overflow:hidden;margin-bottom:24px}
 .footer{text-align:center;padding:32px 0;color:#2d3344;font-size:11px;border-top:1px solid rgba(255,255,255,0.04);margin-top:48px}

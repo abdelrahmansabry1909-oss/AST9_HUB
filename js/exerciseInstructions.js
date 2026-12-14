@@ -99,7 +99,7 @@
     };
     return `<div class="ex-chips" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">
       ${items.map((it) => `
-        <span style="font-size:10px;letter-spacing:.04em;padding:2px 8px;border-radius:99px;${tones[it.tone] || tones.gray}">
+        <span style="font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:99px;${tones[it.tone] || tones.gray}">
           ${esc(it.label)}
         </span>`).join('')}
     </div>`;

@@ -87,12 +87,12 @@
     return `
       <div class="prog-gauge" style="background:rgba(255,255,255,.02);border:1px solid var(--border-subtle);
                                      border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:6px;align-items:center">
-        <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary)">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary)">
           ${esc(label)}
         </div>
         <div style="width:100%;max-width:160px">${_gaugeSVG(score, tone.color)}</div>
         <div style="font-size:11px;font-weight:600;color:${tone.color};letter-spacing:.04em">${esc(tone.label)}</div>
-        ${sub ? `<div style="font-size:10px;color:var(--text-tertiary);text-align:center;line-height:1.4">${esc(sub)}</div>` : ''}
+        ${sub ? `<div style="font-size:11px;color:var(--text-tertiary);text-align:center;line-height:1.4">${esc(sub)}</div>` : ''}
       </div>`;
   }
 
@@ -275,7 +275,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
             ${signals.map(([k, v]) => `
               <div style="padding:8px 10px;background:rgba(255,255,255,.02);border:1px solid var(--border-subtle);border-radius:8px">
-                <div style="font-size:10px;color:var(--text-tertiary);letter-spacing:.5px;text-transform:uppercase">${esc(k)}</div>
+                <div style="font-size:11px;color:var(--text-tertiary);letter-spacing:.5px;text-transform:uppercase">${esc(k)}</div>
                 <div style="font-size:16px;font-weight:700;color:var(--text-primary)">${esc(v ?? '—')}</div>
               </div>`).join('')}
           </div>
