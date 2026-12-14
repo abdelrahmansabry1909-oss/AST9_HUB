@@ -10,6 +10,30 @@ const Dashboard = (() => {
   // In-memory PDF handoff between Generate and Export buttons (per-tab).
   let _lastBundle = null;
   let _selectedProgramClientId = null;
+  let _sprintView = null;
+  let _sprintMountRevision = 0;
+
+  async function refreshSprintView() {
+    const revision = ++_sprintMountRevision;
+    _sprintView?.dispose();
+    _sprintView = null;
+    if (!Auth.isAdminOrCoach()) return;
+    const twin = document.querySelector('#section-athletic-movement-twin.active');
+    const record = document.querySelector('#section-new-session.active #tab-sprint.active');
+    const container = twin?.querySelector('#twin-sprint-view') || record;
+    if (!container) return;
+    const pickerId = twin ? 'twin-athlete-select' : 'ns-client-select';
+    container.textContent = 'Loading sprint view...';
+    try {
+      const { mountSprintView } = await window.loadSprintView();
+      if (revision !== _sprintMountRevision) return;
+      _sprintView = mountSprintView(container, { clientId: document.getElementById(pickerId).value });
+    } catch (error) {
+      if (revision !== _sprintMountRevision) return;
+      console.error('[Dashboard] sprint view unavailable:', error);
+      container.textContent = 'Sprint view could not be loaded. Please reopen this view to retry.';
+    }
+  }
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])
@@ -330,6 +354,7 @@ const Dashboard = (() => {
                               AthleticService.loadAthleteProfile();
                             }
                           },
+      'athletic-movement-twin': () => AthleticService.populateAthleteSelects(),
     };
     // BUG 3 — leaving Community: drop its realtime channels so they don't
     // linger or double-deliver if the section is re-opened.
@@ -338,6 +363,7 @@ const Dashboard = (() => {
       CommunityUI.teardown?.();
     }
     loaders[id]?.();
+    refreshSprintView();
   }
 
   // Client Settings — populated each visit so subscription state is fresh.
@@ -443,6 +469,7 @@ const Dashboard = (() => {
           if (targetPanel) targetPanel.classList.add('active');
           // Refresh Generate-tab's active-session chip whenever it opens.
           if (target === 'tab-generate') _refreshActiveSessionChip();
+          if (row.id === 'session-tabs') refreshSprintView();
         });
       });
     });
@@ -1975,6 +2002,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
   }
 
   function fillClientFromSelect() {
+    refreshSprintView();
     const sel = document.getElementById('ns-client-select');
     if (!sel) return;
     const opt = sel.options[sel.selectedIndex];
@@ -2277,7 +2305,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
   }
 
   return {
-    initShell, showSection, initTabs, setService,
+    initShell, showSection, initTabs, setService, refreshSprintView,
     loadDashboardStats,
     refreshClientSelects: _populateClientSelects,
     refreshAfterRosterChange,

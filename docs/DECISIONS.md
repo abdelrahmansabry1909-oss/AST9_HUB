@@ -224,3 +224,18 @@
   the shared scene's background, fog and ground glow, so leaving the sprint view leaves
   nothing behind.
 - **Status:** In force since 2026-12-13. Scope is the Athletic lane preview only (D1).
+
+## D22 — The sprint view also appears in the rehab client record, for coaches
+- **Rationale:** on 2026-12-14 the owner chose to show the sprint view in the Athletic
+  Movement Twin and in the rehab lane, not only to the admin. This widens D1 (Athletic is an
+  admin-only preview) for this one view.
+- **Consequence:** the view is shown to the admin and to coaches, in two places: the Athletic
+  Movement Twin section and a new "Sprint" tab in the coach's client record. It reads sprint
+  results through the existing `athlete_test_results` policy (admin, or the assigned coach),
+  so no database change is needed. **Clients do not get it yet:** they cannot read that
+  table, and giving them access is a production policy change that needs its own approval.
+  Everything else about the Athletic lane stays frozen under D1. D4, D5 and D8 still apply:
+  observations only, no grade, no norm, no prediction. The leg movement is an illustration
+  and says so. D21's colour exception covers this view's scene and nothing else.
+- **Status:** In force from 2026-12-14. It needs a real signed-in smoke by an admin and a
+  coach before D6 (no public launch until smoked) is met for it.

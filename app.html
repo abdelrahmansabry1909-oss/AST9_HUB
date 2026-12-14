@@ -961,7 +961,10 @@
         <button class="tab-btn" data-tab="tab-objective">③ Objective</button>
         <button class="tab-btn" data-tab="tab-graph">④ Reactive Graph</button>
         <button class="tab-btn" data-tab="tab-generate">⑤ Generate</button>
+        <button class="tab-btn role-coach-admin" data-tab="tab-sprint">⑥ Sprint</button>
       </div>
+
+      <div class="tab-panel role-coach-admin" id="tab-sprint"></div>
 
       <!-- TAB 1 -->
       <div class="tab-panel active" id="tab-info">
@@ -2920,21 +2923,23 @@
     </div>
 
     <!-- ATHLETIC MOVEMENT TWIN -->
-    <div class="section" id="section-athletic-movement-twin">
+    <div class="section role-coach-admin" id="section-athletic-movement-twin">
       <div class="page-header">
         <div class="page-header-left">
           <div class="nc-dashboard-eyebrow">Athletic Intelligence</div>
           <h1 class="page-title">Athletic <span class="accent" style="color:var(--nc-indigo)">Movement Twin</span></h1>
-          <p class="page-subtitle">Real-time biomechanical twin mapping joint force vectors, center of pressure, and skeletal load levels.</p>
+          <p class="page-subtitle">Recorded sprint times and measured ground speed alongside an illustrated movement cycle.</p>
         </div>
       </div>
-      <div class="card glass-card" style="padding:48px">
-        <div class="empty-state">
-          <span class="empty-icon" style="font-size:36px">🧬</span>
-          <div class="empty-title">Biomechanical Twin</div>
-          <p class="empty-desc">Coming next: Athletic assessment engine powered by AST9 movement intelligence.</p>
+      <div class="card glass-card">
+        <div class="form-group">
+          <label class="form-label" for="twin-athlete-select">Athlete</label>
+          <select id="twin-athlete-select" class="form-input" onchange="Dashboard.refreshSprintView()">
+            <option value="">— Select Athlete —</option>
+          </select>
         </div>
       </div>
+      <div id="twin-sprint-view"></div>
     </div>
 
     <!-- ATHLETE PROFILE -->
@@ -3982,7 +3987,7 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/pdfExport.js?v=20260619a"></script>
 <script src="js/subscriptionService.js?v=20260622a"></script>
 <script src="js/auth.js?v=20260701b"></script>
-<script src="js/dashboard.js?v=20260830b"></script>
+<script src="js/dashboard.js?v=20261214a"></script>
 <script src="js/clients.js?v=20260802b"></script>
 <script src="js/subscriptions.js?v=20260614p6"></script>
 <script src="js/packages.js"></script>
@@ -4031,7 +4036,10 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/rpm/graph-builder.js?v=20260804b"></script>
 <script src="js/rpm/graph-viewer.js"></script>
 <script src="js/rpm/approval.js"></script>
-<script src="js/athleticService.js?v=20260627a"></script>
+<script src="js/athleticService.js?v=20261214a"></script>
+<script type="module">
+  window.loadSprintView = () => import('./src/neucore/simulation/SprintView.js');
+</script>
 <script type="module" src="/src/main.js"></script>
 <script>
 // ── UI controller (login + boot) ──────────────────────────────

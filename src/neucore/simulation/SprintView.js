@@ -1,0 +1,247 @@
+import * as THREE from 'three';
+import { BodyCanvas } from '../core/BodyCanvas.js';
+import { GLBSkeleton } from '../skeleton/GLBSkeleton.js';
+import { LocomotionScene } from './LocomotionScene.js';
+import { StadiumEnvironment } from './StadiumEnvironment.js';
+import { deriveSprintSegments } from './SprintMetrics.js';
+import {
+  SPRINT_TEST_KEYS, SPRINT_ILLUSTRATION_CYCLE_HZ, latestSprintResults,
+  sprintSegmentOptions, sprintTableRows, sprintPlaybackLabels, sprintRejectionText,
+} from './sprintViewHelpers.js';
+
+function element(tag, className, text = '') {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function segmentTable(segments) {
+  const wrap = element('div', 'table-wrap');
+  const table = element('table', '');
+  const heading = table.createTHead().insertRow();
+  ['Segment', 'Distance (m)', 'Time (s)', 'Speed (m/s)', ''].forEach((label) => {
+    const cell = element('th', '', label);
+    cell.scope = 'col';
+    heading.append(cell);
+  });
+  const body = table.createTBody();
+  sprintTableRows(segments).forEach((row) => {
+    const tr = body.insertRow();
+    Object.values(row).forEach((text) => { tr.insertCell().textContent = text; });
+  });
+  wrap.append(table);
+  return wrap;
+}
+
+function playbackControls(segments) {
+  const controls = element('div', 'form-group');
+  const label = element('label', 'form-label', 'Segment');
+  const select = element('select', 'form-input');
+  sprintSegmentOptions(segments).forEach(({ value, label: text }) => {
+    const option = element('option', '', text);
+    option.value = value;
+    select.append(option);
+  });
+  label.append(select);
+  const labels = sprintPlaybackLabels('stopped');
+  const play = element('button', 'btn btn-primary', labels.button);
+  play.type = 'button';
+  play.disabled = true;
+  const notice = element('p', '', labels.illustration);
+  controls.append(label, play, notice);
+  return { controls, select, play, notice };
+}
+
+function createIllustration(skeleton) {
+  const { L, R } = skeleton.getGaitBones();
+  const bind = new Map();
+  for (const side of [L, R]) {
+    Object.values(side).forEach((bone) => {
+      if (bone) bind.set(bone, bone.quaternion.clone());
+    });
+  }
+  const rotation = new THREE.Quaternion();
+  const axis = new THREE.Vector3(1, 0, 0);
+  const floorBox = new THREE.Box3();
+  const flex = (bone, angle) => {
+    if (bone) bone.quaternion.copy(bind.get(bone)).multiply(rotation.setFromAxisAngle(axis, angle));
+  };
+  return (elapsed) => {
+    const phase = elapsed * SPRINT_ILLUSTRATION_CYCLE_HZ * Math.PI * 2;
+    [L, R].forEach((side, index) => poseLimb(side, Math.sin(phase + index * Math.PI), flex));
+    // Clamp the whole posed foot geometry above the stadium plane, including toes.
+    skeleton._root.position.y = 0;
+    skeleton._root.updateMatrixWorld(true);
+    floorBox.makeEmpty();
+    for (const side of [L, R]) if (side.foot) floorBox.expandByObject(side.foot);
+    skeleton._root.position.y = Math.max(0, 0.01 - floorBox.min.y);
+  };
+}
+
+function poseLimb(side, wave, flex) {
+  // Arbitrary illustration amplitudes in radians; no measured or NSCA angles.
+  flex(side.thigh, -0.35 * wave);
+  flex(side.shank, 0.3 + 0.3 * wave);
+  flex(side.foot, -0.12 * wave);
+  flex(side.arm, 0.3 * wave);
+  flex(side.forearm, -0.45 + 0.15 * wave);
+  flex(side.ulna, -0.45 + 0.15 * wave);
+}
+
+async function readSprintResults(clientId) {
+  // Read each key separately so a long history for one key cannot crowd out another.
+  const reads = await Promise.all(SPRINT_TEST_KEYS.map((key) => window.sb
+    .from('athlete_test_results').select('test_key, raw_value, unit, assessed_at')
+    .eq('client_id', clientId).eq('test_key', key)
+    .order('assessed_at', { ascending: false, nullsFirst: false }).limit(2)));
+  const failed = reads.find((read) => read.error);
+  if (failed) throw failed.error;
+  return latestSprintResults(reads.flatMap((read) => read.data || []));
+}
+
+class SprintView {
+  constructor(container) {
+    this.container = container;
+    this.revision = 0;
+    this.disposed = false;
+    this.stopOnHide = () => { if (document.hidden) this.stop(); };
+    document.addEventListener('visibilitychange', this.stopOnHide);
+    this.visibility = new MutationObserver(() => {
+      if (!container.getClientRects().length) this.dispose();
+    });
+    for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) {
+      this.visibility.observe(ancestor, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+    }
+  }
+
+  async setClient(clientId) {
+    if (this.disposed) return;
+    const revision = ++this.revision;
+    this.releaseScene();
+    this.container.replaceChildren();
+    if (!window.Auth?.isAdminOrCoach()) return;
+    if (!clientId) return this.showMessage('Select a client to view sprint times');
+    this.showMessage('Loading sprint times...');
+    try {
+      const results = await readSprintResults(clientId);
+      if (revision !== this.revision) return;
+      this.renderMetrics(deriveSprintSegments(results), revision);
+    } catch (error) {
+      if (revision !== this.revision) return;
+      console.error('[SprintView] sprint times unavailable:', error);
+      this.container.replaceChildren();
+      this.showMessage('Sprint times could not be loaded or access was denied.');
+    }
+  }
+
+  showMessage(message) {
+    this.container.append(element('p', 'empty-state', message));
+  }
+
+  renderMetrics({ segments, rejected }, revision) {
+    this.container.replaceChildren();
+    rejected.forEach((rejection) => this.container.append(element('p', '', sprintRejectionText(rejection))));
+    if (!segments.length) return this.showMessage('No sprint times recorded for this client');
+    const layout = element('div', 'grid-2');
+    const metrics = element('div', 'card glass-card');
+    this.ui = playbackControls(segments);
+    metrics.append(segmentTable(segments), this.ui.controls);
+    const sceneCard = element('div', 'card glass-card');
+    const viewport = element('div', '');
+    viewport.style.cssText = 'height:360px;position:relative;overflow:hidden';
+    sceneCard.append(viewport);
+    layout.append(metrics, sceneCard);
+    this.container.append(layout);
+    this.ui.play.onclick = () => this.play(segments.find((segment) => segment.id === this.ui.select.value));
+    this.ui.select.onchange = () => this.stop();
+    void this.loadScene(viewport, revision);
+  }
+
+  prepareScene(viewport) {
+    const canvas = this.canvas = new BodyCanvas(viewport);
+    canvas.holdAutoRotate = true;
+    canvas.controls.autoRotate = false;
+    this.environment = new StadiumEnvironment(canvas, { lowPower: canvas._lowPower });
+    this.scene = new LocomotionScene(canvas, { environment: this.environment });
+    const loading = element('p', 'nc-skeleton-loader', 'Loading anatomy...');
+    loading.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none';
+    viewport.append(loading);
+    return loading;
+  }
+
+  async loadScene(viewport, revision) {
+    if (!BodyCanvas.isSupported()) {
+      viewport.append(element('p', 'empty-state', "3D view isn't available on this device"));
+      return;
+    }
+    let skeleton;
+    try {
+      const loading = this.prepareScene(viewport);
+      skeleton = new GLBSkeleton(this.canvas.scene);
+      skeleton._idleFloat = false;
+      await skeleton.build();
+      if (revision !== this.revision) { skeleton.destroy(); return; }
+      loading.remove();
+      this.skeleton = skeleton;
+      skeleton.setSkinVisible(false);
+      skeleton.setHotspotsVisible(false);
+      this.pose = createIllustration(skeleton);
+      this.pose(0);
+      this.ui.play.disabled = false;
+    } catch (error) {
+      skeleton?.destroy();
+      if (revision !== this.revision) return;
+      console.error('[SprintView] anatomy unavailable:', error);
+      this.releaseScene();
+      viewport.replaceChildren(element('p', 'empty-state', '3D anatomy failed to load'));
+    }
+  }
+
+  play(segment) {
+    if (this.scene.isPlaying) { this.stop(); return; }
+    this.ui.notice.textContent = sprintPlaybackLabels('playing').illustration;
+    this.ui.play.textContent = sprintPlaybackLabels('playing').button;
+    let elapsed = 0;
+    this.removePoseFrame = this.canvas.addFrameCallback((dt) => {
+      elapsed += dt;
+      this.pose(elapsed);
+    });
+    this.scene.play({ ...segment, onComplete: () => this.stop() });
+  }
+
+  stop() {
+    this.removePoseFrame?.();
+    this.removePoseFrame = null;
+    this.scene?.stop();
+    if (this.ui) {
+      this.ui.play.textContent = sprintPlaybackLabels('stopped').button;
+    }
+  }
+
+  releaseScene() {
+    this.stop();
+    this.scene?.dispose();
+    this.environment?.dispose();
+    this.skeleton?.destroy();
+    this.canvas?.destroy();
+    this.scene = this.environment = this.skeleton = this.canvas = this.pose = null;
+    this.ui = null;
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    ++this.revision;
+    this.releaseScene();
+    this.visibility.disconnect();
+    document.removeEventListener('visibilitychange', this.stopOnHide);
+    this.container.replaceChildren();
+  }
+}
+
+export function mountSprintView(container, { clientId }) {
+  const view = new SprintView(container);
+  void view.setClient(clientId);
+  return { setClient: (id) => view.setClient(id), dispose: () => view.dispose() };
+}
