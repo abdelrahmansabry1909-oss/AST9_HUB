@@ -186,6 +186,27 @@ distinguish a served file from a fallback page.
 **Rule:** probe content-type and the first bytes of the body, never status alone. For build
 output use a dumb static server with no fallback.
 
+### C9 — "The ankle hits the study's values exactly" (sprint figure)
+
+**Claimed:** the sprint figure's ankle matched the study (123.2 deg at foot strike, 147.3 at
+toe-off), with the model's rest ankle at 91.1 deg.
+
+**Actually:** the 91.1 rest used a heel-to-third-metatarsal foot. The paper's foot is ankle to
+fifth metatarsal head (its Methods endpoint list; Figure 1B). Every frame drew the foot 33 deg
+too far toes-down. The owner saw it as feet that looked too pointed and "ground contact fails".
+
+**Why it misled me:** the table's ankle is 180 + shank - foot, so *any* foot line reproduces the
+table once the rest is measured on that same line. The check was circular: it could not tell a
+right foot line from a wrong one. I then quoted a second circular check (62.0 / -20.7 against
+the table's foot angles) as proof of the fix.
+
+**Corrected thought:** the agreement only proves the arithmetic. The evidence for the line is
+the paper's own definition, and when the paper's text is silent, the figure has to be read
+before the angle is drawn.
+
+**Rule:** when a model segment stands in for a study's segment, cite the study's endpoints for
+it. A match computed from a value calibrated on that same segment proves nothing.
+
 ---
 
 ## 4. Patterns
