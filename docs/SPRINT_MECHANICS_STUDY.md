@@ -12,7 +12,7 @@ front of** the hip/knee (forward), negative when behind.
 
 Source: Mackala and Mero, *A Kinematics Analysis of Three Best 100 m Performances Ever*,
 J Hum Kinet 2013;36:149-160 (PMC3661886). Height 196 cm, mass 90 kg. Video analysis, so
-this is speed and stride data, **not joint angles**.
+this is speed and step data, **not joint angles**.
 
 Berlin 2009, 9.58 s (Table 3b, IAAF times):
 
@@ -158,5 +158,5 @@ Top speed, one leg, one cycle:
 The current in-app run cycle (hip 12 + 38 sin, knee 22 + 95 sin) is an illustration with no
 source. It should be replaced by a cycle built from section 2, with trunk lean, arm swing
 and the start phase left as clearly labelled gaps until sourced. Bolt's own numbers
-available today are speed, stride length and stride rate by 10 m (section 1), which can
-drive the ground speed and stride timing honestly.
+available today are speed, step length and step rate by 10 m (section 1), which can
+drive the ground speed and step timing honestly.
