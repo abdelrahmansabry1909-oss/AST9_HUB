@@ -428,7 +428,8 @@ DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
 ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s (Miyashiro 2019) - not Bolt. "
                      "Support phase from data; swing timing assumed. Trunk, arms, pelvis held still; flight "
-                     "height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide.")
+                     "height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
+                     "Muscle shell is the 3D model's surface carried by the skeleton, not measured muscle.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
 
@@ -519,12 +520,129 @@ def mirror_axial_bones(parts):
     return roots
 
 
+# Muscle shell: the GLB's body mesh, in the app's muscle colour (GLBSkeleton: 0x9A4F49) and
+# cut the app's way: the model's x >= 0 half solid, the other half see-through so bones show.
+MUSCLE_SRGB = (0x9A / 255, 0x4F / 255, 0x49 / 255)
+MUSCLE_SEE_THROUGH_ALPHA = 0.25
+BODY_NAME = "GEO-body_male_realistic"
+# Each shell bone follows one skeleton part, so the shell moves only as the sourced skeleton
+# moves: (bone, part at its head, tail, part it follows). A tail is a part name, or
+# (part to point toward, length in m), or (None, length) for straight up. Arm, chest and head
+# bones never move; they exist so the hands and torso bind to them, not to the legs.
+SHELL_BONES = [
+    ("pelvis", "hip", (None, 0.30), "hip"),
+    ("chest", "ripcage", "skull", "ripcage"),
+    ("head", "skull", (None, 0.22), "skull"),
+] + [bone for side in ("L", "R") for bone in (
+    (f"thigh.{side}", f"leg_femur.{side}", f"leg_tibula.{side}", f"leg_femur.{side}"),
+    (f"shin.{side}", f"leg_tibula.{side}", f"foot_talus.{side}", f"leg_tibula.{side}"),
+    (f"foot.{side}", f"foot_talus.{side}", f"metatarsal.3.{side}", f"foot_talus.{side}"),
+    (f"upper_arm.{side}", f"arm_humerus.{side}", f"arm_radius.{side}", f"arm_humerus.{side}"),
+    (f"forearm.{side}", f"arm_radius.{side}", f"hand_center.{side}", f"arm_radius.{side}"),
+    (f"hand.{side}", f"hand_center.{side}", (f"metacarpal.middle.{side}", 0.12), f"hand_center.{side}"),
+)]
+
+
+def srgb_to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def muscle_material(name, alpha):
+    mat = make_material(name, tuple(srgb_to_linear(c) for c in MUSCLE_SRGB), roughness=0.55)
+    if alpha < 1.0:
+        mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = alpha
+        mat.surface_render_method = "BLENDED"
+        mat.use_backface_culling = True
+    return mat
+
+
+def align_body_to_skeleton(body):
+    """The GLB models the body 2.26 m to the side of the skeleton and 6% shorter. Scale it to
+    the skeleton's height and centre it on the skeleton's floor, as the app's old _alignRig did,
+    and bake that into the vertices so the shell starts in skeleton space."""
+    skeleton = [o.matrix_world @ v.co for o in bpy.data.objects
+                if o.name.startswith("GEO-skeletion.") and o.type == "MESH" for v in o.data.vertices]
+    world = body.matrix_world.copy()
+    shell = [world @ v.co for v in body.data.vertices]
+    def bounds(points):
+        return [(min(p[i] for p in points), max(p[i] for p in points)) for i in range(3)]
+    sk, sh = bounds(skeleton), bounds(shell)
+    scale = (sk[2][1] - sk[2][0]) / (sh[2][1] - sh[2][0])
+    centre = lambda b, i: (b[i][0] + b[i][1]) / 2  # noqa: E731
+    placed = [Vector((centre(sk, 0) + (p.x - centre(sh, 0)) * scale,
+                      centre(sk, 1) + (p.y - centre(sh, 1)) * scale,
+                      sk[2][0] + (p.z - sh[2][0]) * scale)) for p in shell]
+    body.parent = None
+    body.matrix_world.identity()
+    body.data.vertices.foreach_set("co", [c for p in placed for c in p])
+    body.data.update()
+
+
+def build_muscle_shell(body, parts):
+    """Rebind the body to bones that follow the posed skeleton. The GLB's own rig is unusable:
+    every body vertex is weighted to one right finger bone."""
+    align_body_to_skeleton(body)
+    body.modifiers.clear()
+    body.vertex_groups.clear()
+    body.data.materials.clear()
+    body.data.materials.append(muscle_material("Muscle", 1.0))
+    body.data.materials.append(muscle_material("MuscleSeeThrough", MUSCLE_SEE_THROUGH_ALPHA))
+    body.data.polygons.foreach_set("material_index", [0 if f.center.x >= 0 else 1 for f in body.data.polygons])
+    body.data.polygons.foreach_set("use_smooth", [True] * len(body.data.polygons))
+    bpy.context.view_layer.update()
+    joint = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
+    arm_data = bpy.data.armatures.new("ARM_MuscleShell")
+    arm = bpy.data.objects.new("ARM_MuscleShell", arm_data)
+    bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bone, head, tail, _ in SHELL_BONES:
+        eb = arm_data.edit_bones.new(bone)
+        eb.head = joint(head)
+        if isinstance(tail, str):
+            eb.tail = joint(tail)
+        else:
+            toward, length = tail
+            direction = (joint(toward) - eb.head) if toward else Vector((0.0, 0.0, 1.0))
+            eb.tail = eb.head + direction.normalized() * length
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for bone, _, _, follows in SHELL_BONES:
+        con = arm.pose.bones[bone].constraints.new("CHILD_OF")
+        con.target = parts[follows]
+        con.inverse_matrix = parts[follows].matrix_world.inverted()
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    bind_unweighted_to_nearest_bone(body, arm)
+    return body
+
+
+def bind_unweighted_to_nearest_bone(body, arm):
+    """Heat weighting skips detached parts; give each skipped vertex fully to its nearest bone."""
+    from mathutils.geometry import intersect_point_line
+    segments = [(b.name, b.head_local, b.tail_local) for b in arm.data.bones]
+    def distance(co, head, tail):
+        point, t = intersect_point_line(co, head, tail)
+        return (co - (head if t < 0 else tail if t > 1 else point)).length
+    groups = {g.name: g for g in body.vertex_groups}
+    skipped = [v for v in body.data.vertices if not any(g.weight > 0 for g in v.groups)]
+    for v in skipped:
+        co = body.matrix_world @ v.co
+        name = min(segments, key=lambda seg: distance(co, seg[1], seg[2]))[0]
+        groups[name].add([v.index], 1.0, "REPLACE")
+    print("MUSCLE_SHELL vertices", len(body.data.vertices), "bound to nearest bone", len(skipped))
+
+
 def import_runner(glb_path):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(glb_path))
     new = [o for o in bpy.data.objects if o not in before]
+    body = bpy.data.objects[BODY_NAME]
+    glb_rigs = [o for o in new if o.type == "ARMATURE"]
     for o in new:
-        if not o.name.startswith("GEO-skeletion."):
+        if not o.name.startswith("GEO-skeletion.") and o is not body and o.type != "ARMATURE":
             bpy.data.objects.remove(o, do_unlink=True)
     mat = bone_material()
     parts = {o.name.replace("GEO-skeletion.", ""): o for o in bpy.data.objects
@@ -536,6 +654,9 @@ def import_runner(glb_path):
             o.data.materials.append(mat)
             o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     mirror_roots = mirror_axial_bones(parts)
+    build_muscle_shell(body, parts)
+    for o in glb_rigs:
+        bpy.data.objects.remove(o, do_unlink=True)
     runner = bpy.data.objects.new("Runner", None)
     bpy.context.scene.collection.objects.link(runner)
     runner.rotation_euler = (0, 0, math.radians(90))
