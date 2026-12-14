@@ -19,7 +19,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 STRAIGHT = 84.39          # m, each straight
 R_INNER = 36.5            # m, lane 1 inner radius
@@ -430,7 +430,7 @@ ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s 
                      "Support phase from data; swing timing assumed. Arm swing assumed, not measured: each upper "
                      "arm copies the opposite thigh (Hinrichs 1987: arms counter the legs), elbow 125-110 deg. "
                      "Trunk, pelvis held still; flight height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide. "
-                     "Body surface (from the 3D model), carried by the skeleton. Not individual muscles, not measured.")
+                     "Body surface: the 3D model's skin fitted over the bones and carried by them. Not individual muscles, not measured.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
 
@@ -537,16 +537,17 @@ def mirror_axial_bones(parts):
     return roots
 
 
-# Body surface: the GLB's skin mesh (not individual muscles), tinted the app's muscle colour
-# (GLBSkeleton: 0x9A4F49) and
-# cut the app's way: the model's x >= 0 half solid, the other half see-through so bones show.
-SURFACE_SRGB = (0x9A / 255, 0x4F / 255, 0x49 / 255)
-SURFACE_SEE_THROUGH_ALPHA = 0.25
+# Body surface: the GLB's skin mesh (not individual muscles), fitted over the bones and
+# carried by them, in a natural skin tone, slightly see-through so the bones show faintly.
+SKIN_SRGB = (0.80, 0.55, 0.42)
+SKIN_ALPHA = 0.85
+MAX_PUSH_M = 0.03               # a bigger "need" is a mis-test, not a real miss
+SKIN_CLEARANCE_M = 0.006          # skin kept at least this far outside every bone point
 BODY_NAME = "GEO-body_male_realistic"
+FORWARD = Vector((0.0, -1.0, 0.0))  # the GLB faces -Y before the runner is turned
 # Each surface bone follows one skeleton part, so the surface moves only as the sourced skeleton
 # moves: (bone, part at its head, tail, part it follows). A tail is a part name, or
-# (part to point toward, length in m), or (None, length) for straight up. Arm, chest and head
-# bones never move; they exist so the hands and torso bind to them, not to the legs.
+# (part to point toward, length in m), or (None, length) for straight up.
 SURFACE_BONES = [
     ("pelvis", "hip", (None, 0.30), "hip"),
     ("chest", "ripcage", "skull", "ripcage"),
@@ -565,21 +566,23 @@ def srgb_to_linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def surface_material(name, alpha):
-    mat = make_material(name, tuple(srgb_to_linear(c) for c in SURFACE_SRGB), roughness=0.55)
-    if alpha < 1.0:
-        mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = alpha
-        mat.surface_render_method = "BLENDED"
-        mat.use_backface_culling = True
+def skin_material():
+    mat = make_material("BodySkin", tuple(srgb_to_linear(c) for c in SKIN_SRGB), roughness=0.45)
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    for name, value in (("Subsurface Weight", 0.25), ("Subsurface Scale", 0.01),
+                        ("Subsurface Radius", (1.0, 0.35, 0.2)), ("Alpha", SKIN_ALPHA)):
+        if name in bsdf.inputs:
+            bsdf.inputs[name].default_value = value
+    mat.surface_render_method = "BLENDED"
+    mat.use_backface_culling = True
     return mat
 
 
 def align_body_to_skeleton(body):
     """The GLB models the body 2.26 m to the side of the skeleton and 6% shorter. Scale it to
-    the skeleton's height and centre it on the skeleton's floor, as the app's old _alignRig did,
-    and bake that into the vertices so the surface starts in skeleton space."""
-    skeleton = [o.matrix_world @ v.co for o in bpy.data.objects
-                if o.name.startswith("GEO-skeletion.") and o.type == "MESH" for v in o.data.vertices]
+    the skeleton's height and centre it on the skeleton's floor, and bake that into the
+    vertices so the surface starts in skeleton space. Segments are fitted after this."""
+    skeleton = skeleton_points(step=1)
     world = body.matrix_world.copy()
     surface = [world @ v.co for v in body.data.vertices]
     def bounds(points):
@@ -592,21 +595,339 @@ def align_body_to_skeleton(body):
                       sk[2][0] + (p.z - sh[2][0]) * scale)) for p in surface]
     body.parent = None
     body.matrix_world.identity()
-    body.data.vertices.foreach_set("co", [c for p in placed for c in p])
+    set_coords(body, placed)
+
+
+def set_coords(body, points):
+    body.data.vertices.foreach_set("co", [c for p in points for c in p])
+    body.data.update()
+
+
+def skeleton_points(step=1, parts_subset=None):
+    objects = parts_subset or [o for o in bpy.data.objects
+                               if o.name.startswith("GEO-skeletion.") and o.type == "MESH"]
+    return [o.matrix_world @ v.co for o in objects if o.type == "MESH" for v in list(o.data.vertices)[::step]]
+
+
+def centroid(points):
+    return sum(points, Vector()) / len(points)
+
+
+def slice_centroid(points, z, band=0.015):
+    return centroid([p for p in points if abs(p.z - z) < band])
+
+
+def front_centroid(points, share=0.2):
+    """Centre of the most-forward share of the points (the toe end of a foot)."""
+    ranked = sorted(points, key=lambda p: p.dot(FORWARD), reverse=True)
+    return centroid(ranked[:max(1, int(len(ranked) * share))])
+
+
+def along_arm(points, shoulder, distance, band=0.015):
+    return centroid([p for p in points if abs((p - shoulder).length - distance) < band])
+
+
+# Rough half-thickness of each body segment, so a vertex is labelled by the segment whose
+# surface (line distance minus this) it is closest to, not just the nearest bone line.
+SEGMENT_RADIUS = {"torso": 0.15, "head": 0.09, "thigh": 0.08, "shin": 0.05, "foot": 0.04,
+                  "upper_arm": 0.045, "forearm": 0.035, "hand": 0.03}
+TOES = ("proximal.1", "proximal.2", "proximal.3", "proximal.4", "proximal.5",
+        "middle.2", "middle.3", "middle.4", "middle.5", "distal.1", "distal.2", "distal.3", "distal.4", "distal.5")
+
+
+def subtree_points(parts, name):
+    return skeleton_points(1, [parts[name], *parts[name].children_recursive])
+
+
+def bone_landmarks(parts):
+    """Joint points of the skeleton, plus the toe end of each foot and fingertip end of each
+    hand (the most forward / farthest bone points), and the top of the skull."""
+    joint = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
+    marks = {"neck": joint("skull"), "c7": joint("spine_cervical_c7"),
+             "hips": (joint("leg_femur.L") + joint("leg_femur.R")) / 2}
+    skull = subtree_points(parts, "skull")
+    marks["head_top"] = Vector((*centroid(skull).xy, max(p.z for p in skull)))
+    for side in ("L", "R"):
+        for key, name in (("hip", "leg_femur"), ("knee", "leg_tibula"), ("ankle", "foot_talus"),
+                          ("shoulder", "arm_humerus"), ("elbow", "arm_radius"), ("wrist", "hand_center")):
+            marks[f"{key}.{side}"] = joint(f"{name}.{side}")
+        foot = [p for p in subtree_points(parts, f"foot_talus.{side}") if p.z < 0.06]
+        marks[f"toe.{side}"] = front_centroid(foot)
+        shoulder = marks[f"shoulder.{side}"]
+        marks[f"tip.{side}"] = max(subtree_points(parts, f"hand_center.{side}"), key=lambda p: (p - shoulder).length)
+    return marks
+
+
+def segment_lines(marks):
+    lines = {"torso": (marks["hips"], marks["c7"]), "head": (marks["neck"], marks["head_top"])}
+    for side in ("L", "R"):
+        m = lambda key: marks[f"{key}.{side}"]  # noqa: E731
+        lines.update({f"thigh.{side}": (m("hip"), m("knee")), f"shin.{side}": (m("knee"), m("ankle")),
+                      f"foot.{side}": (m("ankle"), m("toe")), f"upper_arm.{side}": (m("shoulder"), m("elbow")),
+                      f"forearm.{side}": (m("elbow"), m("wrist")), f"hand.{side}": (m("wrist"), m("tip"))})
+    return lines
+
+
+def label_vertices(points, lines):
+    """Body segment of each skin point: the segment line it is nearest to, less that segment's
+    half-thickness."""
+    from mathutils.geometry import intersect_point_line
+    def gap(p, name):
+        head, tail = lines[name]
+        q, t = intersect_point_line(p, head, tail)
+        q = head if t < 0 else tail if t > 1 else q
+        return (p - q).length - SEGMENT_RADIUS[name.split(".")[0]]
+    return [min(lines, key=lambda name: gap(p, name)) for p in points]
+
+
+def part_segments(name):
+    """Which skin segments may cover a skeleton part (its own, plus neighbours at joints)."""
+    if not name.endswith((".L", ".R")):
+        # Pelvis, spine and ribs against torso skin only: tested against a thigh, a pubis
+        # point reads as "outside" the inner thigh and the push folds the crotch.
+        return {"head"} if name.startswith("skull") else {"torso", "head"}
+    side, base = name[-1], name[:-2]
+    s = lambda seg: f"{seg}.{side}"  # noqa: E731
+    if base == "leg_femur":
+        return {s("thigh"), "torso"}
+    if base == "leg_patella":
+        return {s("thigh"), s("shin")}
+    if base in ("leg_tibula", "leg_fibula"):
+        return {s("shin"), s("thigh"), s("foot")}
+    if base.startswith("foot_") or base.startswith("metatarsal") or base in TOES:
+        return {s("foot"), s("shin")}
+    if base == "arm_humerus":
+        return {s("upper_arm"), s("forearm"), "torso"}
+    if base in ("arm_radius", "arm_ulna"):
+        return {s("forearm"), s("upper_arm"), s("hand")}
+    if base in ("shoulder_scapula", "clavicle"):
+        return {"torso", s("upper_arm")}
+    return {s("hand"), s("forearm")}
+
+
+def outer_skin_vertices(body):
+    """Index set of the largest connected piece: the outer skin, not the eyes or mouth."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table()
+    seen, best = set(), set()
+    for start in bm.verts:
+        if start.index in seen:
+            continue
+        piece, stack = set(), [start]
+        while stack:
+            v = stack.pop()
+            if v.index in piece:
+                continue
+            piece.add(v.index)
+            stack.extend(e.other_vert(v) for e in v.link_edges)
+        seen |= piece
+        best = max(best, piece, key=len)
+    bm.free()
+    return best
+
+
+def fit_segments(body, parts):
+    """Where each skin segment is and where its bone is: (name, skin head, skin tail, bone head,
+    bone tail, uniform). The skin's joints are read from its own shape: knee and ankle from leg
+    cross-sections, foot from its outline, elbow and wrist at the bone's proportions along the
+    skin arm. Measured on this model the skin stood 7 cm wider at the ankles, its feet 5 cm back
+    and its head smaller than the skull, so one global scale left 46% of bone points outside."""
+    skin = [v.co.copy() for v in body.data.vertices]
+    marks = bone_landmarks(parts)
+    labels = label_vertices(skin, segment_lines(marks))
+    region = lambda side, *segs: [p for p, lab in zip(skin, labels) if lab in {f"{x}.{side}" for x in segs}]  # noqa: E731
+    segments = []
+    for side in ("L", "R"):
+        m = lambda key: marks[f"{key}.{side}"]  # noqa: E731
+        leg = region(side, "thigh", "shin", "foot")
+        skin_knee = slice_centroid(leg, m("knee").z)
+        upper, lower = slice_centroid(leg, 0.35), slice_centroid(leg, 0.18)
+        skin_ankle = lower + (upper - lower) * ((m("ankle").z - lower.z) / (upper.z - lower.z))
+        skin_toe = front_centroid([p for p in leg if p.z < 0.06])
+        segments += [
+            (f"thigh.{side}", m("hip"), skin_knee, m("hip"), m("knee"), False),
+            (f"shin.{side}", skin_knee, skin_ankle, m("knee"), m("ankle"), False),
+            (f"foot.{side}", skin_ankle, skin_toe, m("ankle"), m("toe"), False),
+        ]
+        arm = region(side, "upper_arm", "forearm", "hand")
+        shoulder = m("shoulder")
+        skin_tip = max(arm, key=lambda p: (p - shoulder).length)
+        scale = (skin_tip - shoulder).length / (m("tip") - shoulder).length
+        skin_elbow = along_arm(arm, shoulder, (m("elbow") - shoulder).length * scale)
+        skin_wrist = along_arm(arm, shoulder, (m("wrist") - shoulder).length * scale)
+        segments += [
+            (f"upper_arm.{side}", shoulder, skin_elbow, shoulder, m("elbow"), False),
+            (f"forearm.{side}", skin_elbow, skin_wrist, m("elbow"), m("wrist"), False),
+            (f"hand.{side}", skin_wrist, skin_tip, m("wrist"), m("tip"), False),
+        ]
+    head = [p for p, lab in zip(skin, labels) if lab == "head"]
+    skin_top = Vector((*centroid(head).xy, max(p.z for p in head)))
+    segments.append(("head", marks["neck"], skin_top, marks["neck"], marks["head_top"], True))
+    return segments
+
+
+REST_LABELS = {}
+
+
+def skin_fit_report(body, parts, points=None):
+    """Bone points outside the outer skin of the segments that should cover them:
+    {part base name: [count, outside, deepest m]} and the per-face needs used for pushing.
+    With no points, measures the rest mesh and records its labels; posed points (the same
+    vertices, moved) reuse those rest labels, since a lifted foot has no floor landmarks."""
+    from collections import defaultdict
+    from mathutils.bvhtree import BVHTree
+    outer = outer_skin_vertices(body)
+    if points is None:
+        points = [v.co.copy() for v in body.data.vertices]
+        REST_LABELS[body.name] = label_vertices(points, segment_lines(bone_landmarks(parts)))
+    labels = REST_LABELS[body.name]
+    trees = {}
+    def tree_for(allowed):
+        key = frozenset(allowed)
+        if key not in trees:
+            faces = [list(f.vertices) for f in body.data.polygons
+                     if all(i in outer and labels[i] in key for i in f.vertices)]
+            trees[key] = (BVHTree.FromPolygons(points, faces), faces)
+        return trees[key]
+    stats, needs = defaultdict(lambda: [0, 0, 0.0]), {}
+    for o in bpy.data.objects:
+        if not o.name.startswith("GEO-skeletion.") or o.type != "MESH":
+            continue
+        name = o.name.replace("GEO-skeletion.", "").replace("_mirror", "")
+        tree, faces = tree_for(part_segments(name))
+        row = stats[name.split(".")[0]]
+        for v in list(o.data.vertices)[::2]:
+            q = o.matrix_world @ v.co
+            location, normal, face, _ = tree.find_nearest(q)
+            if location is None:
+                continue
+            depth = (q - location).dot(normal)
+            row[0] += 1
+            if depth > 0:
+                row[1] += 1
+                row[2] = max(row[2], depth)
+            if depth + SKIN_CLEARANCE_M > 0:
+                for i in faces[face]:
+                    needs[i] = max(needs.get(i, 0.0), depth + SKIN_CLEARANCE_M)
+    return stats, needs
+
+
+def print_fit(stats, tag):
+    total = sum(r[0] for r in stats.values())
+    out = sum(r[1] for r in stats.values())
+    print("SKIN_FIT %s: %d/%d bone points outside skin (%.1f%%)" % (tag, out, total, 100 * out / max(1, total)))
+    for name, (n, k, deep) in sorted(stats.items(), key=lambda kv: -kv[1][1] / max(1, kv[1][0]))[:8]:
+        if k:
+            print("  %-22s %5.1f%% out, deepest %.1f cm" % (name, 100 * k / n, 100 * deep))
+
+
+def retarget_skin_to_bones(body, parts):
+    """Move each skin segment onto its bone with a temporary rig: bones at the skin's joints,
+    automatic weights, then each bone posed onto the skeleton (limbs stretched along their
+    length only, so their girth stays the model's; the head scaled evenly). Bake the result."""
+    segments = fit_segments(body, parts)
+    arm_data = bpy.data.armatures.new("ARM_SkinFit")
+    rig = bpy.data.objects.new("ARM_SkinFit", arm_data)
+    bpy.context.scene.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    torso = arm_data.edit_bones.new("torso")
+    torso.head, torso.tail = parts["hip"].matrix_world.translation.copy(), parts["skull"].matrix_world.translation.copy()
+    for name, skin_head, skin_tail, _, _, _ in segments:
+        eb = arm_data.edit_bones.new(name)
+        eb.head, eb.tail = skin_head, skin_tail
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bind_with_automatic_weights(body, rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="POSE")
+    for name, skin_head, skin_tail, bone_head, bone_tail, uniform in segments:
+        stretch = (bone_tail - bone_head).length / (skin_tail - skin_head).length
+        turn = (skin_tail - skin_head).rotation_difference(bone_tail - bone_head).to_matrix().to_4x4()
+        rest = rig.data.bones[name].matrix_local.copy()
+        rest.translation = Vector()
+        size = Matrix.Diagonal((stretch if uniform else 1.0, stretch, stretch if uniform else 1.0, 1.0))
+        rig.pose.bones[name].matrix = Matrix.Translation(bone_head) @ turn @ rest @ size
+        print("SKIN_FIT %-12s moved %.3f m, turned %.1f deg, length x%.2f" % (
+            name, (bone_head - skin_head).length + 0.0, math.degrees((skin_tail - skin_head).angle(bone_tail - bone_head)), stretch))
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bake_deformation(body)
+    bpy.data.objects.remove(rig, do_unlink=True)
+
+
+def bind_with_automatic_weights(body, rig):
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    rig.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    bind_unweighted_to_nearest_bone(body, rig)
+
+
+def bake_deformation(body):
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    evaluated = body.evaluated_get(dg)
+    mesh = evaluated.to_mesh()
+    placed = [evaluated.matrix_world @ v.co for v in mesh.vertices]
+    evaluated.to_mesh_clear()
+    body.modifiers.clear()
+    body.vertex_groups.clear()
+    body.parent = None
+    body.matrix_world.identity()
+    set_coords(body, placed)
+
+
+def push_skin_outside_bones(body, parts, rounds=4):
+    """Wherever a bone point is outside the skin that should cover it, or closer than
+    SKIN_CLEARANCE_M, push that skin face out along its vertex normals, then spread the push
+    over neighbouring vertices so the skin stays smooth instead of tenting over single points."""
+    best = None
+    for round_ in range(rounds):
+        stats, needs = skin_fit_report(body, parts)
+        outside = sum(row[1] for row in stats.values())
+        print_fit(stats, f"before push {round_ + 1}")
+        if best is not None and outside >= best[0]:
+            set_coords(body, best[1])      # this round made it worse: keep the best and stop
+            break
+        best = (outside, [v.co.copy() for v in body.data.vertices])
+        if not needs:
+            break
+        push_vertices(body, needs)
+    print_fit(skin_fit_report(body, parts)[0], "after push")
+
+
+def push_vertices(body, needs):
+    """Move vertices out along their normals by the needed amount, spread over neighbours."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table()
+    bm.normal_update()
+    need = [min(MAX_PUSH_M, needs.get(v.index, 0.0)) for v in bm.verts]
+    push = need[:]
+    for _ in range(12):
+        push = [max(need[v.index], 0.5 * push[v.index] + 0.5 * sum(push[e.other_vert(v).index]
+                    for e in v.link_edges) / max(1, len(v.link_edges))) for v in bm.verts]
+    for v in bm.verts:
+        v.co += v.normal * push[v.index]
+    bm.to_mesh(body.data)
+    bm.free()
     body.data.update()
 
 
 def build_body_surface(body, parts):
-    """Rebind the body to bones that follow the posed skeleton. The GLB's own rig is unusable:
-    every body vertex is weighted to one right finger bone."""
+    """Fit the GLB's skin over the skeleton, then bind it to bones that follow the posed
+    skeleton. The GLB's own rig is unusable: every body vertex is weighted to one finger bone."""
     align_body_to_skeleton(body)
     weld_seams(body)
     body.modifiers.clear()
     body.vertex_groups.clear()
+    retarget_skin_to_bones(body, parts)
+    push_skin_outside_bones(body, parts)
     body.data.materials.clear()
-    body.data.materials.append(surface_material("BodySurface", 1.0))
-    body.data.materials.append(surface_material("BodySurfaceSeeThrough", SURFACE_SEE_THROUGH_ALPHA))
-    body.data.polygons.foreach_set("material_index", [0 if f.center.x >= 0 else 1 for f in body.data.polygons])
+    body.data.materials.append(skin_material())
     body.data.polygons.foreach_set("use_smooth", [True] * len(body.data.polygons))
     bpy.context.view_layer.update()
     joint = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
@@ -629,13 +950,12 @@ def build_body_surface(body, parts):
         con = arm.pose.bones[bone].constraints.new("CHILD_OF")
         con.target = parts[follows]
         con.inverse_matrix = parts[follows].matrix_world.inverted()
-    bpy.ops.object.select_all(action="DESELECT")
-    body.select_set(True)
-    arm.select_set(True)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-    bind_unweighted_to_nearest_bone(body, arm)
-    fit_surface_arms_to_skeleton(body, arm, parts)
+    bind_with_automatic_weights(body, arm)
+    # Dual-quaternion skinning keeps a bending knee or ankle from collapsing inward, which
+    # is what let the kneecap and shin show through mid-stride with plain linear skinning.
+    for modifier in body.modifiers:
+        if modifier.type == "ARMATURE":
+            modifier.use_deform_preserve_volume = True
     return body
 
 
@@ -647,49 +967,13 @@ def weld_seams(body):
     bm.from_mesh(body.data)
     before = len(bm.verts)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0001)
-    print("BODY_SURFACE welded", before - len(bm.verts), "seam vertices")
+    bm.normal_update()
+    original = {f.index: f.normal.copy() for f in bm.faces}
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    turned = sum(1 for f in bm.faces if f.normal.dot(original[f.index]) < 0)
+    print("BODY_SURFACE welded", before - len(bm.verts), "seam vertices; turned", turned, "inward faces outward")
     bm.to_mesh(body.data)
     bm.free()
-
-
-def weighted_centroid(body, group, minimum=0.6):
-    index = body.vertex_groups[group].index
-    points = [v.co for v in body.data.vertices
-              if any(e.group == index and e.weight > minimum for e in v.groups)]
-    return sum(points, Vector()) / len(points)
-
-
-def mesh_centroid(objects):
-    points = [o.matrix_world @ v.co for o in objects if o.type == "MESH" for v in o.data.vertices]
-    return sum(points, Vector()) / len(points)
-
-
-def swing_about(pivot, from_point, to_point):
-    """Rigid rotation about pivot that turns the pivot->from_point direction onto pivot->to_point."""
-    from mathutils import Matrix
-    turn = (from_point - pivot).rotation_difference(to_point - pivot).to_matrix().to_4x4()
-    return Matrix.Translation(pivot) @ turn @ Matrix.Translation(-pivot)
-
-
-def fit_surface_arms_to_skeleton(body, arm, parts):
-    """The surface's arms hang 4 cm inside and 7-10 cm below the skeleton's. At rest, swing the
-    upper arm about the shoulder onto the skeleton's elbow, then forearm and hand about that
-    elbow onto the skeleton's hand; the Child Of bones then carry that fit as the arms swing."""
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.mode_set(mode="POSE")
-    for side in ("L", "R"):
-        shoulder = parts[f"arm_humerus.{side}"].matrix_world.translation
-        elbow = parts[f"arm_radius.{side}"].matrix_world.translation
-        hand = mesh_centroid([parts[f"hand_center.{side}"], *parts[f"hand_center.{side}"].children_recursive])
-        surface_elbow = (weighted_centroid(body, f"upper_arm.{side}", 0.25)
-                       + weighted_centroid(body, f"forearm.{side}", 0.25)) / 2
-        upper = swing_about(shoulder, surface_elbow, elbow)
-        moved_elbow = upper @ surface_elbow
-        lower = swing_about(moved_elbow, upper @ weighted_centroid(body, f"hand.{side}"), hand) @ upper
-        for bone, fit in ((f"upper_arm.{side}", upper), (f"forearm.{side}", lower), (f"hand.{side}", lower)):
-            arm.pose.bones[bone].matrix = fit @ arm.data.bones[bone].matrix_local
-        bpy.context.view_layer.update()
-    bpy.ops.object.mode_set(mode="OBJECT")
 
 
 def bind_unweighted_to_nearest_bone(body, arm):
