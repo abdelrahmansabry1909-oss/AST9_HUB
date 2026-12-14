@@ -89,13 +89,15 @@ test('playback always identifies illustrated movement and display text contains 
   const { segments } = deriveSprintSegments([row('sprint_20m', 3.2), row('split_0_10m', 2)]);
   for (const [state, button] of [['playing', 'Stop'], ['stopped', 'Play']]) {
     const labels = sprintPlaybackLabels(state);
-    assert.match(labels.illustration, /^Illustration of top-speed leg angles/);
+    assert.match(labels.illustration, /^Reference cycle: group average of 79 sprinters at 9\.9 m\/s/);
     assert.match(labels.illustration, /Miyashiro 2019/);
-    assert.match(labels.illustration, /not this client and not any named athlete/i);
-    for (const gap of ['Swing timing is assumed', 'swing ankle is interpolated', 'Trunk', 'arms', 'pelvis', 'flight', 'feet may slide']) {
+    assert.match(labels.illustration, /not this client, not Bolt\./);
+    for (const gap of ['Support phase from data', 'swing timing', 'are assumed', 'swing ankle is interpolated',
+      'Trunk', 'arms', 'pelvis', 'flight height', 'step 1-4 angles are not shown', 'feet may slide']) {
       assert.ok(labels.illustration.includes(gap), `label must name: ${gap}`);
     }
-    assert.doesNotMatch(labels.illustration, /\bbolt\b/i);
+    // Bolt is named only to say this is not him.
+    assert.doesNotMatch(labels.illustration.replace('not Bolt.', ''), /\bbolt\b/i);
     assert.equal(labels.button, button);
     const text = JSON.stringify([labels, sprintTableRows(segments), sprintSegmentOptions(segments)]);
     assert.doesNotMatch(text, /\b(grade|score|norm|normative|percentile|risk|good|bad|population)\b/i);

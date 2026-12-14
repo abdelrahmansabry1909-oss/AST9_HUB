@@ -426,9 +426,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 KINEMATICS_PATH = REPO_ROOT / "docs" / "data" / "sprint_kinematics.json"
 DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
-ILLUSTRATION_NOTE = ("Illustration: top-speed leg angles from Miyashiro 2019 group means, not any named "
-                     "athlete. Swing timing assumed. Trunk, arms, pelvis and flight not in the source. "
-                     "Speed 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide.")
+ILLUSTRATION_NOTE = ("Reference cycle: group average of 79 sprinters at 9.9 m/s (Miyashiro 2019) - not Bolt. "
+                     "Support phase from data; swing timing assumed. Trunk, arms, pelvis held still; flight "
+                     "height and step 1-4 angles not shown. 9.89 m/s = 2.15 m x 4.60 Hz; feet may slide.")
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
 RUN_START_X = -30.0
 

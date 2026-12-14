@@ -4,11 +4,12 @@ const SEGMENT_LABELS = Object.freeze({
 
 export const SPRINT_TEST_KEYS = Object.freeze(['sprint_20m', 'split_0_10m', 'fly_30_40m']);
 
-const SPRINT_ILLUSTRATION_TEXT = 'Illustration of top-speed leg angles: group means of 79 sprinters '
-  + '(Miyashiro 2019) at foot strike and toe-off, joined by straight lines. Not this client and not '
-  + 'any named athlete. Swing timing is assumed and the swing ankle is interpolated. Trunk, arms and pelvis are held still and flight '
-  + 'height is not drawn, because the source has no data for them; the knee and ankle give during '
-  + 'ground contact is also left out. Body speed follows the selected segment, so the feet may slide.';
+const SPRINT_ILLUSTRATION_TEXT = 'Reference cycle: group average of 79 sprinters at 9.9 m/s '
+  + '(Miyashiro 2019) - not this client, not Bolt. Support phase from data; swing timing, path and '
+  + 'the timing of the swing knee and thigh extremes are assumed, and the swing ankle is interpolated. '
+  + 'Trunk, arms and pelvis are held still; flight height, the knee and ankle give during ground '
+  + 'contact and step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
+  + 'feet may slide.';
 
 // Each leg channel is a closed loop of keyframes joined by straight lines. Every angle and
 // every swing time is a table id, so nothing drawn can lack an entry in sprint_kinematics.json.
