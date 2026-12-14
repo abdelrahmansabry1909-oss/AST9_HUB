@@ -113,7 +113,7 @@
   background: rgba(255,255,255,0.04);
   border: 1px solid var(--nc-border);
   color: var(--nc-text-primary);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
 }
 .neu-btn--ghost:hover:not([disabled]) {
   background: rgba(255,255,255,0.07);
@@ -150,13 +150,12 @@
 
 /* ── CARDS ──────────────────────────────────────────────────── */
 .neu-card {
-  background: var(--nc-bg-card);
+  background: var(--bg-surface);
   border: 1px solid var(--nc-border);
   border-radius: var(--nc-r-lg);
   padding: var(--nc-sp-6);
   box-shadow: var(--nc-shadow-card);
   position: relative;
-  backdrop-filter: blur(14px);
   transition: border-color var(--nc-dur-base) var(--nc-ease),
               transform var(--nc-dur-base) var(--nc-ease);
 }
@@ -244,11 +243,10 @@ h1, h2, h3, h4, h5, h6,
 
 /* Cards — bridge to the .neu-card look */
 .card {
-  background: var(--nc-bg-card);
+  background: var(--bg-surface);
   border: 1px solid var(--nc-border);
   border-radius: var(--nc-r-lg);
   box-shadow: var(--nc-shadow-card);
-  backdrop-filter: blur(14px);
 }
 
 /* Form controls — bridge to .neu-input look */
@@ -299,7 +297,7 @@ textarea {
   background: rgba(255,255,255,0.04);
   border: 1px solid var(--nc-border);
   color: var(--nc-text-primary);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
 }
 .btn-ghost:hover:not([disabled]), .btn-secondary:hover:not([disabled]) {
   background: rgba(255,255,255,0.07);
@@ -489,8 +487,8 @@ body.nc-bright:not(.nc-client) .nc-dashboard-hero {
    .nc-glass--hairline  + gradient hairline edge (mask-composite) */
 .nc-glass {
   background: var(--nc-glass-bg);
-  -webkit-backdrop-filter: blur(var(--nc-glass-blur));
-  backdrop-filter: blur(var(--nc-glass-blur));
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border-radius: var(--nc-r-lg);
   box-shadow: var(--nc-elev-floating);
   position: relative;

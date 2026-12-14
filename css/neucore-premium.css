@@ -133,7 +133,6 @@ body.nc-bright:not(.nc-client) .neu-card {
   padding: 24px;
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   position: relative;
-  backdrop-filter: none;
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
@@ -160,9 +159,7 @@ body.nc-bright:not(.nc-client) .card-active {
 }
 
 body.nc-bright:not(.nc-client) .glass-card {
-  background: rgba(255,255,255,0.80);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--nc-bg-card);
   border: 1px solid rgba(0,0,0,0.06);
   border-radius: 12px;
 }
@@ -439,9 +436,11 @@ body.nc-bright:not(.nc-client) .assess-section-head { color: var(--nc-indigo-ink
 /* Sidebar refinement — premium navy rail, tighter active pill */
 body.nc-bright:not(.nc-client) .sidebar { box-shadow: none !important; }
 body.nc-bright:not(.nc-client) .nav-item.active {
-  background: rgba(4, 57, 39, 0.08) !important;
+  background: var(--nc-teal-tint) !important;
   color: #043927 !important;
-  border-right: 3px solid #043927 !important;
+  border-right: 0 !important;
+  padding-right: 19px !important;
+  box-shadow: inset 0 0 0 1px var(--nc-teal-tint) !important;
 }
 
 /* ── 8 · RESPONSIVE ─────────────────────────────────────────────*/
@@ -653,10 +652,9 @@ body.nc-bright:not(.nc-client) .dr-card { border-radius: 18px; box-shadow: var(-
 
 /* Mobile client tab bar + More sheet → light glass (were dark navy) */
 body.nc-bright:not(.nc-client).nc-client .nc-tabbar {
-  background: rgba(255, 255, 255, 0.88) !important;
+  background: var(--nc-bg-secondary) !important;
   border-top-color: var(--nc-border);
   box-shadow: 0 -8px 24px rgba(13,24,40,0.06);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 body.nc-bright:not(.nc-client).nc-client .nc-sheet-panel { box-shadow: 0 -16px 48px rgba(13,24,40,0.18); }
 
@@ -1131,8 +1129,8 @@ body.nc-bright:not(.nc-client) .subs-filter-btn.active {
 /* Modal visual style & entrance keyframe override */
 body.nc-bright:not(.nc-client) .modal-overlay {
   background: rgba(13, 24, 40, 0.48) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.2) !important;
-  backdrop-filter: blur(12px) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.2) !important;
+  backdrop-filter: blur(8px) saturate(1.2) !important;
   animation: nc-modal-fade-in var(--nc-dur-fast) ease-out both;
 }
 @keyframes nc-modal-fade-in {
@@ -2692,10 +2690,11 @@ body.nc-bright:not(.nc-client) .sidebar .nav-item:hover {
 }
 body.nc-bright:not(.nc-client) .sidebar .nav-item.active {
   color: #043927 !important;
-  background: rgba(4, 57, 39, 0.08) !important;
-  border-right: 3px solid #043927 !important;
+  background: var(--nc-teal-tint) !important;
+  border-right: 0 !important;
+  padding-right: 19px !important;
   border-radius: 8px 0 0 8px !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 0 0 1px var(--nc-teal-tint) !important;
 }
 body.nc-bright:not(.nc-client) .sidebar .nav-item.active .nav-item-icon,
 body.nc-bright:not(.nc-client) .sidebar .nav-item.active svg {
@@ -3426,8 +3425,6 @@ body.nc-bright:not(.nc-client) .sidebar .nc-sidebar-wordmark .nc-sidebar-mark {
 body.nc-bright:not(.nc-client) .topbar {
   background: #FFFFFF !important;
   border-bottom: 1px solid var(--nc-border) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
 }
 body.nc-bright:not(.nc-client) .topbar .page-title {
   color: var(--nc-text-primary) !important;
@@ -3749,6 +3746,9 @@ body.nc-bright:not(.nc-client) #section-new-session input[type="checkbox"] {
     z-index: 100 !important;
     box-sizing: border-box !important;
   }
+  body.nc-bright:not(.nc-client) .sidebar .nav-item.active {
+    padding-right: 3px !important;
+  }
   body.nc-bright:not(.nc-client) .sidebar .sidebar-header {
     padding: 0 12px !important;
     display: flex !important;
@@ -3808,6 +3808,10 @@ body.nc-bright:not(.nc-client) #section-new-session input[type="checkbox"] {
     justify-content: flex-start !important;
     border-radius: 12px !important;
   }
+  body.nc-bright:not(.nc-client) .sidebar:hover .nav-item.active,
+  body.nc-bright:not(.nc-client) .sidebar:focus-within .nav-item.active {
+    padding-right: 19px !important;
+  }
 
   body.nc-bright:not(.nc-client) .main-content {
     margin-left: var(--sidebar-w-collapsed, 64px) !important;
@@ -3856,6 +3860,9 @@ body.nc-bright:not(.nc-client) #section-new-session input[type="checkbox"] {
     padding: 10px 16px !important;
     justify-content: flex-start !important;
     gap: 12px !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .nav-item.active {
+    padding-right: 19px !important;
   }
 }
 
@@ -5290,9 +5297,14 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .nc-phase-card {
   z-index: 21 !important;
   pointer-events: auto !important;
   cursor: pointer !important;
-  backdrop-filter: blur(20px) !important;
   box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
   font-size: 12px !important;
+}
+
+/* PhaseAnalysisOverlay sets inline blur; disable it in every theme. */
+.nc-phase-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Responsive Media Queries */
