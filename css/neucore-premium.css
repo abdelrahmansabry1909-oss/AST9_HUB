@@ -3981,7 +3981,7 @@ body.nc-bright:not(.nc-client) #section-dashboard {
   --dash-surface: #FFFFFF;
   --dash-surface-low: #F2F4F7;
   --dash-brand: #043927;
-  --dash-brand-light: #396752;
+  --dash-brand-light: var(--emerald-700);
   --dash-brand-10: rgba(4, 57, 39, 0.06);
   --dash-emerald: #10B981;
   --dash-border: #E5E7EB;
@@ -5420,7 +5420,7 @@ body.nc-bright:not(.nc-client) .btn-primary,
 body.nc-bright:not(.nc-client) .neu-btn--primary,
 body.nc-bright:not(.nc-client) .btn--primary,
 body.nc-bright:not(.nc-client) .nc-btn--primary {
-  background: #396752 !important;
+  background: var(--emerald-700) !important;
   color: #FFFFFF !important;
   font-weight: 600 !important;
   padding: 12px 24px !important;
@@ -5436,7 +5436,7 @@ body.nc-bright:not(.nc-client) .neu-btn--primary:hover,
 body.nc-bright:not(.nc-client) .btn--primary:hover,
 body.nc-bright:not(.nc-client) .nc-btn--primary:hover {
   opacity: 0.9 !important;
-  background: #396752 !important;
+  background: var(--emerald-700) !important;
   box-shadow: 0 4px 6px -1px rgba(4,57,39,0.25) !important;
   transform: translateY(-1px) !important;
 }
