@@ -39,13 +39,12 @@ function rangeItem(link, rehab, previous) {
   };
 }
 
+// findings: evaluateGaitRules output. A rule carries no side, so neither does the item.
 function findingItems(findings) {
-  const recorded = Array.isArray(findings) ? findings : [];
-  return links.findings.flatMap((link) => recorded
-    .filter((finding) => finding?.id === link.id)
-    .map((finding) => ({
-      id: link.id, label: link.label, side: finding.side ?? null, phases: link.phases, source: link.source,
-    })));
+  const recordedIds = new Set((Array.isArray(findings) ? findings : []).map((finding) => finding?.id));
+  return links.findings
+    .filter((link) => recordedIds.has(link.id))
+    .map((link) => ({ id: link.id, joint: link.joint, label: link.label, phases: link.phases, source: link.source }));
 }
 
 function sprintItems(results, previousResults) {
@@ -64,26 +63,36 @@ function sprintItems(results, previousResults) {
   return { items, missing: now.missing, rejected: now.rejected };
 }
 
+// Several trials per side are normal (unique on assessment, test, side, trial), so every
+// trial is listed; a left/right difference needs exactly one value per side.
 function hopItem(results) {
   const rows = (Array.isArray(results) ? results : []).filter((row) => row?.test_key === links.hop.test_key);
-  const side = (name) => {
-    const matching = rows.filter((row) => row.side === name);
-    return matching.length === 1 ? measured(matching[0].raw_value) : null;
+  if (rows.length === 0) return null;
+  const units = new Set(rows.map((row) => row.unit));
+  if (units.size > 1) return { label: links.hop.label, rejected: 'mixed_units' };
+  const trials = (side) => rows.filter((row) => row.side === side).map((row) => measured(row.raw_value)).filter((value) => value !== null);
+  const left = trials('left');
+  const right = trials('right');
+  const single = left.length === 1 && right.length === 1;
+  return {
+    label: links.hop.label, unit: rows[0].unit ?? null, left, right,
+    difference: single ? sideDifference(left[0], right[0]) : null,
+    differenceWithheld: single ? null : 'needs_one_value_per_side',
   };
-  const left = side('left');
-  const right = side('right');
-  if (left === null && right === null) return null;
-  return { label: links.hop.label, unit: links.hop.unit, left, right, difference: sideDifference(left, right) };
 }
 
+// One entry per joint: the sides with a value (a finding alone gives no side) and its phases.
 function highlightsFor(ranges, findings) {
-  const fromRanges = ranges.map((item) => ({ joint: item.id, side: 'both', phases: item.phases }));
-  const fromFindings = findings.map((item) => ({ joint: item.id, side: item.side ?? 'both', phases: item.phases }));
+  const sidesMeasured = (item) => SIDES.filter((side) => item[side] !== null);
+  const fromRanges = ranges.map((item) => ({ joint: item.id, sides: sidesMeasured(item), phases: item.phases }));
+  const fromFindings = findings
+    .filter((finding) => !fromRanges.some((entry) => entry.joint === finding.joint))
+    .map((finding) => ({ joint: finding.joint, sides: [], phases: finding.phases }));
   return [...fromRanges, ...fromFindings];
 }
 
-// rehab, rehabPrevious: the rehab form's values (hip_ext_l, hip_flex_r, ankle_df_l, ...).
-// findings: recorded findings [{ id, side }]. athletic, athleticPrevious: athlete_test_results rows.
+// rehab, rehabPrevious: NeuCore assessment objects (hip_extension_left, ankle_dorsiflexion_left_cm, ...).
+// findings: evaluateGaitRules(assessment) output. athletic, athleticPrevious: athlete_test_results rows.
 export function buildSprintAssessmentReport({
   rehab = null, rehabPrevious = null, findings = [], athletic = [], athleticPrevious = null,
 } = {}) {

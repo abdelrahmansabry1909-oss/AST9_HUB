@@ -270,3 +270,27 @@
   draw the same keyframes.
 - **Status:** Accepted 2026-12-14. Before launch it needs a real signed-in smoke by an admin
   and a coach (D6), as D22 does.
+
+## D24 — The sprint report reads the assessment through NSCA lines only, and never moves the runner
+
+- **Context:** The owner asked for a sprint report built from assessment results, sourced from
+  approved books only, not guessed (2026-12-15). Choices: NSCA 4th ed. only; keep D8; change the
+  runner only where the book gives the size of the change; inputs are the rehab assessment and
+  the athletic tests.
+- **Decision:** `docs/data/sprint_assessment_links.json` links each result the book ties to
+  sprinting to the phases it names, citing the owner-approved lines N15-N20
+  (`docs/SPRINT_JUMP_SOURCE_SHEET.md`). `buildSprintAssessmentReport()` in
+  `src/neucore/simulation/sprintAssessmentReport.js` returns the client's own values, the
+  left/right difference and the change since the previous assessment, plus which joints, sides
+  and phases to highlight. Linked: hip extension, hip flexion, knee-to-wall ankle dorsiflexion
+  (cm), the `limited_hip_extension` and `limited_df` gait findings, the 0-10 m split
+  (acceleration) and the flying 10 m (maximum speed). Everything else the assessment holds
+  stays out of the sprint report.
+- **Consequences:** The book gives no amounts, so no result changes the runner's movement
+  (`movementChanged: false`). Two links are our reading, told to the owner: the flying
+  30-40 m split is labelled maximum speed although page 261 names a 40-yard sprint, and hip
+  flexion range is tied to mid flight, where figure 19.10 has the thigh driven forward. No
+  hamstring-pain input exists, so N18 is unused. Gait findings carry no side. The report
+  screen and the highlight are frontend work for the main session. D8 holds: no grade, norm,
+  percentile or comparison with the reference runner.
+- **Status:** Accepted 2026-12-15 (data and functions only; no screen yet).

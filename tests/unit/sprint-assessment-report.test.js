@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildSprintAssessmentReport } from '../../src/neucore/simulation/sprintAssessmentReport.js';
+import { evaluateGaitRules } from '../../src/neucore/gait/GaitRules.js';
 
 const links = JSON.parse(readFileSync(new URL('../../docs/data/sprint_assessment_links.json', import.meta.url), 'utf8'));
 const sourceSheet = readFileSync(new URL('../../docs/SPRINT_JUMP_SOURCE_SHEET.md', import.meta.url), 'utf8');
@@ -20,14 +21,16 @@ test('every link cites an owner-approved NSCA line that is on the source sheet',
 
 test('ranges: own values, left/right difference and change since the previous assessment', () => {
   const report = buildSprintAssessmentReport({
-    rehab: { hip_ext_l: 8, hip_ext_r: '12', ankle_df_l: 9.5, ankle_df_r: null },
-    rehabPrevious: { hip_ext_l: 5, hip_ext_r: 12, ankle_df_l: 11 },
+    rehab: { hip_extension_left: 8, hip_extension_right: '12', ankle_dorsiflexion_left_cm: 9.5, ankle_dorsiflexion_right_cm: null },
+    rehabPrevious: { hip_extension_left: 5, hip_extension_right: 12, ankle_dorsiflexion_left_cm: 11 },
   });
   const hip = report.ranges.find((item) => item.id === 'hip_extension');
   assert.deepEqual([hip.left, hip.right], [8, 12]);
   assert.deepEqual(hip.difference, { amount: 4, larger: 'right' });
   assert.deepEqual(hip.change, { left: 3, right: 0 });
   assert.deepEqual(hip.phases, ['late_flight', 'early_support', 'late_support']);
+  const flexion = buildSprintAssessmentReport({ rehab: { hip_flexion_right: 120 } }).ranges[0];
+  assert.deepEqual(flexion.phases, ['mid_flight'], 'only the phase the book names for driving the thigh forward');
   const ankle = report.ranges.find((item) => item.id === 'ankle_dorsiflexion');
   assert.equal(ankle.unit, 'cm', 'knee-to-wall stays in cm, never an angle');
   assert.equal(ankle.difference, null, 'one side missing: no difference, not a zero');
@@ -36,7 +39,7 @@ test('ranges: own values, left/right difference and change since the previous as
 });
 
 test('a range with no previous assessment has no change, and blank or junk values are not zeros', () => {
-  const report = buildSprintAssessmentReport({ rehab: { hip_flex_l: '', hip_flex_r: 'abc', hip_ext_l: 0 } });
+  const report = buildSprintAssessmentReport({ rehab: { hip_flexion_left: '', hip_flexion_right: 'abc', hip_extension_left: 0 } });
   assert.equal(report.ranges.some((item) => item.id === 'hip_flexion'), false);
   const hip = report.ranges.find((item) => item.id === 'hip_extension');
   assert.equal(hip.left, 0, 'a recorded zero is a measurement');
@@ -44,10 +47,15 @@ test('a range with no previous assessment has no change, and blank or junk value
   assert.equal(hip.change, null);
 });
 
-test('recorded findings keep their side and get the phases of their joint', () => {
-  const report = buildSprintAssessmentReport({ findings: [{ id: 'limited_df', side: 'left' }, { id: 'trendelenburg', side: 'right' }] });
-  assert.deepEqual(report.findings.map((item) => [item.id, item.side, item.phases]), [['limited_df', 'left', ['early_support']]]);
-  assert.deepEqual(report.highlight, [{ joint: 'limited_df', side: 'left', phases: ['early_support'] }]);
+test('findings come from evaluateGaitRules, carry no side, and highlight their joint once', () => {
+  const findings = evaluateGaitRules({ ankle_dorsiflexion_left_cm: 4, ankle_dorsiflexion_right_cm: 12 });
+  assert.ok(findings.some((finding) => finding.id === 'limited_df'), 'fixture must trip the real rule');
+  const report = buildSprintAssessmentReport({ findings: [...findings, { id: 'trendelenburg' }] });
+  assert.deepEqual(report.findings.map((item) => [item.id, item.joint, item.phases]), [['limited_df', 'ankle_dorsiflexion', ['early_support']]]);
+  assert.equal('side' in report.findings[0], false);
+  assert.deepEqual(report.highlight, [{ joint: 'ankle_dorsiflexion', sides: [], phases: ['early_support'] }]);
+  const withRange = buildSprintAssessmentReport({ rehab: { ankle_dorsiflexion_left_cm: 4 }, findings });
+  assert.deepEqual(withRange.highlight, [{ joint: 'ankle_dorsiflexion', sides: ['left'], phases: ['early_support'] }]);
 });
 
 test('sprint splits: acceleration and maximum-speed labels from N15, speed by arithmetic, own change', () => {
@@ -66,12 +74,16 @@ test('sprint splits: acceleration and maximum-speed labels from N15, speed by ar
   assert.ok(Math.abs(bySegment['10_20'].time_s - 1.2) < 1e-12);
 });
 
-test('hop: one row per side gives values and a difference; repeated rows on a side are not guessed', () => {
+test('hop: every trial is listed in its own unit; a difference needs one value per side', () => {
   const report = buildSprintAssessmentReport({ athletic: [row('sl_hop_dist', 150, 'left', 'cm'), row('sl_hop_dist', 140, 'right', 'cm')] });
-  assert.deepEqual([report.hop.left, report.hop.right], [150, 140]);
+  assert.deepEqual([report.hop.left, report.hop.right, report.hop.unit], [[150], [140], 'cm']);
   assert.deepEqual(report.hop.difference, { amount: 10, larger: 'left' });
-  const twice = buildSprintAssessmentReport({ athletic: [row('sl_hop_dist', 150, 'left', 'cm'), row('sl_hop_dist', 155, 'left', 'cm')] });
-  assert.equal(twice.hop, null);
+  const trials = buildSprintAssessmentReport({ athletic: [row('sl_hop_dist', 150, 'left', 'cm'), row('sl_hop_dist', 155, 'left', 'cm'), row('sl_hop_dist', 140, 'right', 'cm')] });
+  assert.deepEqual(trials.hop.left, [150, 155]);
+  assert.equal(trials.hop.difference, null);
+  assert.equal(trials.hop.differenceWithheld, 'needs_one_value_per_side');
+  const mixed = buildSprintAssessmentReport({ athletic: [row('sl_hop_dist', 150, 'left', 'cm'), row('sl_hop_dist', 1.4, 'right', 'm')] });
+  assert.equal(mixed.hop.rejected, 'mixed_units');
 });
 
 test('no data gives an empty report, never a made-up one', () => {
@@ -83,8 +95,8 @@ test('no data gives an empty report, never a made-up one', () => {
 
 test('D8: no grading words, no comparison with the reference runner, and the movement never changes', () => {
   const report = buildSprintAssessmentReport({
-    rehab: { hip_ext_l: 2, hip_ext_r: 30, hip_flex_l: 90, hip_flex_r: 130, ankle_df_l: 1, ankle_df_r: 15 },
-    findings: [{ id: 'limited_hip_extension', side: 'left' }],
+    rehab: { hip_extension_left: 2, hip_extension_right: 30, hip_flexion_left: 90, hip_flexion_right: 130, ankle_dorsiflexion_left_cm: 1, ankle_dorsiflexion_right_cm: 15 },
+    findings: [{ id: 'limited_hip_extension' }],
     athletic: [row('split_0_10m', 2.5), row('sl_hop_dist', 80, 'left', 'cm'), row('sl_hop_dist', 160, 'right', 'cm')],
   });
   const text = JSON.stringify(report);
