@@ -170,7 +170,9 @@ function bindTrunk(skeleton) {
 // +/-2 deg). The pelvis (the model's root bone and its mirrored half) turns about the midpoint
 // of the hip joints. The chest rides on the pelvis, so it adds only the thorax-minus-pelvis turn
 // at the trunk pivot. The thighs and upper arms then get back their world orientation, so the
-// sourced leg angles and the assumed arm angles are drawn unchanged. Signs are found on the
+// sourced leg angles and the assumed arm angles are drawn unchanged. The head does the same
+// (assumed, not measured): it keeps facing down the track and still pitches with the lean.
+// Signs are found on the
 // model: rotation positive moves the left hip forward, obliquity positive raises it.
 function bindAxial(skeleton) {
   const { pelvis: hip, L, R } = skeleton.getGaitBones();
@@ -188,7 +190,8 @@ function bindAxial(skeleton) {
   const centreLocal = centre.clone().applyMatrix4(toParent);
   const pelvisPieces = [hip, hip.parent.getObjectByName(`${hip.name}_mirror`)].filter(Boolean)
     .map((object) => ({ object, position: object.position.clone(), quaternion: object.quaternion.clone() }));
-  const kept = [L.thigh, R.thigh, L.arm, R.arm].filter(Boolean);
+  const head = skeleton._gltfRoot.getObjectByName('GEO-skeletionskull');
+  const kept = [L.thigh, R.thigh, L.arm, R.arm, head].filter(Boolean);
   const turnLocal = new THREE.Quaternion();
   const parentBefore = new Map();
   const parentChange = new THREE.Matrix4();

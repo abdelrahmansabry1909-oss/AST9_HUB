@@ -13,7 +13,8 @@ const SPRINT_ILLUSTRATION_TEXT = 'Reference cycle: group average of 79 sprinters
   + 'the path between is assumed). The knee and ankle bend after touchdown by the measured amounts; when '
   + 'they bottom out is assumed. Angles are joined by smooth curves (assumed shape). Pelvis and chest '
   + 'turn and side tilt are read off a figure in another study (Nagahara, 12 sprinters, late '
-  + 'acceleration, not top speed; about +/-2 deg); pelvic forward tilt is not shown. Flight height and '
+  + 'acceleration, not top speed; about +/-2 deg); pelvic forward tilt is not shown. The head keeps facing '
+  + 'forward as the chest turns (assumed). Flight height and '
   + 'step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
   + 'feet may slide.';
 

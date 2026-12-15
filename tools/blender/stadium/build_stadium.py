@@ -429,7 +429,7 @@ REST = {}      # rest quaternion per bone (the right femur is stored as a 180 de
 ILLUSTRATION_NOTE = ('Reference cycle: mean of 79 sprinters at 9.9 m/s (Miyashiro 2019), not Bolt. 4x slower than real '
                      'time. Leg angles at foot strike, toe-off and the bend in contact are data; their timing and the '
                      'curves between are assumed. Trunk lean derived from hip and thigh angles. Pelvis and chest turn and '
-                     'tilt read off a figure (Nagahara, late acceleration, +/-2 deg). Arm swing assumed. Foot planted in '
+                     'tilt read off a figure (Nagahara, late acceleration, +/-2 deg). Arm swing, steady head assumed. Foot planted in '
                      "contact, gravity in flight. Body surface: the model's skin, not muscles.")
 # The stamp is drawn in a fixed band: a 614-character note was cut off mid-word, so fail instead.
 NOTE_MAX_CHARS = 480
@@ -1330,7 +1330,9 @@ def pose_trunk(lean):
 AXIAL = {}
 # Bones whose world orientation is kept when the pelvis and chest turn, so the sourced thigh
 # angles and the assumed arm angles stay as drawn; their children follow them.
-KEEP_ORIENTATION = ("leg_femur.L", "leg_femur.R", "arm_humerus.L", "arm_humerus.R")
+# The skull too (assumed, not measured): the head keeps facing down the track while the chest
+# turns under it, as sprinters' heads do. It still pitches with the trunk lean.
+KEEP_ORIENTATION = ("leg_femur.L", "leg_femur.R", "arm_humerus.L", "arm_humerus.R", "skull")
 
 
 def bind_axial(parts, mirror_roots):
@@ -1387,7 +1389,7 @@ def axial_turn(rotation, obliquity):
 
 def pose_axial(parts, axial, lean_turn):
     """Turn the pelvis and the chest to the figure's angles; then put back the world
-    orientation of the thighs and upper arms, as they were with the pelvis at rest."""
+    orientation of the thighs, upper arms and head, as they were with the pelvis at rest."""
     for o, location, rotation in AXIAL["pelvis"]:
         o.rotation_quaternion, o.location = rotation, location
     bpy.context.view_layer.update()

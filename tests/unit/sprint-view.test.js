@@ -95,7 +95,7 @@ test('playback always identifies illustrated movement and display text contains 
     assert.match(labels.illustration, /not this client, not Bolt\./);
     for (const gap of ['Support phase from data', 'swing timing', 'are assumed', 'swing ankle is interpolated',
       'Arm swing is assumed, not measured', 'opposite thigh', 'Trunk', 'Pelvis and chest', 'read off a figure', 'Nagahara', 'late acceleration, not top speed',
-      'pelvic forward tilt is not shown', 'Flight height', 'step 1-4 angles are not shown', 'feet may slide',
+      'pelvic forward tilt is not shown', 'head keeps facing', 'forward as the chest turns (assumed)', 'Flight height', 'step 1-4 angles are not shown', 'feet may slide',
       'bend after touchdown by the measured amounts', 'when they bottom out is assumed', 'smooth curves (assumed shape)']) {
       assert.ok(labels.illustration.includes(gap), `label must name: ${gap}`);
     }
@@ -227,7 +227,9 @@ test('pelvis and chest move smoothly, and only from figure_read entries naming t
   const view = readFileSync(new URL('../../src/neucore/simulation/SprintView.js', import.meta.url), 'utf8');
   assert.match(view, /cycle\.axialAt\(phase\)/);
   // The thighs and upper arms keep their world orientation, so the pelvis cannot change a leg angle.
-  assert.match(view, /\[L\.thigh, R\.thigh, L\.arm, R\.arm\]/);
+  // Thighs, upper arms and the head keep their world orientation as the pelvis and chest turn.
+  assert.match(view, /\[L\.thigh, R\.thigh, L\.arm, R\.arm, head\]/);
+  assert.match(view, /getObjectByName\('GEO-skeletionskull'\)/);
 });
 
 test('the trunk turn puts the hip-to-notch line at the asked lean', () => {
