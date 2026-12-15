@@ -2,7 +2,7 @@
    NeuCore — Form Check (client, during a workout)
 
    Public surface (window.FormCheck):
-     supports(exerciseName)                  → true when a form check exists for it
+     supports()                              → true when this device has a camera to use
      open({ exerciseName, onUse(reps) })     → opens the camera dialog
 
    The phone camera is read in the browser with MediaPipe Pose Landmarker; the
@@ -23,8 +23,8 @@
   const MODEL_URL  = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
   const CUES = {
-    step_back: 'Step back so your hips, knees and feet are all in view.',
-    no_body:   'Cannot see you yet. Stand side-on to the camera.',
+    step_back: 'Step back so your whole body is in view.',
+    no_body:   'Cannot see you yet. Stand where the whole of you is in view.',
     go_deeper: 'That one was above the depth target. Only go as deep as feels comfortable for you.',
   };
 
@@ -56,9 +56,8 @@
     return landmarkerPromise;
   }
 
-  function supports(exerciseName) {
-    return typeof FormCheckEngine !== 'undefined' && FormCheckEngine.isSquat(exerciseName)
-      && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  function supports() {
+    return typeof FormCheckEngine !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
 
   function _build(exerciseName) {
@@ -74,12 +73,12 @@
         <div class="modal-body">
           <p data-fc="name" style="margin:0 0 8px;font-weight:600"></p>
           <p data-fc="intro" style="margin:0 0 10px;font-size:13px;color:var(--text-secondary)">
-            Prop your phone about 2 metres away and stand side-on, so your hips, knees and feet are in view.
+            ${FormCheckEngine.isSquat(exerciseName) ? 'Prop your phone about 2 metres away and stand side-on, so your hips, knees and feet are in view.' : 'Prop your phone about 2 metres away so your whole body is in view, side-on if you can.'}
             Stop if anything hurts.
           </p>
           <p data-fc="privacy" style="margin:0 0 10px;font-size:12px;color:var(--text-secondary)">
             The camera is read on this phone only. Nothing is recorded, uploaded or saved.
-            This counts your reps and shows your knee angle as a guide. It is not a medical measurement.
+            This counts your reps and shows a joint angle as a guide. It is not a medical measurement.
           </p>
           <div data-fc="stage" class="hidden" style="position:relative;border-radius:8px;overflow:hidden;aspect-ratio:4/3">
             <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)"></video>
@@ -102,20 +101,25 @@
     return modal;
   }
 
+  const _jointLabel = (joint) => { const j = joint || 'knee'; return j.charAt(0).toUpperCase() + j.slice(1); };
+
   function _resultMessage(s) {
     if (s.reps === 0) {
-      return s.shallow > 0
-        ? `No reps reached the depth target, so none were counted. Enter your reps by hand if you did them.`
+      if (s.shallow > 0) return 'No reps reached the depth target, so none were counted. Enter your reps by hand if you did them.';
+      return s.joint === null
+        ? 'I did not see enough movement to count. Enter your reps by hand if you did them.'
         : 'No reps counted. Enter your reps by hand if you did them.';
     }
-    const depth = s.deepestAngle != null ? `, deepest knee angle about ${s.deepestAngle}°` : '';
+    const detail = s.highestAngle != null
+      ? `, ${(s.joint || 'joint')} moving between about ${s.deepestAngle}° and ${s.highestAngle}°`
+      : (s.deepestAngle != null ? `, deepest knee angle about ${s.deepestAngle}°` : '');
     return s.reliable
-      ? `${s.reps} reps counted${depth}.`
-      : `${s.reps} reps counted${depth}. I lost sight of you for part of the set, so check the count before using it.`;
+      ? `${s.reps} reps counted${detail}.`
+      : `${s.reps} reps counted${detail}. I lost sight of you for part of the set, so check the count before using it.`;
   }
 
   function open({ exerciseName, onUse } = {}) {
-    if (!supports(exerciseName)) return;
+    if (!supports()) return;
     const modal = _build(exerciseName);
     const opener = document.activeElement;
     document.body.appendChild(modal);
@@ -141,12 +145,11 @@
     const onHide = () => { if (document.hidden && running) finishRun(); };
     document.addEventListener('visibilitychange', onHide);
 
-    function draw(lm, side) {
+    function draw(lm, points) {
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!lm) return;
-      const idx = FormCheckEngine.LM;
-      const pts = [lm[idx.hip[side]], lm[idx.knee[side]], lm[idx.ankle[side]]];
+      if (!lm || !points) return;
+      const pts = points.map((i) => lm[i]);
       ctx.strokeStyle = 'currentColor'; ctx.fillStyle = 'currentColor'; ctx.lineWidth = 4;
       ctx.beginPath();
       pts.forEach((p, i) => { const x = p.x * canvas.width, y = p.y * canvas.height; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
@@ -162,13 +165,9 @@
         const lm = res && res.landmarks && res.landmarks[0];
         const st = counter.push(lm, aspect);
         q('reps').textContent = String(st.reps);
-        q('angle').textContent = st.angle == null ? '' : `Knee ${Math.round(st.angle)}°`;
+        q('angle').textContent = st.angle == null ? '' : `${_jointLabel(st.joint)} ${Math.round(st.angle)}°`;
         setStatus(st.cue ? CUES[st.cue] : '');
-        if (lm && st.angle != null) {
-          const l = Math.min(lm[23].visibility || 0, lm[25].visibility || 0, lm[27].visibility || 0);
-          const r = Math.min(lm[24].visibility || 0, lm[26].visibility || 0, lm[28].visibility || 0);
-          draw(lm, l >= r ? 0 : 1);
-        } else draw(null, 0);
+        draw(lm, st.angle == null ? null : st.points);
       }
       raf = requestAnimationFrame(() => tick(landmarker));
     }
@@ -201,9 +200,9 @@
         canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
         q('intro').classList.add('hidden'); q('privacy').classList.add('hidden');
         q('stage').classList.remove('hidden'); q('stats').classList.remove('hidden');
-        counter = FormCheckEngine.createSquatCounter();
+        counter = FormCheckEngine.createCounter(exerciseName);
         q('reps').textContent = '0'; q('angle').textContent = '';
-        setStatus('Squat when you are ready.');
+        setStatus(FormCheckEngine.isSquat(exerciseName) ? 'Squat when you are ready.' : 'Start your first rep when you are ready.');
         q('start').classList.add('hidden'); q('stop').classList.remove('hidden');
         running = true; lastTs = -1;
         tick(landmarker);
