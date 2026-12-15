@@ -1,0 +1,144 @@
+{
+  "schema": "ast9.sprint_assessment_links/1",
+  "purpose": "Which assessment results the sprint report shows, and which sprint phases each is linked to. Every link cites an owner-approved NSCA line (N15-N20, docs/SPRINT_JUMP_SOURCE_SHEET.md). Paraphrased in our own words; no table is copied. The book gives no amounts, so no link changes the runner's movement.",
+  "book": "NSCA, Essentials of Strength Training and Conditioning, 4th ed.",
+  "approved": "owner, 2026-12-15",
+  "phases": {
+    "early_flight": "early flight",
+    "mid_flight": "mid flight",
+    "late_flight": "late flight",
+    "early_support": "early ground contact",
+    "late_support": "late ground contact"
+  },
+  "lines": {
+    "N15": {
+      "page": "p.261",
+      "text": "A short sprint from a standing start reflects acceleration; a longer sprint reflects maximum speed."
+    },
+    "N16": {
+      "page": "p.528",
+      "text": "Sprint speed is stride length times stride rate; force applied quickly and sound mechanics are the main limits on sprint speed."
+    },
+    "N17": {
+      "page": "p.531, figure 19.10",
+      "text": "Which joint works in each phase of a top-speed stride."
+    },
+    "N18": {
+      "page": "p.532, table 19.1",
+      "text": "For hamstring pain at speed the book lists limited mobility and an anteriorly tilted pelvis as causes; the hamstrings are loaded while lengthening in the swing."
+    },
+    "N19": {
+      "page": "p.321",
+      "text": "How range of motion affects performance depends on the activity: more range is not always better, and range without control does not make the most of it."
+    },
+    "N20": {
+      "page": "p.538",
+      "text": "Mobility is moving a limb through a desired range in motion; flexibility is a joint's total range. Posture and position are among the limits on performance."
+    }
+  },
+  "ranges": [
+    {
+      "id": "hip_extension",
+      "label": "Hip extension",
+      "unit": "deg",
+      "left": "hip_ext_l",
+      "right": "hip_ext_r",
+      "phases": [
+        "late_flight",
+        "early_support",
+        "late_support"
+      ],
+      "role": "The thigh moves backward from late flight through the whole ground contact.",
+      "source": "N17"
+    },
+    {
+      "id": "hip_flexion",
+      "label": "Hip flexion",
+      "unit": "deg",
+      "left": "hip_flex_l",
+      "right": "hip_flex_r",
+      "phases": [
+        "early_flight",
+        "mid_flight"
+      ],
+      "role": "After toe-off the thigh is braked, then driven forward.",
+      "source": "N17"
+    },
+    {
+      "id": "ankle_dorsiflexion",
+      "label": "Ankle dorsiflexion (knee-to-wall)",
+      "unit": "cm",
+      "left": "ankle_df_l",
+      "right": "ankle_df_r",
+      "phases": [
+        "early_support"
+      ],
+      "role": "In early ground contact the shin rotates forward over the ankle, controlled by the calf.",
+      "source": "N17"
+    }
+  ],
+  "findings": [
+    {
+      "id": "limited_hip_extension",
+      "label": "Limited hip extension (recorded finding)",
+      "phases": [
+        "late_flight",
+        "early_support",
+        "late_support"
+      ],
+      "source": "N17"
+    },
+    {
+      "id": "limited_df",
+      "label": "Limited ankle dorsiflexion (recorded finding)",
+      "phases": [
+        "early_support"
+      ],
+      "source": "N17"
+    }
+  ],
+  "sprint_segments": [
+    {
+      "segment": "0_10",
+      "label": "0-10 m",
+      "phase": "acceleration",
+      "source": "N15"
+    },
+    {
+      "segment": "fly_10",
+      "label": "Flying 10 m (30-40 m)",
+      "phase": "maximum speed",
+      "source": "N15"
+    },
+    {
+      "segment": "0_20",
+      "label": "0-20 m",
+      "phase": null,
+      "source": null
+    },
+    {
+      "segment": "10_20",
+      "label": "10-20 m (20 m time minus 10 m split)",
+      "phase": null,
+      "source": null
+    }
+  ],
+  "hop": {
+    "test_key": "sl_hop_dist",
+    "label": "Single-leg hop distance",
+    "unit": "cm",
+    "source": null
+  },
+  "not_linked": [
+    "hip internal and external rotation",
+    "hip abduction and adduction",
+    "tibial rotation",
+    "shoulder and arm ranges",
+    "Trendelenburg",
+    "single-leg balance",
+    "pronation and supination",
+    "thoracic and spinal findings",
+    "jumps other than the single-leg hop",
+    "hamstring pain (no form item yet; N18 waits for one)"
+  ]
+}
