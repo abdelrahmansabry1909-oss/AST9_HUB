@@ -625,6 +625,21 @@ def mirror_axial_bones(parts):
 # Body surface: the GLB's skin mesh (not individual muscles), fitted over the bones and
 # carried by them, in an opaque natural skin tone (owner's choice, 2026-12-14).
 SKIN_SRGB = (0.80, 0.55, 0.42)
+# Looks only, nothing measured: skin tone variation, hair and eyes. Positions are found on the
+# model (nose tip, eye pockets); sizes are typical adult values.
+SKIN_FLUSH_SRGB = (0.78, 0.47, 0.37)
+SKIN_SHADOW_SRGB = (0.66, 0.43, 0.32)
+SKIN_CREASE_SRGB = (0.42, 0.24, 0.17)
+HAIR_SRGB = (0.03, 0.022, 0.018)
+HAIRLINE_SOFT_M = 0.004
+# Hairline height above the eyes, by degrees round the head from the front: forehead, temple,
+# above the ear, behind the ear, nape.
+HAIRLINE_ABOVE_EYES_M = ((0.0, 0.07), (35.0, 0.068), (65.0, 0.052), (95.0, 0.035), (115.0, 0.02),
+                         (145.0, -0.012), (165.0, -0.036), (180.0, -0.045))
+EYE_RADIUS_M = 0.012              # adult eyeball, about 24 mm across
+EYE_SET_BACK_M = 0.003            # front of the eye this far behind the lids
+EYE_GAZE_DOWN_DEG = 10.0          # eyes on the track ahead, not the horizon (assumed)
+FACE = {}
 MAX_PUSH_M = 0.03               # a bigger "need" is a mis-test, not a real miss
 SKIN_CLEARANCE_M = 0.006          # skin kept at least this far outside every bone point
 BODY_NAME = "GEO-body_male_realistic"
@@ -650,13 +665,92 @@ def srgb_to_linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
+def linear_rgba(srgb):
+    return (*(srgb_to_linear(c) for c in srgb), 1.0)
+
+
+def mix_colour(nodes, links, factor, a, b):
+    """Colour a blended toward b by factor (a socket); a and b are sockets or RGBA tuples."""
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    sockets = {s.name: s for s in mix.inputs if s.type in ("RGBA", "VALUE") and s.enabled}
+    links.new(factor, sockets["Factor"])
+    for name, colour in (("A", a), ("B", b)):
+        if isinstance(colour, tuple):
+            sockets[name].default_value = colour
+        else:
+            links.new(colour, sockets[name])
+    return next(s for s in mix.outputs if s.type == "RGBA" and s.enabled)
+
+
+def rest_noise(nodes, links, scale, detail=2.0):
+    """Noise read at each vertex's rest position, so it stays on the skin as the body moves."""
+    rest = nodes.new("ShaderNodeAttribute")
+    rest.attribute_type, rest.attribute_name = "GEOMETRY", "rest_co"
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale
+    noise.inputs["Detail"].default_value = detail
+    links.new(rest.outputs["Vector"], noise.inputs["Vector"])
+    return noise.outputs["Fac"]
+
+
+def ramp(nodes, links, value, low, high, out_low=0.0, out_high=1.0):
+    node = nodes.new("ShaderNodeMapRange")
+    node.interpolation_type = "SMOOTHSTEP"
+    for name, v in (("From Min", low), ("From Max", high), ("To Min", out_low), ("To Max", out_high)):
+        node.inputs[name].default_value = v
+    links.new(value, node.inputs["Value"])
+    return node.outputs["Result"]
+
+
+def garment_depth(nodes, name):
+    attribute = nodes.new("ShaderNodeAttribute")
+    attribute.attribute_type, attribute.attribute_name = "GEOMETRY", name
+    return attribute.outputs["Fac"]
+
+
 def skin_material():
+    """Skin with blotchy tone, pores and darkened creases (ambient occlusion, which only
+    deepens the model's own folds: nothing is sculpted), plus buzz-cut hair and eyebrows
+    drawn from the 'hair' and 'brow' vertex depths."""
     mat = make_material("BodySkin", tuple(srgb_to_linear(c) for c in SKIN_SRGB), roughness=0.45)
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    for name, value in (("Subsurface Weight", 0.25), ("Subsurface Scale", 0.01),
-                        ("Subsurface Radius", (1.0, 0.35, 0.2))):
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    for name, value in (("Subsurface Weight", 0.3), ("Subsurface Scale", 0.006),
+                        ("Subsurface Radius", (1.0, 0.4, 0.25))):
         if name in bsdf.inputs:
             bsdf.inputs[name].default_value = value
+    tone = mix_colour(nodes, links, ramp(nodes, links, rest_noise(nodes, links, 22.0, 4.0), 0.35, 0.7, 0.0, 0.6),
+                      tuple(bsdf.inputs["Base Color"].default_value), linear_rgba(SKIN_FLUSH_SRGB))
+    tone = mix_colour(nodes, links, ramp(nodes, links, rest_noise(nodes, links, 260.0), 0.45, 0.7, 0.0, 0.25),
+                      tone, linear_rgba(SKIN_SHADOW_SRGB))
+    stubble = ramp(nodes, links, rest_noise(nodes, links, 2400.0), 0.3, 0.6, 0.65, 0.95)
+    hair = nodes.new("ShaderNodeMath")
+    hair.operation = "MULTIPLY"
+    links.new(ramp(nodes, links, garment_depth(nodes, "hair"), 0.0, HAIRLINE_SOFT_M), hair.inputs[0])
+    links.new(stubble, hair.inputs[1])
+    tone = mix_colour(nodes, links, hair.outputs["Value"], tone, linear_rgba(HAIR_SRGB))
+    brow = nodes.new("ShaderNodeMath")
+    brow.operation = "MULTIPLY"
+    links.new(ramp(nodes, links, garment_depth(nodes, "brow"), 0.0, 0.0012), brow.inputs[0])
+    links.new(stubble, brow.inputs[1])
+    tone = mix_colour(nodes, links, brow.outputs["Value"], tone, linear_rgba(HAIR_SRGB))
+    occlusion = nodes.new("ShaderNodeAmbientOcclusion")
+    occlusion.inputs["Distance"].default_value = 0.04
+    links.new(tone, occlusion.inputs["Color"])
+    crease = mix_colour(nodes, links, ramp(nodes, links, occlusion.outputs["AO"], 0.0, 1.0, 1.0, 0.0),
+                        tone, linear_rgba(SKIN_CREASE_SRGB))
+    links.new(crease, bsdf.inputs["Base Color"])
+    matte = nodes.new("ShaderNodeMath")
+    matte.operation = "MAXIMUM"
+    links.new(ramp(nodes, links, rest_noise(nodes, links, 60.0), 0.3, 0.7, 0.38, 0.55), matte.inputs[0])
+    links.new(ramp(nodes, links, garment_depth(nodes, "hair"), 0.0, HAIRLINE_SOFT_M, 0.0, 0.75), matte.inputs[1])
+    links.new(matte.outputs["Value"], bsdf.inputs["Roughness"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.0004
+    links.new(rest_noise(nodes, links, 900.0), bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mat.surface_render_method = "DITHERED"
     return mat
 
@@ -950,6 +1044,34 @@ def bind_with_automatic_weights(body, rig):
     bind_unweighted_to_nearest_bone(body, rig)
 
 
+def tie_face_to_skull(body, parts):
+    """Automatic weights tie the face only 50-70% to the head (the chest bone ends at the skull's
+    base, level with the mouth), so a head held still while the chest turns sheared the face
+    off the skull. Share each vertex's head-plus-chest weight by which bone is nearer, the skull
+    (with the jaw) or the neck vertebrae: the face follows the skull, the neck blends."""
+    from mathutils.kdtree import KDTree
+    def tree_of(names):
+        points = skeleton_points(1, [parts[n] for n in names])
+        tree = KDTree(len(points))
+        for i, point in enumerate(points):
+            tree.insert(point, i)
+        tree.balance()
+        return tree
+    skull = tree_of([parts["skull"].name.replace("GEO-skeletion.", ""), *(o.name.replace("GEO-skeletion.", "") for o in parts["skull"].children_recursive if o.type == "MESH")])
+    neck = tree_of([f"spine_cervical_c{i}" for i in range(1, 8)] + ["spine_thoracic_t1"])
+    head, chest = body.vertex_groups["head"], body.vertex_groups["chest"]
+    for v in body.data.vertices:
+        weights = {body.vertex_groups[g.group].name: g.weight for g in v.groups}
+        total = weights.get("head", 0.0) + weights.get("chest", 0.0)
+        if total == 0.0:
+            continue
+        near_skull, near_neck = skull.find(v.co)[2], neck.find(v.co)[2]
+        share = max(0.0, min(1.0, (near_neck / (near_skull + near_neck) - 0.35) / 0.3))
+        share = share * share * (3.0 - 2.0 * share)
+        head.add([v.index], total * share, "REPLACE")
+        chest.add([v.index], total * (1.0 - share), "REPLACE")
+
+
 def bake_deformation(body):
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -1035,6 +1157,7 @@ def build_body_surface(body, parts):
         con.target = parts[follows]
         con.inverse_matrix = parts[follows].matrix_world.inverted()
     bind_with_automatic_weights(body, arm)
+    tie_face_to_skull(body, parts)
     # Dual-quaternion skinning keeps a bending knee or ankle from collapsing inward, which
     # is what let the kneecap and shin show through mid-stride with plain linear skinning.
     for modifier in body.modifiers:
@@ -1109,6 +1232,124 @@ def kit_material():
     return mat
 
 
+def find_face(points, labels):
+    """On the rest skin (the model faces -Y): the head's vertical axis, and each eye's centre,
+    placed EYE_SET_BACK_M behind the lids of its pocket. A pocket is the skin a few mm behind
+    its surroundings, beside and above the nose tip."""
+    from mathutils.kdtree import KDTree
+    head = [p for p, lab in zip(points, labels) if lab == "head"]
+    nose = max(head, key=lambda p: -p.y)
+    axis = centroid(head)
+    near_eyes = [p for p in head if nose.z + 0.008 < p.z < nose.z + 0.068 and 0.010 < abs(p.x - axis.x) < 0.055]
+    tree = KDTree(len(near_eyes))
+    for i, p in enumerate(near_eyes):
+        tree.insert(Vector((p.x, 0.0, p.z)), i)
+    tree.balance()
+    eyes = []
+    for side in (1.0, -1.0):
+        pocket, lids = [], []
+        for p in near_eyes:
+            if side * (p.x - axis.x) < 0:
+                continue
+            front = max(-near_eyes[i].y for _, i, _ in tree.find_range(Vector((p.x, 0.0, p.z)), 0.008))
+            if 0.004 < front + p.y < 0.03 and -nose.y - front < 0.05:
+                pocket.append(p)
+                lids.append(front)
+        lids.sort()
+        middle = centroid(pocket)
+        eyes.append(Vector((middle.x, -(lids[len(lids) // 2] - EYE_SET_BACK_M - EYE_RADIUS_M), middle.z)))
+    return {"axis": axis, "eyes": eyes}
+
+
+def hair_depth(point, face):
+    """Metres inside the hairline (negative outside): the hairline rises from the nape to the
+    forehead as given round the head by HAIRLINE_ABOVE_EYES_M."""
+    eye_z = sum(e.z for e in face["eyes"]) / 2
+    offset = point - face["axis"]
+    degrees = math.degrees(math.atan2(abs(offset.x), -offset.y))
+    table = HAIRLINE_ABOVE_EYES_M
+    for (a0, h0), (a1, h1) in zip(table, table[1:]):
+        if degrees <= a1:
+            t = (degrees - a0) / (a1 - a0)
+            return point.z - eye_z - (h0 + (h1 - h0) * t * t * (3.0 - 2.0 * t))
+    return point.z - eye_z - table[-1][1]
+
+
+def brow_depth(point, face):
+    """Metres inside an eyebrow: an arch about 17 mm above each eye, thick at the nose end and
+    thin at the temple, on the front of the face only."""
+    best = OUTSIDE_M
+    for eye in face["eyes"]:
+        out = (point.x - eye.x) * (1.0 if eye.x > face["axis"].x else -1.0)
+        if not -0.018 < out < 0.026 or point.y > eye.y:
+            continue
+        arch = 0.016 + 0.004 * (1.0 - ((out - 0.008) / 0.022) ** 2)
+        half = 0.0045 - 0.0027 * (out + 0.018) / 0.044
+        best = max(best, min(half - abs(point.z - eye.z - arch), out + 0.018, 0.026 - out))
+    return best
+
+
+def dress_head(body, parts, points, labels):
+    """At rest: the 'hair' and 'brow' depths the skin material draws, each vertex's rest
+    position for the skin's noise, and where the eyes go."""
+    face = find_face(points, labels)
+    for name, depth in (("hair", hair_depth), ("brow", brow_depth)):
+        attribute = body.data.attributes.new(name, "FLOAT", "POINT")
+        attribute.data.foreach_set("value", [depth(p, face) if lab == "head" else OUTSIDE_M
+                                             for p, lab in zip(points, labels)])
+    rest = body.data.attributes.new("rest_co", "FLOAT_VECTOR", "POINT")
+    rest.data.foreach_set("vector", [c for p in points for c in p])
+    FACE.update(face, skull_rest=parts["skull"].matrix_world.copy())
+
+
+def eye_material():
+    """White, a brown iris 12 mm across and a 4 mm pupil, laid out by the angle from the eye's
+    own +Z, which points where the eye looks."""
+    mat = make_material("Eye", (1.0, 1.0, 1.0), roughness=0.06)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    coords = nodes.new("ShaderNodeTexCoord")
+    unit = nodes.new("ShaderNodeVectorMath")
+    unit.operation = "NORMALIZE"
+    links.new(coords.outputs["Object"], unit.inputs[0])
+    along = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(unit.outputs["Vector"], along.inputs[0])
+    colours = nodes.new("ShaderNodeValToRGB")
+    stops = ((0.0, (0.72, 0.68, 0.64)), (0.850, (0.74, 0.70, 0.66)), (0.866, (0.06, 0.04, 0.03)),
+             (0.880, (0.24, 0.13, 0.06)), (0.980, (0.16, 0.09, 0.04)), (0.986, (0.01, 0.01, 0.01)))
+    elements = colours.color_ramp.elements
+    while len(elements) < len(stops):
+        elements.new(0.5)
+    for element, (at, srgb) in zip(elements, stops):
+        element.position, element.color = at, linear_rgba(srgb)
+    links.new(along.outputs["Z"], colours.inputs["Fac"])
+    links.new(colours.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
+    return mat
+
+
+def add_eyes(parts):
+    """Eyes in the pockets found at rest, riding on the skull and looking down the track a little
+    below the horizon (assumed: the model has no eyes)."""
+    pose_at(parts, 0.0)
+    bpy.context.view_layer.update()
+    skull = parts["skull"]
+    rest_to_now = skull.matrix_world @ FACE["skull_rest"].inverted()
+    material = eye_material()
+    for eye, side in zip(FACE["eyes"], ("L", "R")):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=EYE_RADIUS_M, segments=32, ring_count=16,
+                                             location=rest_to_now @ eye)
+        ball = bpy.context.active_object
+        ball.name = f"Eye.{side}"
+        ball.rotation_mode = "QUATERNION"
+        gaze = Quaternion((1.0, 0.0, 0.0), math.radians(EYE_GAZE_DOWN_DEG)) @ FORWARD
+        ball.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(gaze)
+        ball.data.materials.append(material)
+        ball.data.polygons.foreach_set("use_smooth", [True] * len(ball.data.polygons))
+        bpy.context.view_layer.update()
+        world = ball.matrix_world.copy()
+        ball.parent = skull
+        ball.matrix_world = world
+
+
 def dress_body(body, parts):
     """At rest, after the fit: store each vertex's depth inside the shirt and the shorts, and
     lift garment vertices off the skin, easing from 0 at the hem to FABRIC_LIFT_M 1 cm in."""
@@ -1116,6 +1357,7 @@ def dress_body(body, parts):
     points = [v.co.copy() for v in body.data.vertices]
     labels = label_vertices(points, segment_lines(marks))
     depths = [inside_garments(p, lab, marks) for p, lab in zip(points, labels)]
+    dress_head(body, parts, points, labels)
     for index, garment in enumerate(("shirt", "shorts")):
         attribute = body.data.attributes.new(garment, "FLOAT", "POINT")
         attribute.data.foreach_set("value", [d[index] for d in depths])
@@ -1192,6 +1434,7 @@ def import_runner(glb_path):
     bind_trunk(parts)
     bind_axial(parts, mirror_roots)
     push_skin_for_turned_chest(body, parts)
+    add_eyes(parts)
     for o in glb_rigs:
         bpy.data.objects.remove(o, do_unlink=True)
     runner = bpy.data.objects.new("Runner", None)
