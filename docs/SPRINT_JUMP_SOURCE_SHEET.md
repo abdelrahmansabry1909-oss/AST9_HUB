@@ -56,6 +56,12 @@ Page numbers are the book's printed pages unless marked "ch.".
 | N12 | Change-of-direction regime | shallow cuts under 75 deg with contact under about 250 ms behave like speed work; cuts at or above 75 deg often exceed 250 ms | ch.19, agility | wording of a label only | owner, 2026-12-13 |
 | N13 | Change-of-direction cues | low centre of mass, more knee flexion entering the cut, little trunk rotation, more lateral trunk tilt in 180 deg turns | ch.19 | marker semantics, no angle | owner, 2026-12-13 |
 | N14 | Static squat jump start | 90 deg hip and 90 deg knee flexion | ch.18 | start pose of a squat jump | owner, 2026-12-13 |
+| N15 | What a sprint split measures | a short sprint from a standing start reflects acceleration; a longer sprint reflects maximum speed | p.261 | label the 0-10 m split acceleration and the flying 30-40 m maximum speed (sprint report) | owner, 2026-12-15 |
+| N16 | What sprint speed is made of | stride length times stride rate; quickly applied force and sound mechanics are the main limits | p.528 | one explanatory line in the sprint report, no number | owner, 2026-12-15 |
+| N17 | Joint actions by phase at top speed (as N7) | which joint works in each phase, no angles | p.531, figure 19.10 | link each assessed joint to the phases it works in (sprint report highlight only) | owner, 2026-12-15 |
+| N18 | Hamstring pain at speed | listed causes: limited mobility, anterior pelvic tilt; loaded while lengthening in the swing | p.532, table 19.1, one row | sprint report line if a hamstring pain item is recorded (no form item yet) | owner, 2026-12-15 |
+| N19 | Range of motion and performance | depends on the activity; more is not always better; range without control does not maximise it | p.321 | caveat at the top of the sprint report | owner, 2026-12-15 |
+| N20 | Mobility vs flexibility; posture | mobility = moving through a desired range in motion, flexibility = total range; posture is one limit on performance | p.538 | wording of the report's range section | owner, 2026-12-15 |
 
 **Population values seen but NOT proposed for use** (D8 risk: they are
 elite-versus-novice norms): max velocity about 12.6 vs 11.3 m/s, stride rate
@@ -65,6 +71,11 @@ athlete" illustration, which needs a separate owner decision.
 
 **What the book does not contain:** hip, knee or ankle angle curves across a
 stride, a jump, a landing or a shuffle. It cannot supply per-phase angles.
+
+**N15 to N20 approved 2026-12-15 for the sprint assessment report** (`docs/data/sprint_assessment_links.json`,
+`src/neucore/simulation/sprintAssessmentReport.js`). The book gives no amounts for any of them, so under the
+owner's rule (change the movement only where the book gives the size) no finding changes the runner's movement;
+findings only highlight the joint and phases. D8 stays: own values, left/right difference and own change only.
 
 ## 3. DROPPED: literature candidates (owner chose NSCA only; never verified, never use)
 

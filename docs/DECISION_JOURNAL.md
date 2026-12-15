@@ -186,6 +186,54 @@ distinguish a served file from a fallback page.
 **Rule:** probe content-type and the first bytes of the body, never status alone. For build
 output use a dumb static server with no fallback.
 
+### C9 — "The ankle hits the study's values exactly" (sprint figure)
+
+**Claimed:** the sprint figure's ankle matched the study (123.2 deg at foot strike, 147.3 at
+toe-off), with the model's rest ankle at 91.1 deg.
+
+**Actually:** the 91.1 rest used a heel-to-third-metatarsal foot. The paper's foot is ankle to
+fifth metatarsal head (its Methods endpoint list; Figure 1B). Every frame drew the foot 33 deg
+too far toes-down. The owner saw it as feet that looked too pointed and "ground contact fails".
+
+**Why it misled me:** the table's ankle is 180 + shank - foot, so *any* foot line reproduces the
+table once the rest is measured on that same line. The check was circular: it could not tell a
+right foot line from a wrong one. I then quoted a second circular check (62.0 / -20.7 against
+the table's foot angles) as proof of the fix.
+
+**Corrected thought:** the agreement only proves the arithmetic. The evidence for the line is
+the paper's own definition, and when the paper's text is silent, the figure has to be read
+before the angle is drawn.
+
+**Rule:** when a model segment stands in for a study's segment, cite the study's endpoints for
+it. A match computed from a value calibrated on that same segment proves nothing.
+
+
+### C10 — "The head now stays within 0.23 deg of facing forward" (sprint figure)
+
+**Claimed:** in commit fb39b09 (local, not pushed) and D23: keeping the skull's world
+orientation through the pelvis/chest turn holds the head "within 0.23 deg (Blender) and 0.22
+deg (three.js)".
+
+**Actually:** nothing reset the skull's rotation between frames. The keep step restores the
+orientation a bone had when the step starts; for the thighs and upper arms that is a fresh
+pose, for the skull it was the previous frame's correction. The error built up frame on frame:
+17-31 deg of yaw in Blender, up to 180 deg in three.js. My own face close-ups showed it,
+before any of it was pushed.
+
+**Why it misled me:** the check compared the head with and without the turn, posed one after
+the other through the same code. Both carried the same leftover, so the difference was small.
+A relative check cannot see an error common to both arms. The three.js figure was also first
+read off a quaternion that is unreliable on the model's unevenly scaled spine.
+
+**Corrected thought:** the claim was about where the head points, so measure that against the
+track: the eye line's yaw and roll in world space, over consecutive frames for two laps. After
+resetting the kept bones each frame: at most 0.14/0.30 deg (Blender), 0.12/0.22 deg (three.js);
+with the reset removed, three.js reaches 180 deg, so the check can fail.
+
+**Rule:** when a step restores a saved state, check that the state it saves is fresh every
+frame. Verify an orientation absolutely, in sequence, not as a difference of two runs that share
+history.
+
 ---
 
 ## 4. Patterns

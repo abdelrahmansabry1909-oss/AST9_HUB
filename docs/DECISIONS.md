@@ -239,3 +239,78 @@
   and says so. D21's colour exception covers this view's scene and nothing else.
 - **Status:** In force from 2026-12-14. It needs a real signed-in smoke by an admin and a
   coach before D6 (no public launch until smoked) is met for it.
+
+## D23 — The sprint figure runs a labelled reference cycle built only from the sourced table
+- **Rationale:** on 2026-12-14 the owner replaced the frozen figure (PR #266) with a reference
+  cycle. The legs follow published group means (Miyashiro 2019, 79 sprinters at 9.9 m/s), not
+  this client and not Bolt. Every drawn angle comes from `docs/data/sprint_kinematics.json`.
+- **Consequence:** support (foot strike to toe-off) is drawn from the measured events. The
+  swing back is smooth but assumed: its timing and path are "assumed" entries, kept separate
+  from "measured" and "derived", and the on-screen label says so. The trunk leans forward by the
+  lean the study's hip and thigh angles imply (15.1 deg at foot strike, 12.3 at toe-off; trunk =
+  greater trochanter to suprasternal notch, the paper's 4-segment model), joined by an assumed
+  smooth path. These two values were marked "do not draw" until the owner approved drawing them
+  on 2026-12-14, after the paper's Methods confirmed its trunk segment. Since 2026-12-15 (owner:
+  "still robotic at pelvis and spine") the pelvis and chest turn and tilt sideways each step,
+  from a second study: Nagahara et al., ISBS proceedings pp. 381-384 (12 sprinters, 3D capture
+  over 60 m). It prints no numbers, so the foot-strike and toe-off values were read by eye off
+  its Figure 2 at steps 20-25 (about +/-2 deg): late acceleration, not top speed, and a
+  different group. They are a separate provenance class, `figure_read`. The pelvis turns about
+  the hip-joint midpoint and the chest adds the thorax-minus-pelvis turn at the lumbosacral
+  joint; the thighs and upper arms keep their world orientation, so no leg or arm angle
+  changes (measured: 0.0000 deg in Blender and three.js). Pelvic forward tilt is not drawn.
+  Since 2026-12-15 (owner: "head steady, eyes forward") the head keeps its turn and side tilt
+  too, so it faces down the track while the chest turns under it (it turned up to 16.5 deg with
+  the chest before; now within 0.3 deg of yaw and roll against the track in both engines,
+  measured over consecutive frames; see DECISION_JOURNAL C10 for the first, wrong figure). It
+  still pitches with the trunk lean.
+  Assumed, not measured (`assumed.head.turn_against_track`; `gap.head_orientation` stays null).
+  The Blender renders (only) also give the runner eyes, eyebrows, buzz-cut hair and varied skin
+  tone: looks, not data. The model has no eyes, so eyeballs sit in its eye pockets looking 10 deg
+  below level down the track (assumed). The face skin is tied to the skull so it follows the
+  steady head. No muscle relief is added: the model has no normal maps.
+  Also assumed, looks only: the lips closed, eyelids over the top of the iris with a lash line,
+  and a crew-neck shirt (neckline drawn per pixel round the neck, lower at the front). Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
+  assumed stand-in: each upper arm copies the opposite thigh's table angle (arms counter the
+  legs, Hinrichs 1987) and the elbow eases from 125 to 110 deg as the arm comes forward. These
+  are "assumed" entries chosen by eye on this model, labelled on screen as not measured.
+  Since 2026-12-14 (owner: "robotic ... ground contact fails") keys are joined by monotone
+  cubic curves, not straight lines, so joint speed carries through each key without passing a
+  measured extreme; the knee and ankle bend after touchdown by the measured 13.6 and 19.1 deg
+  (derived minima, assumed timing chosen to stay under the measured peak velocities); and the
+  foot segment is the paper's ankle to fifth metatarsal head (Figure 1B), which moved the
+  model's rest ankle from 91.1 to 124.1 deg (the old value drew the foot 33 deg too far
+  toes-down). The Blender runner also plants the ball of the stance foot and flies the body
+  under gravity for the measured flight time, and plays 4x slower than real time; the app keeps
+  the client's recorded speed, so there the feet may still slide. The step 1-4 angles are not
+  shown. The start appears only as set-position knees and block timings, in text.
+  The cycle is never compared with the client: no grade, norm or percentile (D4, D5, D8).
+  Tests fail if an angle has no table entry, if the events are missed, or if a rate exceeds
+  its measured peak. The app (`SprintView.js`) and the Blender runner (`build_stadium.py`)
+  draw the same keyframes.
+- **Status:** Accepted 2026-12-14. Before launch it needs a real signed-in smoke by an admin
+  and a coach (D6), as D22 does.
+
+## D24 — The sprint report reads the assessment through NSCA lines only, and never moves the runner
+
+- **Context:** The owner asked for a sprint report built from assessment results, sourced from
+  approved books only, not guessed (2026-12-15). Choices: NSCA 4th ed. only; keep D8; change the
+  runner only where the book gives the size of the change; inputs are the rehab assessment and
+  the athletic tests.
+- **Decision:** `docs/data/sprint_assessment_links.json` links each result the book ties to
+  sprinting to the phases it names, citing the owner-approved lines N15-N20
+  (`docs/SPRINT_JUMP_SOURCE_SHEET.md`). `buildSprintAssessmentReport()` in
+  `src/neucore/simulation/sprintAssessmentReport.js` returns the client's own values, the
+  left/right difference and the change since the previous assessment, plus which joints, sides
+  and phases to highlight. Linked: hip extension, hip flexion, knee-to-wall ankle dorsiflexion
+  (cm), the `limited_hip_extension` and `limited_df` gait findings, the 0-10 m split
+  (acceleration) and the flying 10 m (maximum speed). Everything else the assessment holds
+  stays out of the sprint report.
+- **Consequences:** The book gives no amounts, so no result changes the runner's movement
+  (`movementChanged: false`). Two links are our reading, told to the owner: the flying
+  30-40 m split is labelled maximum speed although page 261 names a 40-yard sprint, and hip
+  flexion range is tied to mid flight, where figure 19.10 has the thigh driven forward. No
+  hamstring-pain input exists, so N18 is unused. Gait findings carry no side. The report
+  screen and the highlight are frontend work for the main session. D8 holds: no grade, norm,
+  percentile or comparison with the reference runner.
+- **Status:** Accepted 2026-12-15 (data and functions only; no screen yet).

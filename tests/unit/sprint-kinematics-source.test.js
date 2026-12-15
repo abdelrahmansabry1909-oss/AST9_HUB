@@ -9,7 +9,7 @@ const study = readFileSync(new URL(`../../${table.study}`, import.meta.url), 'ut
 const byId = new Map(table.entries.map((entry) => [entry.id, entry]));
 const value = (id) => byId.get(id).value;
 
-const PROVENANCE = new Set(['measured', 'derived', 'unsourced']);
+const PROVENANCE = new Set(Object.keys(table.provenance_values));
 
 // Split the study at its "## <n>." headings so a number is only accepted from the
 // section its entry cites, not from anywhere in the file.
@@ -44,6 +44,7 @@ const FORMULAS = {
   reciprocal: ([a]) => 1 / a,
   ratio: ([a, b]) => a / b,
   sum: ([a, b]) => a + b,
+  difference: ([a, b]) => a - b,
   step_over_stride: ([stepHz, cycleHz]) => 1 / (stepHz / cycleHz),
   trunk_from_hip_and_thigh: ([hip, thigh]) => 180 - hip - thigh,
 };
@@ -90,6 +91,31 @@ test('unsourced entries carry no number, so nothing can draw them as fact', () =
   for (const entry of gaps) assert.equal(entry.value, null, `${entry.id}: unsourced must be null`);
 });
 
+test('assumed placeholders are numbers with a reason and never pose as study values', () => {
+  const assumed = table.entries.filter((e) => e.provenance === 'assumed');
+  assert.ok(assumed.length > 0);
+  for (const entry of assumed) {
+    assert.equal(typeof entry.value, 'number', `${entry.id}: assumed value must be a number`);
+    assert.ok(entry.id.startsWith('assumed.'), `${entry.id}: assumed ids must say so`);
+    assert.ok(entry.note?.length > 20, `${entry.id}: assumed values need a written reason`);
+    assert.equal(entry.source, undefined, `${entry.id}: an assumption cannot cite a source`);
+  }
+});
+
+test('figure readings name their source, their figure and their reading error', () => {
+  const read = table.entries.filter((e) => e.provenance === 'figure_read');
+  assert.equal(read.length, 8);
+  for (const entry of read) {
+    assert.ok(entry.id.startsWith('figure.'), `${entry.id}: figure readings must say so`);
+    assert.ok(table.sources[entry.source], `${entry.id}: unknown source ${entry.source}`);
+    assert.match(entry.figure, /^Figure \d+[a-z]?$/, `${entry.id}: name the figure panel`);
+    assert.equal(typeof entry.value, 'number');
+    assert.ok(entry.read_error_deg > 0, `${entry.id}: state the reading error`);
+    assert.ok(Math.abs(entry.value) <= 25, `${entry.id}: outside the figure's axis`);
+  }
+  assert.match(table.sources.nagahara_isbs, /late acceleration, not top speed/);
+});
+
 test('the gaps named in the study stay listed as gaps', () => {
   for (const id of [
     'gap.top_speed.trunk_lean', 'gap.arm_swing', 'gap.pelvis_tilt_and_rotation',
@@ -100,11 +126,11 @@ test('the gaps named in the study stay listed as gaps', () => {
   }
 });
 
-test('implied trunk lean is derived and marked not drawable', () => {
+test('implied trunk lean is derived and names the paper\'s trunk line', () => {
   for (const entry of table.entries.filter((e) => /trunk/.test(e.id) && e.id.startsWith('top.'))) {
     assert.equal(entry.provenance, 'derived');
-    assert.equal(entry.drawable, false, `${entry.id} must not be drawable`);
   }
+  assert.match(byId.get('top.trunk_lean_implied_foot_strike').note, /greater trochanter to suprasternal/);
 });
 
 // Internal consistency: these hold only if the numbers were copied correctly and the

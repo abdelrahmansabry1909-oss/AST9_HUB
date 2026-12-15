@@ -114,6 +114,10 @@ Two layers, both self-referential:
    need an approved source; until then the raw difference is shown without a
    verdict.
 
+**Built 2026-12-15 (D24):** the report half of 6.2 is `buildSprintAssessmentReport()`, driven by
+`docs/data/sprint_assessment_links.json` and NSCA lines N15-N20. NSCA gives no amounts, so the runner's
+movement is not modified by any finding; findings only highlight joints and phases.
+
 ### 6.3 Catalogue additions (backend, mine)
 
 `test_key` is free text and `test_order` is jsonb, so new keys need **no schema
