@@ -192,6 +192,7 @@ function bindAxial(skeleton) {
     .map((object) => ({ object, position: object.position.clone(), quaternion: object.quaternion.clone() }));
   const head = skeleton._gltfRoot.getObjectByName('GEO-skeletionskull');
   const kept = [L.thigh, R.thigh, L.arm, R.arm, head].filter(Boolean);
+  const keptRest = kept.map((bone) => bone.quaternion.clone());
   const turnLocal = new THREE.Quaternion();
   const parentBefore = new Map();
   const parentChange = new THREE.Matrix4();
@@ -202,6 +203,9 @@ function bindAxial(skeleton) {
         object.position.copy(position);
         object.quaternion.copy(quaternion);
       }
+      // turn() keeps the orientation these bones have when it starts; start them from rest, or
+      // the head (which nothing else poses) would carry the last frame's turn on.
+      kept.forEach((bone, i) => bone.quaternion.copy(keptRest[i]));
     },
     chestTurn(angles) {
       return worldTurn(angles.thorax_rotation - angles.pelvis_rotation, angles.thorax_obliquity - angles.pelvis_obliquity);

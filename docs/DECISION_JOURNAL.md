@@ -207,6 +207,32 @@ before the angle is drawn.
 **Rule:** when a model segment stands in for a study's segment, cite the study's endpoints for
 it. A match computed from a value calibrated on that same segment proves nothing.
 
+
+### C10 — "The head now stays within 0.23 deg of facing forward" (sprint figure)
+
+**Claimed:** in commit fb39b09 (local, not pushed) and D23: keeping the skull's world
+orientation through the pelvis/chest turn holds the head "within 0.23 deg (Blender) and 0.22
+deg (three.js)".
+
+**Actually:** nothing reset the skull's rotation between frames. The keep step restores the
+orientation a bone had when the step starts; for the thighs and upper arms that is a fresh
+pose, for the skull it was the previous frame's correction. The error built up frame on frame:
+17-31 deg of yaw in Blender, up to 180 deg in three.js. Owner-facing face close-ups showed it.
+
+**Why it misled me:** the check compared the head with and without the turn, posed one after
+the other through the same code. Both carried the same leftover, so the difference was small.
+A relative check cannot see an error common to both arms. The three.js figure was also first
+read off a quaternion that is unreliable on the model's unevenly scaled spine.
+
+**Corrected thought:** the claim was about where the head points, so measure that against the
+track: the eye line's yaw and roll in world space, over consecutive frames for two laps. After
+resetting the kept bones each frame: at most 0.14/0.30 deg (Blender), 0.12/0.22 deg (three.js);
+with the reset removed, three.js reaches 180 deg, so the check can fail.
+
+**Rule:** when a step restores a saved state, check that the state it saves is fresh every
+frame. Verify an orientation absolutely, in sequence, not as a difference of two runs that share
+history.
+
 ---
 
 ## 4. Patterns

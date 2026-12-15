@@ -230,6 +230,9 @@ test('pelvis and chest move smoothly, and only from figure_read entries naming t
   // Thighs, upper arms and the head keep their world orientation as the pelvis and chest turn.
   assert.match(view, /\[L\.thigh, R\.thigh, L\.arm, R\.arm, head\]/);
   assert.match(view, /getObjectByName\('GEO-skeletionskull'\)/);
+  // The kept bones start each frame from rest; without this the head, which nothing else poses,
+  // carried each frame's correction into the next and spun (DECISION_JOURNAL C10).
+  assert.match(view, /kept\.forEach\(\(bone, i\) => bone\.quaternion\.copy\(keptRest\[i\]\)\)/);
 });
 
 test('the trunk turn puts the hip-to-notch line at the asked lean', () => {

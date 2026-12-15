@@ -1431,6 +1431,10 @@ def pose_at(parts, p):
     Signs measured on this model in Blender 5.1: +bend on the femur tips the thigh back,
     on the tibula flexes the knee, on the talus plantarflexes the ankle."""
     rest = CYCLE.rest
+    # The turn of pose_axial keeps the world orientation these bones had before it; start them
+    # from rest, or the head (which nothing else poses) would carry the last frame's turn on.
+    for name in KEEP_ORIENTATION:
+        parts[name].rotation_quaternion = REST[parts[name].name]
     trunk_turn = pose_trunk(CYCLE.trunk_at(p))
     for side, shift in (("L", 0.0), ("R", CYCLE.opposite_leg_offset)):
         leg = CYCLE.leg_at(p + shift)

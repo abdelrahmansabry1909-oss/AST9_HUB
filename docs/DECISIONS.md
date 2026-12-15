@@ -261,7 +261,9 @@
   changes (measured: 0.0000 deg in Blender and three.js). Pelvic forward tilt is not drawn.
   Since 2026-12-15 (owner: "head steady, eyes forward") the head keeps its turn and side tilt
   too, so it faces down the track while the chest turns under it (it turned up to 16.5 deg with
-  the chest before; now within 0.23 deg in both engines). It still pitches with the trunk lean.
+  the chest before; now within 0.3 deg of yaw and roll against the track in both engines,
+  measured over consecutive frames; see DECISION_JOURNAL C10 for the first, wrong figure). It
+  still pitches with the trunk lean.
   Assumed, not measured (`assumed.head.turn_against_track`; `gap.head_orientation` stays null). Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
   assumed stand-in: each upper arm copies the opposite thigh's table angle (arms counter the
   legs, Hinrichs 1987) and the elbow eases from 125 to 110 deg as the arm comes forward. These
