@@ -854,7 +854,7 @@ def fit_segments(body, parts):
 REST_LABELS = {}
 
 
-def skin_fit_report(body, parts, points=None):
+def skin_fit_report(body, parts, points=None, only=None):
     """Bone points outside the outer skin of the segments that should cover them:
     {part base name: [count, outside, deepest m]} and the per-face needs used for pushing.
     With no points, measures the rest mesh and records its labels; posed points (the same
@@ -879,6 +879,8 @@ def skin_fit_report(body, parts, points=None):
         if not o.name.startswith("GEO-skeletion.") or o.type != "MESH":
             continue
         name = o.name.replace("GEO-skeletion.", "").replace("_mirror", "")
+        if only is not None and name.split(".")[0] not in only:
+            continue
         tree, faces = tree_for(part_segments(name))
         row = stats[name.split(".")[0]]
         for v in list(o.data.vertices)[::2]:
@@ -1189,6 +1191,7 @@ def import_runner(glb_path):
     bind_arms(parts)
     bind_trunk(parts)
     bind_axial(parts, mirror_roots)
+    push_skin_for_turned_chest(body, parts)
     for o in glb_rigs:
         bpy.data.objects.remove(o, do_unlink=True)
     runner = bpy.data.objects.new("Runner", None)
@@ -1349,6 +1352,31 @@ def bind_axial(parts, mirror_roots):
         pelvis=[(o, o.location.copy(), o.rotation_quaternion.copy()) for o in pelvis],
         kept={name: (parts[name].location.copy(), parts[name].scale.copy()) for name in KEEP_ORIENTATION},
     )
+
+
+CHEST_FIT_SAMPLES = 12
+
+
+def posed_skin_points(body):
+    bpy.context.view_layer.update()
+    evaluated = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    points = [evaluated.matrix_world @ v.co for v in mesh.vertices]
+    evaluated.to_mesh_clear()
+    return points
+
+
+def push_skin_for_turned_chest(body, parts):
+    """The chest turns against the pelvis, and at the ends of that turn the lower ribs reach
+    the flank skin, which was fitted with the chest square. Push the skin out by the most any
+    sampled pose needs, once, on the rest mesh."""
+    needs = {}
+    for i in range(CHEST_FIT_SAMPLES):
+        pose_at(parts, i / CHEST_FIT_SAMPLES)
+        for vertex, need in skin_fit_report(body, parts, posed_skin_points(body), only={"ripcage"})[1].items():
+            needs[vertex] = max(needs.get(vertex, 0.0), need)
+    push_vertices(body, needs)
+    print(f"SKIN_FIT chest turn: pushed {len(needs)} skin vertices, up to {max(needs.values(), default=0.0) * 100:.1f} cm")
 
 
 def axial_turn(rotation, obliquity):
