@@ -641,8 +641,12 @@
       FormCheck.open({
         exerciseName: ex.name,
         onUse: (reps) => {
-          const boxes = Array.from(row.querySelectorAll('[data-ws-field="reps"]'));
-          const target = boxes.find((b) => b.value === '') || boxes[boxes.length - 1];
+          const repBoxes = () => Array.from(row.querySelectorAll('[data-ws-field="reps"]'));
+          let target = repBoxes().find((b) => b.value === '');
+          if (!target) {                                   // every set already has reps: log a new set, never overwrite one
+            row.querySelector('[data-ws-add-set]')?.click();
+            target = repBoxes().find((b) => b.value === '');
+          }
           if (!target) return;
           target.value = String(reps);
           target.dispatchEvent(new Event('input', { bubbles: true }));   // same path as typing: debounced save
