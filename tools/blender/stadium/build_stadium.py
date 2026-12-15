@@ -747,16 +747,17 @@ def hair_depth(nodes, links, x, y, height):
 
 
 def brow_depth(nodes, links, x, y, height):
-    """Metres inside an eyebrow: an arch about 17 mm above each eye, thick at the nose end and
-    thin at the temple, on the front of the face only."""
+    """Metres inside an eyebrow: an arch about 17 mm above each eye, 10 mm deep at the nose end
+    and tapering smoothly to a point at the temple, on the front of the face only."""
     eye = FACE["eyes"][0]
     out = maths(nodes, links, "SUBTRACT", maths(nodes, links, "ABSOLUTE", x), abs(eye.x - FACE["axis"].x))
     bend = maths(nodes, links, "DIVIDE", maths(nodes, links, "SUBTRACT", out, 0.008), 0.022)
     arch = maths(nodes, links, "SUBTRACT", 0.020, maths(nodes, links, "MULTIPLY", maths(nodes, links, "MULTIPLY", bend, bend), 0.004))
-    half = maths(nodes, links, "SUBTRACT", 0.0045, maths(nodes, links, "MULTIPLY", maths(nodes, links, "ADD", out, 0.018), 0.0675))
+    along = maths(nodes, links, "DIVIDE", maths(nodes, links, "ADD", out, 0.018), 0.044)
+    half = maths(nodes, links, "SUBTRACT", 0.005, maths(nodes, links, "MULTIPLY", maths(nodes, links, "MULTIPLY", along, along), 0.0044))
     across = maths(nodes, links, "SUBTRACT", half, maths(nodes, links, "ABSOLUTE", maths(nodes, links, "SUBTRACT", height, arch)))
     front = maths(nodes, links, "MULTIPLY", maths(nodes, links, "SUBTRACT", eye.y - FACE["axis"].y - 0.004, y), 10.0)
-    ends = maths(nodes, links, "MINIMUM", maths(nodes, links, "ADD", out, 0.018), maths(nodes, links, "SUBTRACT", 0.022, out))
+    ends = maths(nodes, links, "MINIMUM", maths(nodes, links, "ADD", out, 0.018), maths(nodes, links, "SUBTRACT", 0.026, out))
     return maths(nodes, links, "MINIMUM", maths(nodes, links, "MINIMUM", across, ends), front)
 
 
@@ -800,9 +801,9 @@ def skin_material():
     x, y, height = rest_from_face(nodes, links)
     scalp = hair_depth(nodes, links, x, y, height)
     stubble = ramp(nodes, links, rest_noise(nodes, links, 2400.0), 0.3, 0.6, 0.65, 0.95)
-    brow_hairs = ramp(nodes, links, streaks(nodes, links, (250.0, 250.0, 2200.0)), 0.35, 0.6, 0.35, 1.0)
+    brow_hairs = ramp(nodes, links, streaks(nodes, links, (250.0, 250.0, 2200.0)), 0.3, 0.65, 0.6, 1.0)
     tone = draw_hair(nodes, links, tone, (scalp, HAIRLINE_SOFT_M, stubble))
-    tone = draw_hair(nodes, links, tone, (brow_depth(nodes, links, x, y, height), 0.0015, brow_hairs))
+    tone = draw_hair(nodes, links, tone, (brow_depth(nodes, links, x, y, height), 0.002, brow_hairs))
     links.new(tone, bsdf.inputs["Base Color"])
     matte = nodes.new("ShaderNodeMath")
     matte.operation = "MAXIMUM"
@@ -1257,7 +1258,9 @@ FABRIC_LIFT_M = 0.004
 WAIST_ABOVE_HIP_M = 0.12        # waistband height above the hip joints
 SLEEVE_SHARE = 0.45             # sleeves cover this share of the upper arm
 SHORTS_LEG_SHARE = 0.45         # shorts cover this share of the thigh
-COLLAR_BELOW_C7_M = 0.03
+COLLAR_DROP_M = (0.06, 0.01)    # crew neck below C7 at the front and at the back
+NECK_OPENING_M = (0.075, 0.085)  # its half-width and half-depth round the neck, measured skin
+NECK_CENTRE_AHEAD_M = 0.027      # the neck's middle is this far in front of C7
 OUTSIDE_M = -1.0
 
 
@@ -1268,11 +1271,12 @@ def share_along(point, head, tail):
 
 
 def inside_garments(point, label, marks):
-    """(shirt, shorts): metres inside each garment's hems for one rest skin point."""
+    """(shirt, shorts): metres inside each garment's hems for one rest skin point; the shirt's
+    neckline is left to collar_depth."""
     base, _, side = label.partition(".")
-    waist, collar = marks["hips"].z + WAIST_ABOVE_HIP_M, marks["c7"].z - COLLAR_BELOW_C7_M
+    waist = marks["hips"].z + WAIST_ABOVE_HIP_M
     if base == "torso":
-        return min(point.z - waist, collar - point.z), waist - point.z
+        return point.z - waist, waist - point.z
     if base == "upper_arm":
         head, tail = marks[f"shoulder.{side}"], marks[f"elbow.{side}"]
         return (SLEEVE_SHARE - share_along(point, head, tail)) * (tail - head).length, OUTSIDE_M
@@ -1282,9 +1286,46 @@ def inside_garments(point, label, marks):
     return OUTSIDE_M, OUTSIDE_M
 
 
-def kit_material():
+def collar_depth(point, c7):
+    """Metres inside the shirt's crew neck (negative in the opening): the shirt covers skin
+    outside an ellipse round the neck, or below a neckline that falls from just under C7 at the
+    back to COLLAR_DROP_M[0] at the front, and never above C7. kit_material draws the same
+    neckline per pixel (collar_depth_nodes)."""
+    half_x, half_y = NECK_OPENING_M
+    middle_y = c7.y - NECK_CENTRE_AHEAD_M
+    ring = math.hypot((point.x - c7.x) / half_x, (point.y - middle_y) / half_y)
+    front, back = COLLAR_DROP_M
+    line = c7.z - front + (front - back) * (point.y - middle_y + half_y) / (2 * half_y)
+    return min(max((ring - 1.0) * half_x, line - point.z), c7.z - point.z)
+
+
+def collar_depth_nodes(nodes, links, c7):
+    """collar_depth per pixel, from the rest position."""
+    rest = nodes.new("ShaderNodeAttribute")
+    rest.attribute_type, rest.attribute_name = "GEOMETRY", "rest_co"
+    half_x, half_y = NECK_OPENING_M
+    middle_y = c7.y - NECK_CENTRE_AHEAD_M
+    offset = nodes.new("ShaderNodeVectorMath")
+    offset.operation = "SUBTRACT"
+    links.new(rest.outputs["Vector"], offset.inputs[0])
+    offset.inputs[1].default_value = (c7.x, middle_y, c7.z)
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(offset.outputs["Vector"], split.inputs[0])
+    x, y, z = split.outputs["X"], split.outputs["Y"], split.outputs["Z"]
+    ring = maths(nodes, links, "SQRT", maths(nodes, links, "ADD",
+                 maths(nodes, links, "POWER", maths(nodes, links, "DIVIDE", x, half_x), 2.0),
+                 maths(nodes, links, "POWER", maths(nodes, links, "DIVIDE", y, half_y), 2.0)))
+    front, back = COLLAR_DROP_M
+    line = maths(nodes, links, "ADD", -front, maths(nodes, links, "MULTIPLY", maths(nodes, links, "ADD", y, half_y),
+                                                     (front - back) / (2 * half_y)))
+    outside = maths(nodes, links, "MAXIMUM", maths(nodes, links, "MULTIPLY", maths(nodes, links, "SUBTRACT", ring, 1.0), half_x),
+                    maths(nodes, links, "SUBTRACT", line, z))
+    return maths(nodes, links, "MINIMUM", outside, maths(nodes, links, "MULTIPLY", z, -1.0))
+
+
+def kit_material(c7):
     """Skin, shirt and shorts in one material, chosen per pixel by the 'shirt' and 'shorts'
-    vertex attributes (positive inside)."""
+    vertex attributes (positive inside), the shirt also cut per pixel at its neckline."""
     mat = skin_material()
     mat.name = "BodyKit"
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
@@ -1299,10 +1340,13 @@ def kit_material():
         attribute = nodes.new("ShaderNodeAttribute")
         attribute.attribute_type = "GEOMETRY"
         attribute.attribute_name = garment
+        depth = attribute.outputs["Fac"]
+        if garment == "shirt":
+            depth = maths(nodes, links, "MINIMUM", depth, collar_depth_nodes(nodes, links, c7))
         inside = nodes.new("ShaderNodeMath")
         inside.operation = "GREATER_THAN"
         inside.inputs[1].default_value = 0.0
-        links.new(attribute.outputs["Fac"], inside.inputs[0])
+        links.new(depth, inside.inputs[0])
         mix = nodes.new("ShaderNodeMixShader")
         links.new(inside.outputs[0], mix.inputs["Fac"])
         links.new(shader, mix.inputs[1])
@@ -1482,11 +1526,12 @@ def dress_body(body, parts):
         attribute = body.data.attributes.new(garment, "FLOAT", "POINT")
         attribute.data.foreach_set("value", [d[index] for d in depths])
     body.data.materials.clear()
-    body.data.materials.append(kit_material())
+    body.data.materials.append(kit_material(marks["c7"]))
     body.data.update()
     normals = [v.normal.copy() for v in body.data.vertices]
-    for v, depth, normal in zip(body.data.vertices, depths, normals):
-        v.co += normal * FABRIC_LIFT_M * min(1.0, max(0.0, max(depth) / 0.01))
+    for v, point, depth, normal in zip(body.data.vertices, points, depths, normals):
+        lift = max(min(depth[0], collar_depth(point, marks["c7"])), depth[1])
+        v.co += normal * FABRIC_LIFT_M * min(1.0, max(0.0, lift / 0.01))
     print("BODY_SURFACE dressed: vertices in shirt", sum(d[0] > 0 for d in depths), "shorts", sum(d[1] > 0 for d in depths))
 
 

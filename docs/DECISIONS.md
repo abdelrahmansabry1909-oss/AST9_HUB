@@ -268,7 +268,9 @@
   The Blender renders (only) also give the runner eyes, eyebrows, buzz-cut hair and varied skin
   tone: looks, not data. The model has no eyes, so eyeballs sit in its eye pockets looking 10 deg
   below level down the track (assumed). The face skin is tied to the skull so it follows the
-  steady head. No muscle relief is added: the model has no normal maps. Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
+  steady head. No muscle relief is added: the model has no normal maps.
+  Also assumed, looks only: the lips closed, eyelids over the top of the iris with a lash line,
+  and a crew-neck shirt (neckline drawn per pixel round the neck, lower at the front). Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
   assumed stand-in: each upper arm copies the opposite thigh's table angle (arms counter the
   legs, Hinrichs 1987) and the elbow eases from 125 to 110 deg as the arm comes forward. These
   are "assumed" entries chosen by eye on this model, labelled on screen as not measured.
