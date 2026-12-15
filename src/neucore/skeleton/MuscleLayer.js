@@ -1,6 +1,6 @@
 // src/neucore/skeleton/MuscleLayer.js
-// Pelvis / hip / thigh muscles (Stage 1 of the ecorché muscle build) shown with the skeleton.
-// public/models/stage1_muscles.glb holds 50 static muscle meshes (SM_<NAME>_L / _R) sharing one fibre-grain
+// Whole-body muscles and fascia sheets (ecorché muscle build, stages 1-6) shown with the skeleton.
+// public/models/body_muscles.glb holds the static muscle/fascia meshes (SM_<NAME>_L / _R) sharing one fibre-grain
 // material, plus a copy of the bones, which are dropped here because GLBSkeleton owns the bones.
 // The muscle file was exported in the same world frame as ecorche_humanoid.glb, so applying the skeleton model's
 // own scale/position/rotation lines the muscles up with the bones.
@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const MUSCLE_URL = `${import.meta.env?.BASE_URL ?? '/'}models/stage1_muscles.glb`;
+const MUSCLE_URL = `${import.meta.env?.BASE_URL ?? '/'}models/body_muscles.glb`;
 const RIM_COLOR  = 0x67E8F9;   // same cyan fresnel rim as GLBSkeleton's body-surface material
 
 export const isMuscleMesh = (name) => /^SM_/.test(name || '');

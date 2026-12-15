@@ -30,7 +30,7 @@ function withoutTextures(bytes) {
 
 async function parse(file) {
   const raw = await readFile(new URL(`../../public/models/${file}`, import.meta.url));
-  const bytes = file.startsWith('stage1') ? withoutTextures(raw) : raw;
+  const bytes = file.startsWith('body_') ? withoutTextures(raw) : raw;
   const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   return new Promise((resolve, reject) => new GLTFLoader().parse(buf, '', resolve, reject));
 }
@@ -41,31 +41,35 @@ test('only SM_ meshes count as muscles', () => {
   assert.equal(isMuscleMesh(undefined), false);
 });
 
-test('muscle layer keeps the 50 muscles, drops the bone copies and lines up with the skeleton', async () => {
+test('muscle layer keeps only muscles and fascia, shares one material, and lines up with the posed skeleton', async () => {
   const skeleton = new GLBSkeleton(new THREE.Scene());
   skeleton._onLoaded(await parse('ecorche_humanoid.glb'));
   const layer = new MuscleLayer(skeleton._root, skeleton._gltfRoot);
+  layer.adopt(await parse('body_muscles.glb'));
   const meshes = [];
-  layer.adopt(await parse('stage1_muscles.glb'));
   layer._group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  assert.equal(meshes.length, 50);
+  assert.ok(meshes.length >= 200, 'both sides of the whole-body set');
   assert.ok(meshes.every((m) => isMuscleMesh(m.name)));
   assert.equal(new Set(meshes.map((m) => m.material)).size, 1, 'one shared material');
   skeleton._root.updateMatrixWorld(true);
-  const muscleBox = new THREE.Box3().setFromObject(layer._group);
-  const bone = (re) => {
-    const box = new THREE.Box3();
-    [...skeleton.boneMeshes.values()].filter((b) => re.test(b.name)).forEach((b) => {
-      b.geometry.computeBoundingBox();
-      box.union(b.geometry.boundingBox.clone().applyMatrix4(b.matrixWorld));
+  const box = (re) => {
+    const b = new THREE.Box3();
+    [...skeleton.boneMeshes.values()].filter((x) => re.test(x.name)).forEach((x) => {
+      x.geometry.computeBoundingBox();
+      b.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld));
     });
-    return box;
+    return b;
   };
-  const femurBox = bone(/leg_femur/);
-  // thigh muscles run from the pelvis (a little above the femur head) to just below the knee, and are as wide as the two femurs
-  assert.ok(muscleBox.max.y > femurBox.max.y && muscleBox.max.y < femurBox.max.y + 0.15, 'muscle top sits at the pelvis');
-  assert.ok(muscleBox.min.y < femurBox.min.y && muscleBox.min.y > femurBox.min.y - 0.1, 'muscle bottom sits at the knee');
-  assert.ok(Math.abs(muscleBox.max.x - femurBox.max.x) < 0.04 && Math.abs(muscleBox.min.x - femurBox.min.x) < 0.04, 'left/right extents match the femurs');
+  const muscleBox = (name) => new THREE.Box3().setFromObject(meshes.find((m) => m.name === name));
+  // legs
+  const femur = box(/leg_femurL$/);
+  assert.ok(Math.abs(muscleBox('SM_VASTUS_LATERALIS_L').getCenter(new THREE.Vector3()).y - femur.getCenter(new THREE.Vector3()).y) < 0.15, 'thigh muscle sits on the femur');
+  // arms: the app swings the humerus down (_relaxArmsDown), so the arm muscles must sit on the posed humerus
+  const humerus = box(/arm_humerusL$/);
+  const brachialis = muscleBox('SM_BRACHIALIS_L');
+  const hc = humerus.getCenter(new THREE.Vector3()), bc = brachialis.getCenter(new THREE.Vector3());
+  assert.ok(hc.distanceTo(bc) < 0.12, 'upper-arm muscle sits on the posed humerus, not where the arm was before it was relaxed');
+  assert.ok(brachialis.min.y > humerus.min.y - 0.05 && brachialis.max.y < humerus.max.y + 0.05, 'upper-arm muscle spans the humerus length');
   layer.setVisible(false);
   assert.equal(layer._group.visible, false);
 });
