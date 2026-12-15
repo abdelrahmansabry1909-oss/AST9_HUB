@@ -1368,12 +1368,13 @@ def posed_skin_points(body):
 
 def push_skin_for_turned_chest(body, parts):
     """The chest turns against the pelvis, and at the ends of that turn the lower ribs reach
-    the flank skin, which was fitted with the chest square. Push the skin out by the most any
+    the flank skin, which was fitted with the chest square; the shoulder blades' tips show
+    through as the arms swing. Push the skin out by the most any
     sampled pose needs, once, on the rest mesh."""
     needs = {}
     for i in range(CHEST_FIT_SAMPLES):
         pose_at(parts, i / CHEST_FIT_SAMPLES)
-        for vertex, need in skin_fit_report(body, parts, posed_skin_points(body), only={"ripcage"})[1].items():
+        for vertex, need in skin_fit_report(body, parts, posed_skin_points(body), only={"ripcage", "shoulder_scapula"})[1].items():
             needs[vertex] = max(needs.get(vertex, 0.0), need)
     push_vertices(body, needs)
     print(f"SKIN_FIT chest turn: pushed {len(needs)} skin vertices, up to {max(needs.values(), default=0.0) * 100:.1f} cm")
