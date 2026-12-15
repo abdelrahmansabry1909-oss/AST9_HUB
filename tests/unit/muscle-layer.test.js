@@ -41,7 +41,7 @@ test('only SM_ meshes count as muscles', () => {
   assert.equal(isMuscleMesh(undefined), false);
 });
 
-test('muscle layer keeps only muscles and fascia, shares one material, and lines up with the posed skeleton', async () => {
+test('muscle layer keeps only muscles and fascia, shares few materials, and lines up with the posed skeleton', async () => {
   const skeleton = new GLBSkeleton(new THREE.Scene());
   skeleton._onLoaded(await parse('ecorche_humanoid.glb'));
   const layer = new MuscleLayer(skeleton._root, skeleton._gltfRoot);
@@ -50,7 +50,7 @@ test('muscle layer keeps only muscles and fascia, shares one material, and lines
   layer._group.traverse((o) => { if (o.isMesh) meshes.push(o); });
   assert.ok(meshes.length >= 200, 'both sides of the whole-body set');
   assert.ok(meshes.every((m) => isMuscleMesh(m.name)));
-  assert.equal(new Set(meshes.map((m) => m.material)).size, 1, 'one shared material');
+  assert.ok(new Set(meshes.map((m) => m.material)).size <= 3, 'a handful of shared materials (muscle, fascia, tissue), not one per mesh');
   skeleton._root.updateMatrixWorld(true);
   const box = (re) => {
     const b = new THREE.Box3();

@@ -46,15 +46,19 @@ export class MuscleLayer {
       m.renderOrder = 2;
       group.add(m);
     });
-    this._material = keep.length ? this._styleMaterial(keep[0].material) : null;
-    keep.forEach((m) => { m.material = this._material; });
+    // one styled material per kind in the file (muscle fibre, fascia, tissue) - each is shared by all its meshes
+    this._materials = new Map();
+    keep.forEach((m) => {
+      if (!this._materials.has(m.material)) this._materials.set(m.material, this._styleMaterial(m.material));
+      m.material = this._materials.get(m.material);
+    });
     this._group = group;
     group.visible = this.visible;
     this._parent.add(group);
     return this;
   }
 
-  // One shared material: the file's fibre texture + normal map, plus the skeleton's cyan fresnel rim.
+  // Keeps the file's textures and adds the skeleton's cyan fresnel rim.
   _styleMaterial(mat) {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uRimColor = { value: new THREE.Color(RIM_COLOR) };
@@ -77,9 +81,8 @@ export class MuscleLayer {
 
   dispose() {
     if (!this._group) return;
-    const mat = this._material;
     this._group.traverse((o) => { if (o.isMesh) o.geometry?.dispose(); });
-    if (mat) { mat.map?.dispose(); mat.normalMap?.dispose(); mat.dispose(); }
+    this._materials.forEach((mat) => { mat.map?.dispose(); mat.normalMap?.dispose(); mat.dispose(); });
     this._group.removeFromParent();
     this._group = null;
   }
