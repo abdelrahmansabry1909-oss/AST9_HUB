@@ -6,12 +6,14 @@
     "measured": "a group mean or value printed in the cited paper, as recorded in the study",
     "derived": "arithmetic over measured values; formula and inputs are listed and recomputed by tests",
     "unsourced": "no source; value is null and must never be drawn as fact",
-    "assumed": "not from the study: a placeholder where the study has no number, or a property of the 3D model; it carries a note; placeholders that change what is drawn (swing timing) are labelled on screen, while the model's rest pose only cancels the model's own offset"
+    "assumed": "not from the study: a placeholder where the study has no number, or a property of the 3D model; it carries a note; placeholders that change what is drawn (swing timing) are labelled on screen, while the model's rest pose only cancels the model's own offset",
+    "figure_read": "read by eye off a plotted figure in the cited paper (no printed number); the reading error is stated per entry; drawn with an on-screen label naming the source"
   },
   "sources": {
     "miyashiro2019": "Miyashiro et al., Front Sports Act Living 2019;1:37 (PMC7739839). 79 male sprinters, top speed 40-50 m, 2D video 150 Hz, right leg.",
     "bezodis2019_elite": "Bezodis, Brazil, von Lieres und Wilkau et al., Front Sports Act Living 2019;1:23 (PMC7739645). Eight 60 m finalists, 2018 World Indoors, 3D at 150 Hz.",
-    "mackala_mero2013": "Mackala and Mero, J Hum Kinet 2013;36:149-160 (PMC3661886). Bolt, Berlin 2009, video analysis; speed and step data only."
+    "mackala_mero2013": "Mackala and Mero, J Hum Kinet 2013;36:149-160 (PMC3661886). Bolt, Berlin 2009, video analysis; speed and step data only.",
+    "nagahara_isbs": "Nagahara, Matsubayashi, Matsuo and Zushi, Kinematics of thorax and pelvis during maximal accelerated sprinting, ISBS Proceedings Archive pp. 381-384 (ojs.ub.uni-konstanz.de/cpa/article/view/6065). 12 trained male sprinters (100 m best 10.71 s), 3D motion capture over a 60 m sprint. Figure 2 plots group means at foot strike and toe-off per step; values here are read at steps 20-25 (about 35-45 m): late acceleration, not top speed, and a different group from Miyashiro 2019."
   },
   "entries": [
     { "id": "top.foot_strike.hip", "value": 131.9, "sd": 3.7, "unit": "deg", "provenance": "measured", "source": "miyashiro2019", "section": "2" },
@@ -99,8 +101,16 @@
     { "id": "gap.top_speed.trunk_lean", "value": null, "provenance": "unsourced", "section": "4" },
     { "id": "gap.acceleration.trunk_lean_steps_2_to_10", "value": null, "provenance": "unsourced", "section": "4" },
     { "id": "gap.arm_swing", "value": null, "provenance": "unsourced", "section": "4" },
-    { "id": "gap.pelvis_tilt_and_rotation", "value": null, "provenance": "unsourced", "section": "4" },
-    { "id": "gap.thorax_counter_rotation", "value": null, "provenance": "unsourced", "section": "4" },
+    { "id": "gap.pelvis_tilt_and_rotation", "value": null, "provenance": "unsourced", "section": "4", "note": "This study has no pelvis data. Pelvis rotation and obliquity are drawn from another study's figure (figure.pelvis.* entries); pelvic tilt is not drawn." },
+    { "id": "gap.thorax_counter_rotation", "value": null, "provenance": "unsourced", "section": "4", "note": "This study has no thorax data. Thorax rotation and obliquity are drawn from another study's figure (figure.thorax.* entries)." },
+    { "id": "figure.pelvis.rotation.foot_strike", "value": -9.0, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2e", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
+    { "id": "figure.pelvis.rotation.toe_off", "value": -1.5, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2e", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
+    { "id": "figure.thorax.rotation.foot_strike", "value": -13.5, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2d", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
+    { "id": "figure.thorax.rotation.toe_off", "value": 10.0, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2d", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
+    { "id": "figure.pelvis.obliquity.foot_strike", "value": 1.2, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2h", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
+    { "id": "figure.pelvis.obliquity.toe_off", "value": -4.5, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2h", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
+    { "id": "figure.thorax.obliquity.foot_strike", "value": -8.5, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2g", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
+    { "id": "figure.thorax.obliquity.toe_off", "value": -2.5, "unit": "deg", "provenance": "figure_read", "source": "nagahara_isbs", "figure": "Figure 2g", "read_error_deg": 2, "section": "4", "note": "Sign: positive = stance side forward (rotation) or stance side upward (obliquity). Read by eye from the figure, mean of steps 20-25 (2026-12-15); owner approved drawing it 2026-12-15." },
     { "id": "gap.swing_event_timing", "value": null, "provenance": "unsourced", "section": "2", "note": "When the 31.6 deg knee minimum and 70.3 deg thigh lift happen within swing." },
     { "id": "gap.support_minimum_timing", "value": null, "provenance": "unsourced", "section": "2", "note": "When the knee and ankle reach their in-support minimum." },
     { "id": "gap.flight_height", "value": null, "provenance": "unsourced", "section": "2" },

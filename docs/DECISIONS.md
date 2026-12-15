@@ -250,7 +250,15 @@
   lean the study's hip and thigh angles imply (15.1 deg at foot strike, 12.3 at toe-off; trunk =
   greater trochanter to suprasternal notch, the paper's 4-segment model), joined by an assumed
   smooth path. These two values were marked "do not draw" until the owner approved drawing them
-  on 2026-12-14, after the paper's Methods confirmed its trunk segment. The pelvis is held still. Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
+  on 2026-12-14, after the paper's Methods confirmed its trunk segment. Since 2026-12-15 (owner:
+  "still robotic at pelvis and spine") the pelvis and chest turn and tilt sideways each step,
+  from a second study: Nagahara et al., ISBS proceedings pp. 381-384 (12 sprinters, 3D capture
+  over 60 m). It prints no numbers, so the foot-strike and toe-off values were read by eye off
+  its Figure 2 at steps 20-25 (about +/-2 deg): late acceleration, not top speed, and a
+  different group. They are a separate provenance class, `figure_read`. The pelvis turns about
+  the hip-joint midpoint and the chest adds the thorax-minus-pelvis turn at the lumbosacral
+  joint; the thighs and upper arms keep their world orientation, so no leg or arm angle
+  changes (measured: 0.0000 deg in Blender and three.js). Pelvic forward tilt is not drawn. Arm swing has no measured source (`gap.arm_swing` stays null); the owner approved an
   assumed stand-in: each upper arm copies the opposite thigh's table angle (arms counter the
   legs, Hinrichs 1987) and the elbow eases from 125 to 110 deg as the arm comes forward. These
   are "assumed" entries chosen by eye on this model, labelled on screen as not measured.

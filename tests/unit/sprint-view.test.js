@@ -5,7 +5,7 @@ import { deriveSprintSegments } from '../../src/neucore/simulation/SprintMetrics
 import {
   latestSprintResults, sprintSegmentOptions, sprintTableRows,
   sprintPlaybackLabels, sprintRejectionText,
-  SPRINT_LEG_KEYFRAMES, SPRINT_ARM_KEYS, SPRINT_TRUNK_KEYS, sprintLegCycle, sprintStartText,
+  SPRINT_LEG_KEYFRAMES, SPRINT_ARM_KEYS, SPRINT_TRUNK_KEYS, SPRINT_AXIAL_KEYS, sprintLegCycle, sprintStartText,
   trunkTurnFor,
 } from '../../src/neucore/simulation/sprintViewHelpers.js';
 
@@ -94,7 +94,8 @@ test('playback always identifies illustrated movement and display text contains 
     assert.match(labels.illustration, /Miyashiro 2019/);
     assert.match(labels.illustration, /not this client, not Bolt\./);
     for (const gap of ['Support phase from data', 'swing timing', 'are assumed', 'swing ankle is interpolated',
-      'Arm swing is assumed, not measured', 'opposite thigh', 'Trunk', 'pelvis', 'flight height', 'step 1-4 angles are not shown', 'feet may slide',
+      'Arm swing is assumed, not measured', 'opposite thigh', 'Trunk', 'Pelvis and chest', 'read off a figure', 'Nagahara', 'late acceleration, not top speed',
+      'pelvic forward tilt is not shown', 'Flight height', 'step 1-4 angles are not shown', 'feet may slide',
       'bend after touchdown by the measured amounts', 'when they bottom out is assumed', 'smooth curves (assumed shape)']) {
       assert.ok(labels.illustration.includes(gap), `label must name: ${gap}`);
     }
@@ -188,6 +189,45 @@ test('trunk lean repeats every step and stays between its two derived values', (
   }
   const noTrunk = { ...table, entries: table.entries.filter((e) => e.id !== SPRINT_TRUNK_KEYS.toeOff) };
   assert.throws(() => sprintLegCycle(noTrunk), /no drawable value/);
+});
+
+test('pelvis and chest hit the figure readings at each foot\'s contact, mirrored for the right foot', () => {
+  const support = value('top.support_fraction');
+  const half = cycle.oppositeLegOffset;
+  for (const [name, ids] of Object.entries(SPRINT_AXIAL_KEYS)) {
+    const [strike, toeOff] = [value(ids.footStrike), value(ids.toeOff)];
+    const at = (p) => cycle.axialAt(p)[name];
+    assert.ok(Math.abs(at(0) - strike) < 1e-9, `${name} at left foot strike`);
+    assert.ok(Math.abs(at(support) - toeOff) < 1e-9, `${name} at left toe-off`);
+    assert.ok(Math.abs(at(half) + strike) < 1e-9, `${name} at right foot strike`);
+    assert.ok(Math.abs(at(half + support) + toeOff) < 1e-9, `${name} at right toe-off`);
+    const limit = Math.max(Math.abs(strike), Math.abs(toeOff));
+    for (let i = 0; i <= 400; i += 1) {
+      const p = i / 400;
+      assert.ok(Math.abs(at(p) + at(p + half)) < 1e-9, `${name}: the right step mirrors the left`);
+      assert.ok(Math.abs(at(p)) <= limit + 1e-9, `${name} passes the figure's values at ${p}`);
+    }
+  }
+});
+
+test('pelvis and chest move smoothly, and only from figure_read entries naming their figure', () => {
+  const h = 1e-6;
+  for (const [name, ids] of Object.entries(SPRINT_AXIAL_KEYS)) {
+    for (const id of Object.values(ids)) {
+      assert.equal(entry(id).provenance, 'figure_read');
+      assert.equal(entry(id).source, 'nagahara_isbs');
+    }
+    for (let i = 0; i < 200; i += 1) {
+      const p = i / 200;
+      const fn = (q) => cycle.axialAt(q)[name];
+      const [before, after] = [(fn(p) - fn(p - h)) / h, (fn(p + h) - fn(p)) / h];
+      assert.ok(Math.abs(after - before) < 1 + 1e-3 * Math.abs(before), `${name} kinks at ${p}`);
+    }
+  }
+  const view = readFileSync(new URL('../../src/neucore/simulation/SprintView.js', import.meta.url), 'utf8');
+  assert.match(view, /cycle\.axialAt\(phase\)/);
+  // The thighs and upper arms keep their world orientation, so the pelvis cannot change a leg angle.
+  assert.match(view, /\[L\.thigh, R\.thigh, L\.arm, R\.arm\]/);
 });
 
 test('the trunk turn puts the hip-to-notch line at the asked lean', () => {

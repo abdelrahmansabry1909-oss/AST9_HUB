@@ -102,6 +102,20 @@ test('assumed placeholders are numbers with a reason and never pose as study val
   }
 });
 
+test('figure readings name their source, their figure and their reading error', () => {
+  const read = table.entries.filter((e) => e.provenance === 'figure_read');
+  assert.equal(read.length, 8);
+  for (const entry of read) {
+    assert.ok(entry.id.startsWith('figure.'), `${entry.id}: figure readings must say so`);
+    assert.ok(table.sources[entry.source], `${entry.id}: unknown source ${entry.source}`);
+    assert.match(entry.figure, /^Figure \d+[a-z]?$/, `${entry.id}: name the figure panel`);
+    assert.equal(typeof entry.value, 'number');
+    assert.ok(entry.read_error_deg > 0, `${entry.id}: state the reading error`);
+    assert.ok(Math.abs(entry.value) <= 25, `${entry.id}: outside the figure's axis`);
+  }
+  assert.match(table.sources.nagahara_isbs, /late acceleration, not top speed/);
+});
+
 test('the gaps named in the study stay listed as gaps', () => {
   for (const id of [
     'gap.top_speed.trunk_lean', 'gap.arm_swing', 'gap.pelvis_tilt_and_rotation',

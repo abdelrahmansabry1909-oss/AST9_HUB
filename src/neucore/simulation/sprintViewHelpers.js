@@ -11,8 +11,10 @@ const SPRINT_ILLUSTRATION_TEXT = 'Reference cycle: group average of 79 sprinters
   + 'legs, Hinrichs 1987) and the elbow bends from 125 to 110 deg as the arm comes forward. Trunk lean '
   + 'comes from the study\'s hip and thigh angles (15.1 deg forward at foot strike, 12.3 at toe-off, '
   + 'the path between is assumed). The knee and ankle bend after touchdown by the measured amounts; when '
-  + 'they bottom out is assumed. Angles are joined by smooth curves (assumed shape). The pelvis is held '
-  + 'still; flight height and step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
+  + 'they bottom out is assumed. Angles are joined by smooth curves (assumed shape). Pelvis and chest '
+  + 'turn and side tilt are read off a figure in another study (Nagahara, 12 sprinters, late '
+  + 'acceleration, not top speed; about +/-2 deg); pelvic forward tilt is not shown. Flight height and '
+  + 'step 1-4 angles are not shown. Ground speed is the client\'s recorded time, so the '
   + 'feet may slide.';
 
 // Each leg channel is a closed loop of keyframes joined by a smooth monotone curve. Every angle
@@ -48,6 +50,16 @@ export const SPRINT_TRUNK_KEYS = Object.freeze({
   footStrike: 'top.trunk_lean_implied_foot_strike',
   toeOff: 'top.trunk_lean_implied_toe_off',
 });
+
+// Pelvis and thorax rotation (transverse) and obliquity (coronal), read off Nagahara's Figure 2
+// (late acceleration, about +/-2 deg). Values are for the stance side: positive is stance side
+// forward (rotation) or stance side up (obliquity).
+export const SPRINT_AXIAL_KEYS = Object.freeze(Object.fromEntries(['pelvis', 'thorax'].flatMap((segment) => (
+  ['rotation', 'obliquity'].map((plane) => [`${segment}_${plane}`, Object.freeze({
+    footStrike: `figure.${segment}.${plane}.foot_strike`,
+    toeOff: `figure.${segment}.${plane}.toe_off`,
+  })])
+))));
 
 // Arm swing has no measured angles (gap.arm_swing); these assumed entries stand in for it.
 export const SPRINT_ARM_KEYS = Object.freeze({
@@ -117,6 +129,15 @@ export function sprintLegCycle(table) {
   const arm = Object.fromEntries(Object.entries(SPRINT_ARM_KEYS).map(([name, id]) => [name, value(id)]));
   const trunk = Object.fromEntries(Object.entries(SPRINT_TRUNK_KEYS).map(([name, id]) => [name, value(id)]));
   const support = value('top.support_fraction');
+  // Left-side terms over the left leg's cycle: the left foot's contact uses the stance-side
+  // values as read; the right foot's contact, half a cycle later, mirrors them.
+  const axial = Object.fromEntries(Object.entries(SPRINT_AXIAL_KEYS).map(([name, ids]) => {
+    const [strike, toeOff] = [value(ids.footStrike), value(ids.toeOff)];
+    return [name, [
+      { phase: 0, angle: strike }, { phase: support, angle: toeOff },
+      { phase: offset, angle: -strike }, { phase: offset + support, angle: -toeOff },
+    ]];
+  }));
   const thighAngles = channels.thigh.map((point) => point.angle);
   const [thighBack, thighForward] = [Math.min(...thighAngles), Math.max(...thighAngles)];
   const legAt = (phase) => {
@@ -140,6 +161,12 @@ export function sprintLegCycle(table) {
       const elbow = arm.elbowBack + (arm.elbowForward - arm.elbowBack) * forwardness;
       const upper = arm.perThigh * thigh;
       return { upper, elbow, forearm: upper + (180 - elbow) };
+    },
+    // Pelvis and thorax at the left leg's `phase`, in the left side's terms: rotation positive
+    // when the left side is forward, obliquity positive when it is up. Smooth between the
+    // figure's foot-strike and toe-off readings; the path between is assumed.
+    axialAt(phase) {
+      return Object.fromEntries(Object.entries(axial).map(([name, keys]) => [name, interpolateLoop(keys, phase)]));
     },
     // One trunk serves both legs, so it repeats every step (half a cycle): foot strike to
     // toe-off from the table, then back to the next foot strike; the path between is assumed.

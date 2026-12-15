@@ -73,14 +73,20 @@ function createSourcedLegPose(skeleton) {
   };
   const arms = [L, R].map((side) => bindArm(skeleton, side));
   const trunk = bindTrunk(skeleton);
+  const axial = trunk && bindAxial(skeleton);
   return (elapsed) => {
     const phase = elapsed * cycle.cycleHz;
     const trunkTurn = trunk ? trunkTurnFor(cycle.trunkAt(phase), trunk.sideView) : 0;
     trunk?.turn(trunkTurn);
+    axial?.rest();
     [L, R].forEach((side, index) => {
       poseLeg(side, cycle.legAt(phase + index * cycle.oppositeLegOffset), cycle.rest, flex);
       arms[index]?.(cycle.armAt(phase + index * cycle.oppositeLegOffset), trunkTurn);
     });
+    if (axial) {
+      const angles = cycle.axialAt(phase);
+      axial.turn(angles, () => trunk.turn(trunkTurn, axial.chestTurn(angles)));
+    }
     // Clamp the whole posed foot geometry above the stadium plane, including toes.
     skeleton._root.position.y = 0;
     skeleton._root.updateMatrixWorld(true);
@@ -135,19 +141,86 @@ function bindTrunk(skeleton) {
       rest: object.matrix.clone(),
       pivot: pivot.clone().applyMatrix4(toParent),
       axis: lateral.clone().transformDirection(toParent),
+      toParent: new THREE.Matrix4().extractRotation(toParent),
       sense: Math.sign(object.parent.matrixWorld.determinant()),
     };
   });
   const turnMatrix = new THREE.Matrix4();
   const shift = new THREE.Matrix4();
+  const chestLocal = new THREE.Matrix4();
   return {
     sideView: { pivot: sideView(pivot), hip: sideView(hip), notch: sideView(notch) },
-    turn(degrees) {
-      for (const { object, rest, pivot: p, axis, sense } of pieces) {
+    // chest: an extra turn in the rest pose's world axes (see bindAxial), on top of the lean.
+    turn(degrees, chest = null) {
+      for (const { object, rest, pivot: p, axis, toParent, sense } of pieces) {
         turnMatrix.makeRotationAxis(axis, sense * leanSign * degrees * DEG);
+        if (chest) {
+          chestLocal.copy(toParent).multiply(chest).multiply(toParent.clone().invert());
+          turnMatrix.premultiply(chestLocal);
+        }
         shift.makeTranslation(p.x, p.y, p.z).multiply(turnMatrix)
           .multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)).multiply(rest);
         shift.decompose(object.position, object.quaternion, object.scale);
+      }
+    },
+  };
+}
+
+// Pelvis and chest turn and side tilt, read off Nagahara's Figure 2 (late acceleration, about
+// +/-2 deg). The pelvis (the model's root bone and its mirrored half) turns about the midpoint
+// of the hip joints. The chest rides on the pelvis, so it adds only the thorax-minus-pelvis turn
+// at the trunk pivot. The thighs and upper arms then get back their world orientation, so the
+// sourced leg angles and the assumed arm angles are drawn unchanged. Signs are found on the
+// model: rotation positive moves the left hip forward, obliquity positive raises it.
+function bindAxial(skeleton) {
+  const { pelvis: hip, L, R } = skeleton.getGaitBones();
+  if (!hip?.parent) return null;
+  const { at, up, forward } = bodyFrame(skeleton);
+  const centre = at(L.thigh).add(at(R.thigh)).multiplyScalar(0.5);
+  const left = at(L.thigh).sub(centre);
+  const sign = (axis, probe) => Math.sign(left.clone().applyAxisAngle(axis, 0.1).dot(probe) - left.dot(probe));
+  const [rotationSign, obliquitySign] = [sign(up, forward), sign(forward, up)];
+  const worldTurn = (rotation, obliquity) => new THREE.Matrix4()
+    .makeRotationAxis(up, rotationSign * rotation * DEG)
+    .multiply(new THREE.Matrix4().makeRotationAxis(forward, obliquitySign * obliquity * DEG));
+  const toParent = hip.parent.matrixWorld.clone().invert();
+  const parentRotation = new THREE.Matrix4().extractRotation(toParent);
+  const centreLocal = centre.clone().applyMatrix4(toParent);
+  const pelvisPieces = [hip, hip.parent.getObjectByName(`${hip.name}_mirror`)].filter(Boolean)
+    .map((object) => ({ object, position: object.position.clone(), quaternion: object.quaternion.clone() }));
+  const kept = [L.thigh, R.thigh, L.arm, R.arm].filter(Boolean);
+  const turnLocal = new THREE.Quaternion();
+  const parentBefore = new Map();
+  const parentChange = new THREE.Matrix4();
+  const undo = new THREE.Quaternion();
+  return {
+    rest() {
+      for (const { object, position, quaternion } of pelvisPieces) {
+        object.position.copy(position);
+        object.quaternion.copy(quaternion);
+      }
+    },
+    chestTurn(angles) {
+      return worldTurn(angles.thorax_rotation - angles.pelvis_rotation, angles.thorax_obliquity - angles.pelvis_obliquity);
+    },
+    // Called with the pelvis at rest and the limbs posed; turnChest re-turns the trunk pieces.
+    turn(angles, turnChest) {
+      skeleton._root.updateMatrixWorld(true);
+      for (const bone of kept) parentBefore.set(bone, bone.parent.matrixWorld.clone());
+      const pelvis = worldTurn(angles.pelvis_rotation, angles.pelvis_obliquity);
+      turnLocal.setFromRotationMatrix(parentRotation.clone().multiply(pelvis).multiply(parentRotation.clone().invert()));
+      for (const { object, position, quaternion } of pelvisPieces) {
+        object.quaternion.copy(quaternion).premultiply(turnLocal);
+        object.position.copy(position).sub(centreLocal).applyQuaternion(turnLocal).add(centreLocal);
+      }
+      turnChest();
+      skeleton._root.updateMatrixWorld(true);
+      // Undo the parent's turn on the bone's own rotation. The change is a pure rotation even
+      // under a mirrored parent (the right side), so no matrix is decomposed and the bone's
+      // position, which rides with the parent, is left alone.
+      for (const bone of kept) {
+        parentChange.copy(bone.parent.matrixWorld).invert().multiply(parentBefore.get(bone));
+        bone.quaternion.premultiply(undo.setFromRotationMatrix(parentChange.extractRotation(parentChange)));
       }
     },
   };

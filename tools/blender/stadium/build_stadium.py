@@ -426,12 +426,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 KINEMATICS_PATH = REPO_ROOT / "docs" / "data" / "sprint_kinematics.json"
 DEFAULT_GLB_PATH = REPO_ROOT / "public" / "models" / "ecorche_humanoid.glb"
 REST = {}      # rest quaternion per bone (the right femur is stored as a 180 degree flip)
-ILLUSTRATION_NOTE = ('Reference cycle: mean of 79 sprinters at 9.9 m/s (Miyashiro 2019), not Bolt. Played 4x slower '
-                     'than real time. Angles at foot strike, toe-off and the knee and ankle bend in contact are from '
-                     'data; when the bend and swing peaks happen, and the smooth curves between, are assumed. Trunk '
-                     'lean derived from hip and thigh angles. Arm swing assumed, not measured. Body height: foot '
-                     "planted in contact, gravity in flight; pelvis held still. Body surface: the model's skin, not "
-                     'muscles.')
+ILLUSTRATION_NOTE = ('Reference cycle: mean of 79 sprinters at 9.9 m/s (Miyashiro 2019), not Bolt. 4x slower than real '
+                     'time. Leg angles at foot strike, toe-off and the bend in contact are data; their timing and the '
+                     'curves between are assumed. Trunk lean derived from hip and thigh angles. Pelvis and chest turn and '
+                     'tilt read off a figure (Nagahara, late acceleration, +/-2 deg). Arm swing assumed. Foot planted in '
+                     "contact, gravity in flight. Body surface: the model's skin, not muscles.")
 # The stamp is drawn in a fixed band: a 614-character note was cut off mid-word, so fail instead.
 NOTE_MAX_CHARS = 480
 RUN_LANE_Y = -(R_INNER + LANE_W * 3.5)   # centre of lane 4
@@ -453,6 +452,13 @@ TRUNK_KEYS = {"foot_strike": "top.trunk_lean_implied_foot_strike",
 ARM_KEYS = {"per_thigh": "assumed.arm.shoulder_per_opposite_thigh",
             "elbow_back": "assumed.arm.elbow_with_arm_back",
             "elbow_forward": "assumed.arm.elbow_with_arm_forward"}
+
+
+# Mirrors SPRINT_AXIAL_KEYS: pelvis and thorax rotation/obliquity read off Nagahara's Figure 2
+# (late acceleration, +/-2 deg), stance-side terms.
+AXIAL_KEYS = {f"{segment}_{plane}": {"foot_strike": f"figure.{segment}.{plane}.foot_strike",
+                                      "toe_off": f"figure.{segment}.{plane}.toe_off"}
+              for segment in ("pelvis", "thorax") for plane in ("rotation", "obliquity")}
 
 
 def table_value(table, entry_id):
@@ -534,6 +540,10 @@ class LegCycle:
         self.arm = {name: value(entry) for name, entry in ARM_KEYS.items()}
         self.trunk = {name: value(entry) for name, entry in TRUNK_KEYS.items()}
         self.support = value("top.support_fraction")
+        half = self.opposite_leg_offset
+        self.axial = {name: [(0.0, value(ids["foot_strike"])), (self.support, value(ids["toe_off"])),
+                             (half, -value(ids["foot_strike"])), (half + self.support, -value(ids["toe_off"]))]
+                      for name, ids in AXIAL_KEYS.items()}
         thighs = [angle for _, angle in self.channels["thigh"]]
         self.thigh_back, self.thigh_forward = min(thighs), max(thighs)
 
@@ -551,6 +561,11 @@ class LegCycle:
         elbow = self.arm["elbow_back"] + (self.arm["elbow_forward"] - self.arm["elbow_back"]) * forwardness
         upper = self.arm["per_thigh"] * thigh
         return {"upper": upper, "elbow": elbow, "forearm": upper + (180.0 - elbow)}
+
+    def axial_at(self, phase):
+        """Mirrors axialAt: pelvis and thorax in the left side's terms (rotation positive when the
+        left side is forward, obliquity when it is up)."""
+        return {name: interpolate_loop(keys, phase % 1.0, None) for name, keys in self.axial.items()}
 
     def trunk_at(self, phase):
         """One trunk serves both legs, so it repeats every step (half a cycle): foot strike to
@@ -1173,6 +1188,7 @@ def import_runner(glb_path):
         REST[humerus.name] = humerus.rotation_quaternion.copy()
     bind_arms(parts)
     bind_trunk(parts)
+    bind_axial(parts, mirror_roots)
     for o in glb_rigs:
         bpy.data.objects.remove(o, do_unlink=True)
     runner = bpy.data.objects.new("Runner", None)
@@ -1308,6 +1324,61 @@ def pose_trunk(lean):
     return turn
 
 
+AXIAL = {}
+# Bones whose world orientation is kept when the pelvis and chest turn, so the sourced thigh
+# angles and the assumed arm angles stay as drawn; their children follow them.
+KEEP_ORIENTATION = ("leg_femur.L", "leg_femur.R", "arm_humerus.L", "arm_humerus.R")
+
+
+def bind_axial(parts, mirror_roots):
+    """At rest, before the runner turns. The pelvis (the model's root, `hip`, and its mirrored
+    half) turns about the midpoint of the hip joints. The chest turns at the trunk pivot (the
+    lumbosacral joint) by the thorax-minus-pelvis amount, since it already rides on the pelvis.
+    Signs are found on the model: rotation positive moves the left hip forward, obliquity
+    positive raises it."""
+    bpy.context.view_layer.update()
+    at = lambda name: parts[name].matrix_world.translation.copy()  # noqa: E731
+    up, forward = Vector((0.0, 0.0, 1.0)), Vector((0.0, -1.0, 0.0))
+    centre = (at("leg_femur.L") + at("leg_femur.R")) / 2
+    left = at("leg_femur.L") - centre
+    sign = lambda axis, probe: 1.0 if (Quaternion(axis, 0.1) @ left).dot(probe) > left.dot(probe) else -1.0  # noqa: E731
+    pelvis = [parts["hip"]] + [o for o in mirror_roots if o.name == parts["hip"].name + "_mirror"]
+    AXIAL.update(
+        centre=centre, up=up, forward=forward,
+        rotation_sign=sign(up, forward), obliquity_sign=sign(forward, up),
+        pelvis=[(o, o.location.copy(), o.rotation_quaternion.copy()) for o in pelvis],
+        kept={name: (parts[name].location.copy(), parts[name].scale.copy()) for name in KEEP_ORIENTATION},
+    )
+
+
+def axial_turn(rotation, obliquity):
+    return (Quaternion(AXIAL["up"], math.radians(AXIAL["rotation_sign"] * rotation))
+            @ Quaternion(AXIAL["forward"], math.radians(AXIAL["obliquity_sign"] * obliquity)))
+
+
+def pose_axial(parts, axial, lean_turn):
+    """Turn the pelvis and the chest to the figure's angles; then put back the world
+    orientation of the thighs and upper arms, as they were with the pelvis at rest."""
+    for o, location, rotation in AXIAL["pelvis"]:
+        o.rotation_quaternion, o.location = rotation, location
+    bpy.context.view_layer.update()
+    kept = {name: parts[name].matrix_world.copy() for name in KEEP_ORIENTATION}
+    pelvis = axial_turn(axial["pelvis_rotation"], axial["pelvis_obliquity"])
+    centre = AXIAL["centre"]
+    for o, location, rotation in AXIAL["pelvis"]:
+        o.rotation_quaternion = pelvis @ rotation
+        o.location = centre + pelvis @ (location - centre)
+    chest = axial_turn(axial["thorax_rotation"] - axial["pelvis_rotation"],
+                       axial["thorax_obliquity"] - axial["pelvis_obliquity"])
+    TRUNK["pivot"].rotation_quaternion = chest @ lean_turn
+    bpy.context.view_layer.update()
+    for name, world in kept.items():
+        part = parts[name]
+        world.translation = part.matrix_world.translation
+        part.matrix_basis = (part.parent.matrix_world @ part.matrix_parent_inverse).inverted() @ world
+        part.location, part.scale = AXIAL["kept"][name]   # orientation only: no drift builds up
+
+
 def turn_arm_bone(part, axis_sense, degrees):
     axis, sense = axis_sense
     part.rotation_quaternion = REST[part.name] @ Quaternion(axis, math.radians(sense * degrees))
@@ -1336,6 +1407,7 @@ def pose_at(parts, p):
         bend(parts[f"leg_tibula.{side}"], rest["knee"] - leg["knee"])
         bend(parts[f"foot_talus.{side}"], leg["ankle"] - rest["ankle"])
         pose_arm(parts, side, CYCLE.arm_at(p + shift), trunk_turn)
+    pose_axial(parts, CYCLE.axial_at(p), TRUNK["pivot"].rotation_quaternion.copy())
 
 
 SLOW_MOTION = 4          # playback is this many times slower than the run; stamped in the note
@@ -1399,8 +1471,9 @@ def animate_runner(runner, parts, seconds, fps):
         forward, height = body_at(path, step_m, p)
         runner.location = (RUN_START_X + forward, RUN_LANE_Y, height)
         runner.keyframe_insert("location", frame=f + 1)
-        for o in parts.values():
+        for o in [*parts.values(), *(o for o, _, _ in AXIAL["pelvis"])]:
             o.keyframe_insert("rotation_quaternion", frame=f + 1)
+            o.keyframe_insert("location", frame=f + 1)
 
 
 def burn_in_note():
