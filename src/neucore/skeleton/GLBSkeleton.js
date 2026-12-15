@@ -79,6 +79,7 @@ export class GLBSkeleton {
     this.ready        = false;
     this._muscles     = null;   // pelvis/hip/thigh muscle layer, loaded after the skeleton is ready
     this._musclesWanted = true;
+    this._bonesCovered = false;
     scene.add(this._root);
   }
 
@@ -479,7 +480,15 @@ export class GLBSkeleton {
     if (this._idleFloat) this._root.position.y = Math.sin(t * 0.4) * 0.010;
     // The muscles are static, so they are shown only while the skeleton is at rest; the gait and sprint
     // simulators clear _idleFloat while they move the bones.
-    if (this._muscles) this._muscles.setVisible(this._musclesWanted && this._idleFloat);
+    if (this._muscles) {
+      const covered = this._musclesWanted && this._idleFloat;
+      this._muscles.setVisible(covered);
+      // the layer wraps every bone, so while it is shown the bare bone meshes are hidden (their edges would glow through it)
+      if (covered !== this._bonesCovered) {
+        this._bonesCovered = covered;
+        this.boneMeshes.forEach((m) => { m.visible = !covered; });
+      }
+    }
   }
 
   // Toggle the body-surface shell on/off (skeleton stays whole; on the gait

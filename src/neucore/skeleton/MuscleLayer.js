@@ -60,6 +60,7 @@ export class MuscleLayer {
 
   // Keeps the file's textures and adds the skeleton's cyan fresnel rim.
   _styleMaterial(mat) {
+    if (!mat.map) return mat;   // tissue and fascia stay flat: no rim glow, so they never read as outlined bone
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uRimColor = { value: new THREE.Color(RIM_COLOR) };
       shader.fragmentShader = shader.fragmentShader

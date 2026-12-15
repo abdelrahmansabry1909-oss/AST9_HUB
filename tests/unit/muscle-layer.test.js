@@ -73,3 +73,21 @@ test('muscle layer keeps only muscles and fascia, shares few materials, and line
   layer.setVisible(false);
   assert.equal(layer._group.visible, false);
 });
+
+test('bare bones are hidden while the layer covers them and return when a simulator takes over', async () => {
+  const skeleton = new GLBSkeleton(new THREE.Scene());
+  skeleton._onLoaded(await parse('ecorche_humanoid.glb'));
+  const layer = new MuscleLayer(skeleton._root, skeleton._gltfRoot);
+  layer.adopt(await parse('body_muscles.glb'));
+  skeleton._muscles = layer;
+  const bonesShown = () => [...skeleton.boneMeshes.values()].filter((b) => b.visible).length;
+  skeleton.update(0);
+  assert.equal(bonesShown(), 0, 'layer on: every bone mesh hidden');
+  skeleton._idleFloat = false;   // gait / sprint simulators clear this while they move the bones
+  skeleton.update(0);
+  assert.equal(bonesShown(), skeleton.boneMeshes.size, 'simulator driving: bones shown again');
+  skeleton._idleFloat = true;
+  skeleton.setMusclesVisible(false);
+  skeleton.update(0);
+  assert.equal(bonesShown(), skeleton.boneMeshes.size, 'layer switched off: bones shown');
+});
