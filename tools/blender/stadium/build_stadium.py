@@ -639,6 +639,9 @@ EYE_RADIUS_M = 0.012              # adult eyeball, about 24 mm across
 EYE_SET_BACK_M = 0.003            # front of the eye this far behind the lids
 EYE_GAZE_DOWN_DEG = 10.0          # eyes on the track ahead, not the horizon (assumed)
 FACE = {}
+MOUTH_GAP_KEPT = 0.12             # the model's open lips close to this share of their gap (assumed)
+LID_EDGE_DEG = (22.0, -28.0)      # upper and lower lid edge above the gaze line, at the eye's middle
+LID_RADIUS_SCALE = 1.1            # lids ride 1.2 mm in front of the eyeball
 MAX_PUSH_M = 0.03               # a bigger "need" is a mis-test, not a real miss
 SKIN_CLEARANCE_M = 0.006          # skin kept at least this far outside every bone point
 BODY_NAME = "GEO-body_male_realistic"
@@ -702,25 +705,86 @@ def ramp(nodes, links, value, low, high, out_low=0.0, out_high=1.0):
     return node.outputs["Result"]
 
 
-def vertex_depth(nodes, name):
-    attribute = nodes.new("ShaderNodeAttribute")
-    attribute.attribute_type, attribute.attribute_name = "GEOMETRY", name
-    return attribute.outputs["Fac"]
+def maths(nodes, links, operation, *inputs):
+    """A Math node's output; each input is a socket or a number."""
+    node = nodes.new("ShaderNodeMath")
+    node.operation = operation
+    for socket, value in zip(node.inputs, inputs):
+        if isinstance(value, (int, float)):
+            socket.default_value = value
+        else:
+            links.new(value, socket)
+    return node.outputs["Value"]
+
+
+def rest_from_face(nodes, links):
+    """Per pixel, the rest position less the head's axis, as x, y and height above the eyes. The
+    hairline and brows are drawn from it, not from vertex values: the head's faces are about
+    1 cm across, which made both edges blocky."""
+    rest = nodes.new("ShaderNodeAttribute")
+    rest.attribute_type, rest.attribute_name = "GEOMETRY", "rest_co"
+    axis = FACE["axis"]
+    eye_z = sum(e.z for e in FACE["eyes"]) / 2
+    offset = nodes.new("ShaderNodeVectorMath")
+    offset.operation = "SUBTRACT"
+    links.new(rest.outputs["Vector"], offset.inputs[0])
+    offset.inputs[1].default_value = (axis.x, axis.y, eye_z)
+    parts = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(offset.outputs["Vector"], parts.inputs[0])
+    return parts.outputs["X"], parts.outputs["Y"], parts.outputs["Z"]
+
+
+def hair_depth(nodes, links, x, y, height):
+    """Metres inside the hairline (negative outside): it rises from the nape to the forehead as
+    given round the head by HAIRLINE_ABOVE_EYES_M, eased between its rows."""
+    degrees = maths(nodes, links, "DEGREES", maths(nodes, links, "ARCTAN2", maths(nodes, links, "ABSOLUTE", x),
+                                                   maths(nodes, links, "MULTIPLY", y, -1.0)))
+    table = HAIRLINE_ABOVE_EYES_M
+    line = table[0][1]
+    for (a0, h0), (a1, h1) in zip(table, table[1:]):
+        line = maths(nodes, links, "ADD", line, ramp(nodes, links, degrees, a0, a1, 0.0, h1 - h0))
+    return maths(nodes, links, "SUBTRACT", height, line)
+
+
+def brow_depth(nodes, links, x, y, height):
+    """Metres inside an eyebrow: an arch about 17 mm above each eye, thick at the nose end and
+    thin at the temple, on the front of the face only."""
+    eye = FACE["eyes"][0]
+    out = maths(nodes, links, "SUBTRACT", maths(nodes, links, "ABSOLUTE", x), abs(eye.x - FACE["axis"].x))
+    bend = maths(nodes, links, "DIVIDE", maths(nodes, links, "SUBTRACT", out, 0.008), 0.022)
+    arch = maths(nodes, links, "SUBTRACT", 0.020, maths(nodes, links, "MULTIPLY", maths(nodes, links, "MULTIPLY", bend, bend), 0.004))
+    half = maths(nodes, links, "SUBTRACT", 0.0045, maths(nodes, links, "MULTIPLY", maths(nodes, links, "ADD", out, 0.018), 0.0675))
+    across = maths(nodes, links, "SUBTRACT", half, maths(nodes, links, "ABSOLUTE", maths(nodes, links, "SUBTRACT", height, arch)))
+    front = maths(nodes, links, "MULTIPLY", maths(nodes, links, "SUBTRACT", eye.y - FACE["axis"].y - 0.004, y), 10.0)
+    ends = maths(nodes, links, "MINIMUM", maths(nodes, links, "ADD", out, 0.018), maths(nodes, links, "SUBTRACT", 0.022, out))
+    return maths(nodes, links, "MINIMUM", maths(nodes, links, "MINIMUM", across, ends), front)
+
+
+def streaks(nodes, links, stretch):
+    """Noise at the rest position squeezed along the hairs (stretch = per-axis scale), so the
+    hair reads as strands, not grain."""
+    rest = nodes.new("ShaderNodeAttribute")
+    rest.attribute_type, rest.attribute_name = "GEOMETRY", "rest_co"
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = stretch
+    links.new(rest.outputs["Vector"], mapping.inputs["Vector"])
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 1.0
+    noise.inputs["Detail"].default_value = 3.0
+    links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+    return noise.outputs["Fac"]
 
 
 def draw_hair(nodes, links, tone, region):
-    """Tone darkened to hair inside region = (vertex depth name, soft edge m, stubble socket)."""
-    name, soft_edge, stubble = region
-    cover = nodes.new("ShaderNodeMath")
-    cover.operation = "MULTIPLY"
-    links.new(ramp(nodes, links, vertex_depth(nodes, name), 0.0, soft_edge), cover.inputs[0])
-    links.new(stubble, cover.inputs[1])
-    return mix_colour(nodes, links, cover.outputs["Value"], tone, linear_rgba(HAIR_SRGB))
+    """Tone darkened to hair inside region = (depth socket, soft edge m, texture socket)."""
+    depth, soft_edge, texture = region
+    cover = maths(nodes, links, "MULTIPLY", ramp(nodes, links, depth, 0.0, soft_edge), texture)
+    return mix_colour(nodes, links, cover, tone, linear_rgba(HAIR_SRGB))
 
 
 def skin_material():
-    """Skin with blotchy tone and pores, plus buzz-cut hair and eyebrows drawn from the 'hair'
-    and 'brow' vertex depths. No crease darkening of its own: an ambient-occlusion node changed
+    """Skin with blotchy tone and pores, plus buzz-cut hair and eyebrows drawn per pixel from
+    each point's rest position (FACE must be filled first). No crease darkening of its own: an ambient-occlusion node changed
     1% of pixels, as the renderer's own occlusion already shades the model's folds."""
     mat = make_material("BodySkin", tuple(srgb_to_linear(c) for c in SKIN_SRGB), roughness=0.45)
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
@@ -733,14 +797,17 @@ def skin_material():
                       tuple(bsdf.inputs["Base Color"].default_value), linear_rgba(SKIN_FLUSH_SRGB))
     tone = mix_colour(nodes, links, ramp(nodes, links, rest_noise(nodes, links, 260.0), 0.45, 0.7, 0.0, 0.25),
                       tone, linear_rgba(SKIN_SHADOW_SRGB))
+    x, y, height = rest_from_face(nodes, links)
+    scalp = hair_depth(nodes, links, x, y, height)
     stubble = ramp(nodes, links, rest_noise(nodes, links, 2400.0), 0.3, 0.6, 0.65, 0.95)
-    for name, soft_edge in (("hair", HAIRLINE_SOFT_M), ("brow", 0.0012)):
-        tone = draw_hair(nodes, links, tone, (name, soft_edge, stubble))
+    brow_hairs = ramp(nodes, links, streaks(nodes, links, (250.0, 250.0, 2200.0)), 0.35, 0.6, 0.35, 1.0)
+    tone = draw_hair(nodes, links, tone, (scalp, HAIRLINE_SOFT_M, stubble))
+    tone = draw_hair(nodes, links, tone, (brow_depth(nodes, links, x, y, height), 0.0015, brow_hairs))
     links.new(tone, bsdf.inputs["Base Color"])
     matte = nodes.new("ShaderNodeMath")
     matte.operation = "MAXIMUM"
     links.new(ramp(nodes, links, rest_noise(nodes, links, 60.0), 0.3, 0.7, 0.38, 0.55), matte.inputs[0])
-    links.new(ramp(nodes, links, vertex_depth(nodes, "hair"), 0.0, HAIRLINE_SOFT_M, 0.0, 0.75), matte.inputs[1])
+    links.new(ramp(nodes, links, scalp, 0.0, HAIRLINE_SOFT_M, 0.0, 0.75), matte.inputs[1])
     links.new(matte.outputs["Value"], bsdf.inputs["Roughness"])
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.12
@@ -964,6 +1031,7 @@ def skin_fit_report(body, parts, points=None, only=None):
                      if all(i in outer and labels[i] in key for i in f.vertices)]
             trees[key] = (BVHTree.FromPolygons(points, faces), faces)
         return trees[key]
+    whole_skin = tree_for(set(labels))[0]
     stats, needs = defaultdict(lambda: [0, 0, 0.0]), {}
     for o in bpy.data.objects:
         if not o.name.startswith("GEO-skeletion.") or o.type != "MESH":
@@ -979,6 +1047,11 @@ def skin_fit_report(body, parts, points=None, only=None):
             if location is None:
                 continue
             depth = (q - location).dot(normal)
+            if depth + SKIN_CLEARANCE_M > 0:
+                # Inside the skin as a whole, it is not showing: its own segment's skin is just
+                # far off (the skull's base against the ear's back, as the jaw is labelled torso).
+                near, across, _, _ = whole_skin.find_nearest(q)
+                depth = min(depth, (q - near).dot(across))
             row[0] += 1
             if depth > 0:
                 row[1] += 1
@@ -1119,10 +1192,11 @@ def push_vertices(body, needs):
     bm.verts.ensure_lookup_table()
     bm.normal_update()
     need = [min(MAX_PUSH_M, needs.get(v.index, 0.0)) for v in bm.verts]
+    around = [[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]
     push = need[:]
     for _ in range(12):
-        push = [max(need[v.index], 0.5 * push[v.index] + 0.5 * sum(push[e.other_vert(v).index]
-                    for e in v.link_edges) / max(1, len(v.link_edges))) for v in bm.verts]
+        push = [max(need[i], 0.5 * push[i] + 0.5 * sum(push[j] for j in around[i]) / max(1, len(around[i])))
+                for i in range(len(push))]
     for v in bm.verts:
         v.co += v.normal * push[v.index]
     bm.to_mesh(body.data)
@@ -1264,44 +1338,46 @@ def find_face(points, labels):
         lids.sort()
         middle = centroid(pocket)
         eyes.append(Vector((middle.x, -(lids[len(lids) // 2] - EYE_SET_BACK_M - EYE_RADIUS_M), middle.z)))
-    return {"axis": axis, "eyes": eyes}
+    return {"axis": axis, "eyes": eyes, "nose": nose}
 
 
-def hair_depth(point, face):
-    """Metres inside the hairline (negative outside): the hairline rises from the nape to the
-    forehead as given round the head by HAIRLINE_ABOVE_EYES_M."""
-    eye_z = sum(e.z for e in face["eyes"]) / 2
-    offset = point - face["axis"]
-    degrees = math.degrees(math.atan2(abs(offset.x), -offset.y))
-    table = HAIRLINE_ABOVE_EYES_M
-    for (a0, h0), (a1, h1) in zip(table, table[1:]):
-        if degrees <= a1:
-            return point.z - eye_z - (h0 + (h1 - h0) * smoothstep((degrees - a0) / (a1 - a0)))
-    return point.z - eye_z - table[-1][1]
-
-
-def brow_depth(point, face):
-    """Metres inside an eyebrow: an arch about 17 mm above each eye, thick at the nose end and
-    thin at the temple, on the front of the face only."""
-    best = OUTSIDE_M
-    for eye in face["eyes"]:
-        out = (point.x - eye.x) * (1.0 if eye.x > face["axis"].x else -1.0)
-        if not -0.018 < out < 0.026 or point.y > eye.y:
+def close_mouth(body, points, face):
+    """The model's lips part about 5 mm over a dark mouth. Pull the lips together towards the
+    middle of the gap, and bring the mouth's inside forward behind them, so the lips meet
+    (assumed: a sprinter's mouth can be open or closed)."""
+    from mathutils.kdtree import KDTree
+    nose = face["nose"]
+    near = [i for i, p in enumerate(points)
+            if abs(p.x - nose.x) < 0.03 and nose.z - 0.045 < p.z < nose.z - 0.012 and p.y < nose.y + 0.05]
+    tree = KDTree(len(near))
+    for k, i in enumerate(near):
+        tree.insert(Vector((points[i].x, 0.0, points[i].z)), k)
+    tree.balance()
+    front = {i: max(-points[near[k]].y for _, k, _ in tree.find_range(Vector((points[i].x, 0.0, points[i].z)), 0.006))
+             for i in near}
+    inside = [i for i in near if front[i] + points[i].y > 0.004]
+    middle = sorted(points[i].z for i in inside)[len(inside) // 2]
+    half_width = max(abs(points[i].x - nose.x) for i in inside) + 0.002
+    for i in near:
+        point, across = points[i], abs(points[i].x - nose.x) / half_width
+        if across >= 1.0:
             continue
-        arch = 0.016 + 0.004 * (1.0 - ((out - 0.008) / 0.022) ** 2)
-        half = 0.0045 - 0.0027 * (out + 0.018) / 0.044
-        best = max(best, min(half - abs(point.z - eye.z - arch), out + 0.018, 0.026 - out))
-    return best
+        reach, off = 1.0 - across * across, point.z - middle
+        if abs(off) < 0.008:
+            gathered = off * MOUTH_GAP_KEPT if abs(off) < 0.003 else math.copysign(
+                0.003 * MOUTH_GAP_KEPT + (abs(off) - 0.003) * (0.008 - 0.003 * MOUTH_GAP_KEPT) / 0.005, off)
+            point.z = middle + off + (gathered - off) * reach
+        if i in inside:
+            point.y += (front[i] + point.y - 0.0012) * reach
+        body.data.vertices[i].co = point
+    face["mouth"] = Vector((nose.x, nose.y, middle))
 
 
 def dress_head(body, parts, points, labels):
-    """At rest: the 'hair' and 'brow' depths the skin material draws, each vertex's rest
-    position for the skin's noise, and where the eyes go."""
+    """At rest: close the lips, then store each vertex's rest position (the skin material draws
+    its noise, hair and brows from it) and where the face and eyes are."""
     face = find_face(points, labels)
-    for name, depth in (("hair", hair_depth), ("brow", brow_depth)):
-        attribute = body.data.attributes.new(name, "FLOAT", "POINT")
-        attribute.data.foreach_set("value", [depth(p, face) if lab == "head" else OUTSIDE_M
-                                             for p, lab in zip(points, labels)])
+    close_mouth(body, points, face)
     rest = body.data.attributes.new("rest_co", "FLOAT_VECTOR", "POINT")
     rest.data.foreach_set("vector", [c for p in points for c in p])
     FACE.update(face, skull_rest=parts["skull"].matrix_world.copy())
@@ -1353,6 +1429,45 @@ def add_eyes(parts):
         world = ball.matrix_world.copy()
         ball.parent = skull
         ball.matrix_world = world
+        add_lids(ball)
+
+
+def lid_edge(across):
+    """Degrees above the gaze line of the upper and lower lid edge, `across` from -1 to 1 from
+    corner to corner: an almond whose edges meet at the corners."""
+    upper, lower = LID_EDGE_DEG
+    return upper - 25.0 * across * across, lower + 25.0 * across * across
+
+
+def add_lids(ball):
+    """Upper and lower lids: shells just in front of the eyeball, in the eyeball's own frame
+    (+Z looks, +Y up), with a dark lash line along the upper edge (assumed: the model has none)."""
+    radius, rows, columns = EYE_RADIUS_M * LID_RADIUS_SCALE, 10, 24
+    verts, faces, lash = [], [], []
+    for lid, sign in (("upper", 1.0), ("lower", -1.0)):
+        start = len(verts)
+        for c in range(columns + 1):
+            across = -1.0 + 2.0 * c / columns
+            edge = lid_edge(across)[0 if sign > 0 else 1]
+            for r in range(rows + 1):
+                up = math.radians(edge + (sign * 85.0 - edge) * (r / rows) ** 1.5)
+                side = math.radians(100.0 * across)
+                verts.append(Vector((math.cos(up) * math.sin(side), math.sin(up), math.cos(up) * math.cos(side))) * radius)
+        for c in range(columns):
+            for r in range(rows):
+                a = start + c * (rows + 1) + r
+                quad = (a, a + rows + 1, a + rows + 2, a + 1)
+                faces.append(quad if sign > 0 else quad[::-1])
+                lash.append(sign > 0 and r == 0)
+    mesh = bpy.data.meshes.new(f"Lids.{ball.name}")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(skin_material())
+    mesh.materials.append(make_material("LashLine", linear_rgba(HAIR_SRGB)[:3], roughness=0.7))
+    mesh.polygons.foreach_set("material_index", [1 if dark else 0 for dark in lash])
+    mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+    lids = bpy.data.objects.new(mesh.name, mesh)
+    bpy.context.scene.collection.objects.link(lids)
+    lids.parent = ball
 
 
 def dress_body(body, parts):
