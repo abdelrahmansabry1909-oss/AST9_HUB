@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createJointMaterial } from '../core/MaterialFactory.js';
+import { MuscleLayer } from './MuscleLayer.js';
 
 // Use Vite's BASE_URL so the model resolves correctly both in dev
 // (served at /) and on GitHub Pages (served under /AST9_HUB/).
@@ -76,6 +77,8 @@ export class GLBSkeleton {
     this._gltfRoot    = null;
     this._idleFloat   = true;   // gentle bob — disabled while gait sim drives _root
     this.ready        = false;
+    this._muscles     = null;   // pelvis/hip/thigh muscle layer, loaded after the skeleton is ready
+    this._musclesWanted = true;
     scene.add(this._root);
   }
 
@@ -129,7 +132,19 @@ export class GLBSkeleton {
   // Transient network failures are retried (the GLB is 3.3 MB; a dropped
   // connection on a cold load otherwise becomes a permanent failure).
   build() {
-    return this._loadWithRetry(2);
+    return this._loadWithRetry(2).then((self) => { this._attachMuscles(); return self; });
+  }
+  // The muscle file is 4.5 MB: it loads in the background after the skeleton is already usable. If it fails the
+  // skeleton carries on exactly as before.
+  _attachMuscles() {
+    const layer = new MuscleLayer(this._root, this._gltfRoot);
+    layer.setVisible(this._musclesWanted);
+    layer.load().then(() => {
+      if (this._destroyed) layer.dispose(); else this._muscles = layer;
+    }).catch((e) => console.warn('[NeuCore] muscle layer unavailable', e));
+  }
+  setMusclesVisible(on) {
+    this._musclesWanted = !!on;
   }
 
   _loadWithRetry(retriesLeft) {
@@ -462,6 +477,9 @@ export class GLBSkeleton {
     // exactly on the body's sagittal midline. Disabled while the gait
     // simulator owns _root.
     if (this._idleFloat) this._root.position.y = Math.sin(t * 0.4) * 0.010;
+    // The muscles are static, so they are shown only while the skeleton is at rest; the gait and sprint
+    // simulators clear _idleFloat while they move the bones.
+    if (this._muscles) this._muscles.setVisible(this._musclesWanted && this._idleFloat);
   }
 
   // Toggle the body-surface shell on/off (skeleton stays whole; on the gait
@@ -548,6 +566,7 @@ export class GLBSkeleton {
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;
+    try { this._muscles?.dispose(); } catch {}
     try {
       if (this._root) {
         this._root.traverse((o) => {
