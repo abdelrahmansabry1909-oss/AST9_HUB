@@ -629,7 +629,6 @@ SKIN_SRGB = (0.80, 0.55, 0.42)
 # model (nose tip, eye pockets); sizes are typical adult values.
 SKIN_FLUSH_SRGB = (0.78, 0.47, 0.37)
 SKIN_SHADOW_SRGB = (0.66, 0.43, 0.32)
-SKIN_CREASE_SRGB = (0.42, 0.24, 0.17)
 HAIR_SRGB = (0.03, 0.022, 0.018)
 HAIRLINE_SOFT_M = 0.004
 # Hairline height above the eyes, by degrees round the head from the front: forehead, temple,
@@ -703,16 +702,26 @@ def ramp(nodes, links, value, low, high, out_low=0.0, out_high=1.0):
     return node.outputs["Result"]
 
 
-def garment_depth(nodes, name):
+def vertex_depth(nodes, name):
     attribute = nodes.new("ShaderNodeAttribute")
     attribute.attribute_type, attribute.attribute_name = "GEOMETRY", name
     return attribute.outputs["Fac"]
 
 
+def draw_hair(nodes, links, tone, region):
+    """Tone darkened to hair inside region = (vertex depth name, soft edge m, stubble socket)."""
+    name, soft_edge, stubble = region
+    cover = nodes.new("ShaderNodeMath")
+    cover.operation = "MULTIPLY"
+    links.new(ramp(nodes, links, vertex_depth(nodes, name), 0.0, soft_edge), cover.inputs[0])
+    links.new(stubble, cover.inputs[1])
+    return mix_colour(nodes, links, cover.outputs["Value"], tone, linear_rgba(HAIR_SRGB))
+
+
 def skin_material():
-    """Skin with blotchy tone, pores and darkened creases (ambient occlusion, which only
-    deepens the model's own folds: nothing is sculpted), plus buzz-cut hair and eyebrows
-    drawn from the 'hair' and 'brow' vertex depths."""
+    """Skin with blotchy tone and pores, plus buzz-cut hair and eyebrows drawn from the 'hair'
+    and 'brow' vertex depths. No crease darkening of its own: an ambient-occlusion node changed
+    1% of pixels, as the renderer's own occlusion already shades the model's folds."""
     mat = make_material("BodySkin", tuple(srgb_to_linear(c) for c in SKIN_SRGB), roughness=0.45)
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes["Principled BSDF"]
@@ -725,26 +734,13 @@ def skin_material():
     tone = mix_colour(nodes, links, ramp(nodes, links, rest_noise(nodes, links, 260.0), 0.45, 0.7, 0.0, 0.25),
                       tone, linear_rgba(SKIN_SHADOW_SRGB))
     stubble = ramp(nodes, links, rest_noise(nodes, links, 2400.0), 0.3, 0.6, 0.65, 0.95)
-    hair = nodes.new("ShaderNodeMath")
-    hair.operation = "MULTIPLY"
-    links.new(ramp(nodes, links, garment_depth(nodes, "hair"), 0.0, HAIRLINE_SOFT_M), hair.inputs[0])
-    links.new(stubble, hair.inputs[1])
-    tone = mix_colour(nodes, links, hair.outputs["Value"], tone, linear_rgba(HAIR_SRGB))
-    brow = nodes.new("ShaderNodeMath")
-    brow.operation = "MULTIPLY"
-    links.new(ramp(nodes, links, garment_depth(nodes, "brow"), 0.0, 0.0012), brow.inputs[0])
-    links.new(stubble, brow.inputs[1])
-    tone = mix_colour(nodes, links, brow.outputs["Value"], tone, linear_rgba(HAIR_SRGB))
-    occlusion = nodes.new("ShaderNodeAmbientOcclusion")
-    occlusion.inputs["Distance"].default_value = 0.04
-    links.new(tone, occlusion.inputs["Color"])
-    crease = mix_colour(nodes, links, ramp(nodes, links, occlusion.outputs["AO"], 0.0, 1.0, 1.0, 0.0),
-                        tone, linear_rgba(SKIN_CREASE_SRGB))
-    links.new(crease, bsdf.inputs["Base Color"])
+    for name, soft_edge in (("hair", HAIRLINE_SOFT_M), ("brow", 0.0012)):
+        tone = draw_hair(nodes, links, tone, (name, soft_edge, stubble))
+    links.new(tone, bsdf.inputs["Base Color"])
     matte = nodes.new("ShaderNodeMath")
     matte.operation = "MAXIMUM"
     links.new(ramp(nodes, links, rest_noise(nodes, links, 60.0), 0.3, 0.7, 0.38, 0.55), matte.inputs[0])
-    links.new(ramp(nodes, links, garment_depth(nodes, "hair"), 0.0, HAIRLINE_SOFT_M, 0.0, 0.75), matte.inputs[1])
+    links.new(ramp(nodes, links, vertex_depth(nodes, "hair"), 0.0, HAIRLINE_SOFT_M, 0.0, 0.75), matte.inputs[1])
     links.new(matte.outputs["Value"], bsdf.inputs["Roughness"])
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.12
@@ -1048,28 +1044,38 @@ def tie_face_to_skull(body, parts):
     """Automatic weights tie the face only 50-70% to the head (the chest bone ends at the skull's
     base, level with the mouth), so a head held still while the chest turns sheared the face
     off the skull. Share each vertex's head-plus-chest weight by which bone is nearer, the skull
-    (with the jaw) or the neck vertebrae: the face follows the skull, the neck blends."""
+    or the neck vertebrae, so the face follows the skull; fade back to the automatic weights
+    between the jaw and C7, so the shoulders and chest keep theirs."""
     from mathutils.kdtree import KDTree
-    def tree_of(names):
-        points = skeleton_points(1, [parts[n] for n in names])
+    def tree_of(points):
         tree = KDTree(len(points))
         for i, point in enumerate(points):
             tree.insert(point, i)
         tree.balance()
         return tree
-    skull = tree_of([parts["skull"].name.replace("GEO-skeletion.", ""), *(o.name.replace("GEO-skeletion.", "") for o in parts["skull"].children_recursive if o.type == "MESH")])
-    neck = tree_of([f"spine_cervical_c{i}" for i in range(1, 8)] + ["spine_thoracic_t1"])
+    skull_points = skeleton_points(1, [parts["skull"]])
+    skull = tree_of(skull_points)
+    neck = tree_of(skeleton_points(1, [parts[f"spine_cervical_c{i}"] for i in range(1, 8)] + [parts["spine_thoracic_t1"]]))
+    c7, jaw = parts["spine_cervical_c7"].matrix_world.translation.z, min(p.z for p in skull_points)
     head, chest = body.vertex_groups["head"], body.vertex_groups["chest"]
     for v in body.data.vertices:
+        if v.co.z <= c7:
+            continue
         weights = {body.vertex_groups[g.group].name: g.weight for g in v.groups}
         total = weights.get("head", 0.0) + weights.get("chest", 0.0)
         if total == 0.0:
             continue
         near_skull, near_neck = skull.find(v.co)[2], neck.find(v.co)[2]
-        share = max(0.0, min(1.0, (near_neck / (near_skull + near_neck) - 0.35) / 0.3))
-        share = share * share * (3.0 - 2.0 * share)
+        nearer = smoothstep((near_neck / (near_skull + near_neck) - 0.35) / 0.3)
+        fade = smoothstep((v.co.z - c7) / (jaw - c7))
+        share = weights.get("head", 0.0) / total + (nearer - weights.get("head", 0.0) / total) * fade
         head.add([v.index], total * share, "REPLACE")
         chest.add([v.index], total * (1.0 - share), "REPLACE")
+
+
+def smoothstep(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3.0 - 2.0 * t)
 
 
 def bake_deformation(body):
@@ -1270,8 +1276,7 @@ def hair_depth(point, face):
     table = HAIRLINE_ABOVE_EYES_M
     for (a0, h0), (a1, h1) in zip(table, table[1:]):
         if degrees <= a1:
-            t = (degrees - a0) / (a1 - a0)
-            return point.z - eye_z - (h0 + (h1 - h0) * t * t * (3.0 - 2.0 * t))
+            return point.z - eye_z - (h0 + (h1 - h0) * smoothstep((degrees - a0) / (a1 - a0)))
     return point.z - eye_z - table[-1][1]
 
 

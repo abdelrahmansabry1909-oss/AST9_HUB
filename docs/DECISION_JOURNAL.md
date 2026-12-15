@@ -217,7 +217,8 @@ deg (three.js)".
 **Actually:** nothing reset the skull's rotation between frames. The keep step restores the
 orientation a bone had when the step starts; for the thighs and upper arms that is a fresh
 pose, for the skull it was the previous frame's correction. The error built up frame on frame:
-17-31 deg of yaw in Blender, up to 180 deg in three.js. Owner-facing face close-ups showed it.
+17-31 deg of yaw in Blender, up to 180 deg in three.js. My own face close-ups showed it,
+before any of it was pushed.
 
 **Why it misled me:** the check compared the head with and without the turn, posed one after
 the other through the same code. Both carried the same leftover, so the difference was small.
