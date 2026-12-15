@@ -133,7 +133,6 @@ body.nc-bright:not(.nc-client) .neu-card {
   padding: 24px;
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   position: relative;
-  backdrop-filter: none;
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
@@ -160,9 +159,7 @@ body.nc-bright:not(.nc-client) .card-active {
 }
 
 body.nc-bright:not(.nc-client) .glass-card {
-  background: rgba(255,255,255,0.80);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--nc-bg-card);
   border: 1px solid rgba(0,0,0,0.06);
   border-radius: 12px;
 }
@@ -437,11 +434,12 @@ body.nc-bright:not(.nc-client) .tab-btn.active { color: var(--nc-indigo-ink, #4F
 body.nc-bright:not(.nc-client) .assess-section-head { color: var(--nc-indigo-ink, #4F5BD5); }
 
 /* Sidebar refinement — premium navy rail, tighter active pill */
-body.nc-bright:not(.nc-client) .sidebar { box-shadow: none !important; }
 body.nc-bright:not(.nc-client) .nav-item.active {
-  background: rgba(4, 57, 39, 0.08) !important;
+  background: var(--nc-teal-tint) !important;
   color: #043927 !important;
-  border-right: 3px solid #043927 !important;
+  border-right: 0 !important;
+  padding-right: 19px !important;
+  box-shadow: inset 0 0 0 1px var(--nc-teal-tint) !important;
 }
 
 /* ── 8 · RESPONSIVE ─────────────────────────────────────────────*/
@@ -653,10 +651,9 @@ body.nc-bright:not(.nc-client) .dr-card { border-radius: 18px; box-shadow: var(-
 
 /* Mobile client tab bar + More sheet → light glass (were dark navy) */
 body.nc-bright:not(.nc-client).nc-client .nc-tabbar {
-  background: rgba(255, 255, 255, 0.88) !important;
+  background: var(--nc-bg-secondary) !important;
   border-top-color: var(--nc-border);
   box-shadow: 0 -8px 24px rgba(13,24,40,0.06);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 body.nc-bright:not(.nc-client).nc-client .nc-sheet-panel { box-shadow: 0 -16px 48px rgba(13,24,40,0.18); }
 
@@ -939,12 +936,8 @@ body.nc-bright:not(.nc-client) textarea {
 /* Select element layout alignment */
 body.nc-bright:not(.nc-client) select.form-input,
 body.nc-bright:not(.nc-client) select {
-  padding-right: 32px !important;
-  appearance: none !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23566378'%3E%3Cpath fill-rule='evenodd' d='M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E") !important;
   background-position: right 10px center !important;
-  background-repeat: no-repeat !important;
-  background-size: 18px !important;
 }
 
 /* Focus effect with indigo glow */
@@ -955,7 +948,6 @@ body.nc-bright:not(.nc-client) .neu-select:focus,
 body.nc-bright:not(.nc-client) input:focus,
 body.nc-bright:not(.nc-client) select:focus,
 body.nc-bright:not(.nc-client) textarea:focus {
-  outline: none !important;
   border-color: var(--nc-indigo, #5B6CFF) !important;
   box-shadow: 0 0 0 3px rgba(91, 108, 255, 0.16) !important;
 }
@@ -1131,8 +1123,8 @@ body.nc-bright:not(.nc-client) .subs-filter-btn.active {
 /* Modal visual style & entrance keyframe override */
 body.nc-bright:not(.nc-client) .modal-overlay {
   background: rgba(13, 24, 40, 0.48) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.2) !important;
-  backdrop-filter: blur(12px) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.2) !important;
+  backdrop-filter: blur(8px) saturate(1.2) !important;
   animation: nc-modal-fade-in var(--nc-dur-fast) ease-out both;
 }
 @keyframes nc-modal-fade-in {
@@ -1255,7 +1247,6 @@ body.nc-bright:not(.nc-client) .tab-panel.active {
 
 /* Admin Business Section Polish */
 body.nc-bright:not(.nc-client) .abz-stat {
-  border: 1px solid var(--nc-border) !important;
   border-radius: 14px !important;
   background: var(--nc-bg-secondary) !important;
   box-shadow: var(--nc-shadow-sm) !important;
@@ -1376,7 +1367,6 @@ body.nc-bright:not(.nc-client) #session-tabs .tab-btn:focus-visible {
 
 /* ── 3. Objective/Subjective panel spacing consistency ── */
 body.nc-bright:not(.nc-client) .neucore-assess-layout {
-  gap: 24px !important;
 }
 @media (min-width: 1025px) {
   body.nc-bright:not(.nc-client) .neucore-assess-layout {
@@ -1387,9 +1377,6 @@ body.nc-bright:not(.nc-client) .neucore-assess-layout {
   }
 }
 body.nc-bright:not(.nc-client) .assess-grid {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important;
-  gap: 24px !important;
 }
 @media (max-width: 768px) {
   body.nc-bright:not(.nc-client) .neucore-assess-layout {
@@ -2692,10 +2679,11 @@ body.nc-bright:not(.nc-client) .sidebar .nav-item:hover {
 }
 body.nc-bright:not(.nc-client) .sidebar .nav-item.active {
   color: #043927 !important;
-  background: rgba(4, 57, 39, 0.08) !important;
-  border-right: 3px solid #043927 !important;
+  background: var(--nc-teal-tint) !important;
+  border-right: 0 !important;
+  padding-right: 19px !important;
   border-radius: 8px 0 0 8px !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 0 0 1px var(--nc-teal-tint) !important;
 }
 body.nc-bright:not(.nc-client) .sidebar .nav-item.active .nav-item-icon,
 body.nc-bright:not(.nc-client) .sidebar .nav-item.active svg {
@@ -3426,8 +3414,6 @@ body.nc-bright:not(.nc-client) .sidebar .nc-sidebar-wordmark .nc-sidebar-mark {
 body.nc-bright:not(.nc-client) .topbar {
   background: #FFFFFF !important;
   border-bottom: 1px solid var(--nc-border) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
 }
 body.nc-bright:not(.nc-client) .topbar .page-title {
   color: var(--nc-text-primary) !important;
@@ -3559,7 +3545,6 @@ body.nc-bright:not(.nc-client) textarea {
 /* Specific overrides for textarea height (should not be restricted to 42px) */
 body.nc-bright:not(.nc-client) textarea,
 body.nc-bright:not(.nc-client) .neu-textarea {
-  height: auto !important;
   min-height: 88px !important;
 }
 
@@ -3637,12 +3622,8 @@ body.nc-bright:not(.nc-client) #tab-objective {
 
 /* Card backing - Porcelain/Ivory */
 body.nc-bright:not(.nc-client) #tab-objective .card {
-  background: #FFFFFF !important;
   border: 1px solid var(--nc-border) !important;
-  border-radius: 12px !important;
-  padding: 24px !important;
   box-shadow: var(--nc-shadow-card) !important;
-  opacity: 1 !important;
   position: relative !important;
   border-top: 4px solid var(--nc-border) !important;
 }
@@ -3671,20 +3652,14 @@ body.nc-bright:not(.nc-client) #tab-objective .card[data-zone="integration"] {
 
 /* Heading - Deep Royal Navy */
 body.nc-bright:not(.nc-client) #tab-objective .assess-section-head {
-  color: var(--nc-text-primary) !important;
   font-family: var(--nc-font-display) !important;
   font-size: 15px !important;
-  font-weight: 700 !important;
-  margin-bottom: 20px !important;
   border-bottom: 1px solid var(--nc-border) !important;
   padding-bottom: 8px !important;
-  letter-spacing: -0.01em !important;
 }
 
 /* Labels - Deep Royal Navy and clearly readable */
 body.nc-bright:not(.nc-client) #tab-objective .form-label {
-  color: var(--nc-text-secondary) !important;
-  font-weight: 600 !important;
   font-size: 11px !important;
   margin-bottom: 8px !important;
   letter-spacing: 0.05em !important;
@@ -3749,6 +3724,9 @@ body.nc-bright:not(.nc-client) #section-new-session input[type="checkbox"] {
     z-index: 100 !important;
     box-sizing: border-box !important;
   }
+  body.nc-bright:not(.nc-client) .sidebar .nav-item.active {
+    padding-right: 3px !important;
+  }
   body.nc-bright:not(.nc-client) .sidebar .sidebar-header {
     padding: 0 12px !important;
     display: flex !important;
@@ -3808,6 +3786,10 @@ body.nc-bright:not(.nc-client) #section-new-session input[type="checkbox"] {
     justify-content: flex-start !important;
     border-radius: 12px !important;
   }
+  body.nc-bright:not(.nc-client) .sidebar:hover .nav-item.active,
+  body.nc-bright:not(.nc-client) .sidebar:focus-within .nav-item.active {
+    padding-right: 19px !important;
+  }
 
   body.nc-bright:not(.nc-client) .main-content {
     margin-left: var(--sidebar-w-collapsed, 64px) !important;
@@ -3856,6 +3838,9 @@ body.nc-bright:not(.nc-client) #section-new-session input[type="checkbox"] {
     padding: 10px 16px !important;
     justify-content: flex-start !important;
     gap: 12px !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .nav-item.active {
+    padding-right: 19px !important;
   }
 }
 
@@ -3974,7 +3959,7 @@ body.nc-bright:not(.nc-client) #section-dashboard {
   --dash-surface: #FFFFFF;
   --dash-surface-low: #F2F4F7;
   --dash-brand: #043927;
-  --dash-brand-light: #396752;
+  --dash-brand-light: var(--emerald-700);
   --dash-brand-10: rgba(4, 57, 39, 0.06);
   --dash-emerald: #10B981;
   --dash-border: #E5E7EB;
@@ -5290,9 +5275,14 @@ body.nc-bright:not(.nc-client) #neucore-gait-container .nc-phase-card {
   z-index: 21 !important;
   pointer-events: auto !important;
   cursor: pointer !important;
-  backdrop-filter: blur(20px) !important;
   box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
   font-size: 12px !important;
+}
+
+/* PhaseAnalysisOverlay sets inline blur; disable it in every theme. */
+.nc-phase-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Responsive Media Queries */
@@ -5408,7 +5398,7 @@ body.nc-bright:not(.nc-client) .btn-primary,
 body.nc-bright:not(.nc-client) .neu-btn--primary,
 body.nc-bright:not(.nc-client) .btn--primary,
 body.nc-bright:not(.nc-client) .nc-btn--primary {
-  background: #396752 !important;
+  background: var(--emerald-700) !important;
   color: #FFFFFF !important;
   font-weight: 600 !important;
   padding: 12px 24px !important;
@@ -5424,7 +5414,7 @@ body.nc-bright:not(.nc-client) .neu-btn--primary:hover,
 body.nc-bright:not(.nc-client) .btn--primary:hover,
 body.nc-bright:not(.nc-client) .nc-btn--primary:hover {
   opacity: 0.9 !important;
-  background: #396752 !important;
+  background: var(--emerald-700) !important;
   box-shadow: 0 4px 6px -1px rgba(4,57,39,0.25) !important;
   transform: translateY(-1px) !important;
 }
@@ -5776,4 +5766,75 @@ body.nc-bright:not(.nc-client) #tab-objective input[type="range"]#joint-pain-sli
 body.nc-bright:not(.nc-client) #tab-objective .pain-slider:focus-visible {
   outline: 2px solid var(--nc-indigo-ink) !important;
   outline-offset: 2px;
+}
+
+/* ── Sidebar fit (audit follow-up) ─────────────────────────────
+   User card: two rows so the name and role are never squeezed to a few
+   letters. Row 1 is the avatar plus name and role; row 2 is the two action
+   buttons side by side. Collapsed rail: section titles become a thin
+   divider (an invisible title row made uneven gaps) and the list fades at
+   its bottom edge so a clipped icon reads as "scrolls". */
+.sidebar .user-card .user-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 901px) {
+  body.nc-bright:not(.nc-client) .sidebar .sidebar-footer {
+    padding: 8px 0 0 !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card {
+    flex-wrap: wrap !important;
+    row-gap: 8px !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-details {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-card-actions {
+    display: flex !important;
+    flex: 1 0 100% !important;
+    gap: 8px !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar:not(:hover):not(:focus-within) .user-card .user-card-actions {
+    display: none !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-card-actions .logout-icon,
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-card-actions #notif-bell.logout-icon {
+    display: inline-flex !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    opacity: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  body.nc-bright:not(.nc-client) .sidebar .user-card .user-role-tag {
+    width: fit-content !important;
+    max-width: 100% !important;
+  }
+
+  body.nc-bright:not(.nc-client) .sidebar .sidebar-nav {
+    padding-bottom: 28px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  }
+  body.nc-bright:not(.nc-client) .sidebar:not(:hover):not(:focus-within) .sidebar-nav .nav-section {
+    height: 1px !important;
+    margin: 10px 14px !important;
+    padding: 0 !important;
+    width: auto !important;
+    opacity: 1 !important;
+    overflow: hidden !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    background: var(--border-subtle) !important;
+  }
+  body.nc-bright:not(.nc-client) .sidebar:not(:hover):not(:focus-within) .sidebar-nav > .nav-section:first-child {
+    display: none !important;
+  }
 }

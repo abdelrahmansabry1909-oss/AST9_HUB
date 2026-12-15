@@ -124,7 +124,7 @@
 
   /* Transitions */
   --ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
   --t-fast:  0.12s;
   --t-base:  0.22s;
   --t-slow:  0.4s;
@@ -252,8 +252,7 @@ body {
   color: #F4F7FB; padding-left: 0.16em;
 }
 .nc-loader-word-accent {
-  background: linear-gradient(135deg, #F6E27A 0%, #D4AF37 60%, #B8860B 100%);
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  color: var(--ld-green);
 }
 .nc-loader-sub {
   font-size: 11px; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase;
@@ -971,6 +970,7 @@ tbody td:first-child { color: var(--text-primary); font-weight: 600; }
 .modal-overlay {
   position: fixed; inset: 0; z-index: 900;
   background: rgba(6,7,9,0.8);
+  -webkit-backdrop-filter: blur(8px) saturate(0.8);
   backdrop-filter: blur(8px) saturate(0.8);
   display: flex; align-items: center; justify-content: center;
   padding: var(--sp-5);
@@ -1257,7 +1257,8 @@ tbody td:first-child { color: var(--text-primary); font-weight: 600; }
 #celebration-overlay {
   position: fixed; inset: 0; z-index: 9998;
   background: rgba(6,7,9,0.9);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex; align-items: center; justify-content: center;
 }
 .celebration-card {
@@ -1645,7 +1646,9 @@ tbody td:first-child { color: var(--text-primary); font-weight: 600; }
 /* Sidebar overlay on mobile */
 .sidebar-overlay {
   display: none; position: fixed; inset: 0; z-index: 190;
-  background: rgba(6,7,9,0.6); backdrop-filter: blur(4px);
+  background: rgba(6,7,9,0.6);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 .sidebar-overlay.visible { display: block; }
 
@@ -1766,8 +1769,8 @@ body.nc-bright .mob-nav-btn.active {
   background: var(--nc-glass);
   border: 0.5px solid var(--nc-border);
   border-radius: 10px;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   box-shadow: 0 0 22px rgba(0,212,255,0.07),
               0 0 1px rgba(0,212,255,0.28) inset;
   color: var(--nc-text);
@@ -1830,7 +1833,7 @@ body.nc-bright .mob-nav-btn.active {
 .rom-gauge__fill {
   height: 100%; border-radius: 99px;
   background: linear-gradient(to right, var(--nc-teal), var(--nc-cyan));
-  transition: width .45s cubic-bezier(.34,1.56,.64,1);
+  transition: width .45s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* Activation chart area */
@@ -1846,7 +1849,7 @@ body.nc-bright .mob-nav-btn.active {
 
 /* Worst case panel */
 #worst-case-panel {
-  animation: slideUp .25s cubic-bezier(.34,1.56,.64,1);
+  animation: slideUp .25s cubic-bezier(0.25, 1, 0.5, 1);
 }
 @keyframes slideUp {
   from { transform: translateY(20px); opacity: 0; }
@@ -1909,9 +1912,7 @@ body.nc-bright .mob-nav-btn.active {
 
 /* ── GLASSMORPHISM CARD ────────────────────────────────── */
 .glass-card {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background: var(--bg-surface);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-xl);
 }
@@ -2037,8 +2038,8 @@ body.nc-bright .mob-nav-btn.active {
 .pop-panel,
 .assessment-pop-panel {
   background: var(--glass-bg-strong) !important;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: blur(8px) saturate(1.5);
+  backdrop-filter: blur(8px) saturate(1.5);
   border: 1px solid var(--glass-border) !important;
   border-radius: var(--r-lg) !important;
   box-shadow: var(--glow-teal), var(--shadow-xl) !important;
@@ -2057,15 +2058,13 @@ body.nc-bright .mob-nav-btn.active {
 
 /* Standalone kinesis-card (no inline spring → use keyframe) */
 .kinesis-card {
-  background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background: var(--bg-surface);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-lg);
   box-shadow: var(--glow-teal), var(--shadow-xl);
   overflow: hidden;
   position: relative;
-  animation: nc-kinesis-pop 0.28s cubic-bezier(0.34,1.56,0.64,1) both;
+  animation: nc-kinesis-pop 0.28s cubic-bezier(0.25, 1, 0.5, 1) both;
 }
 
 .kinesis-card::before {
@@ -2196,9 +2195,7 @@ body.nc-bright .mob-nav-btn.active {
   width: 100%;
   max-width: 440px;
   padding: 44px 40px 36px;
-  background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
+  background: var(--bg-surface);
   border: 1px solid var(--glass-border);
   border-radius: 24px;
   box-shadow: var(--glow-teal), 0 32px 100px rgba(0,0,0,0.65);
@@ -2395,8 +2392,8 @@ body.nc-bright .mob-nav-btn.active {
   color: var(--text-secondary);
   font-size: 13px;
   text-decoration: none;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   transition: all 0.22s var(--ease-out);
 }
 .nc-login-back:hover { color: var(--nc-cyan); border-color: var(--nc-teal); }
@@ -2471,8 +2468,8 @@ body.nc-bright .mob-nav-btn.active {
   color: var(--text-primary);
   display: inline-flex; align-items: center; justify-content: center;
   transition: all 0.25s var(--ease-out);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   cursor: pointer;
 }
 .nc-carousel-btn:hover:not(:disabled) {
@@ -2681,8 +2678,8 @@ body.nc-bright .mob-nav-btn.active {
   align-items: center;
   justify-content: center;
   background: var(--nc-fg-20);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--nc-fg-20);
   color: #fff;
   margin-bottom: 18px;
@@ -2922,8 +2919,8 @@ body.nc-bright .mob-nav-btn.active {
   justify-content: center;
   padding: 24px;
   background: rgba(4, 10, 20, 0.78);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
 }
 .nc-visitor-modal.open { display: flex; animation: nc-modal-fade 0.25s var(--ease-out); }
 @keyframes nc-modal-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -2937,7 +2934,7 @@ body.nc-bright .mob-nav-btn.active {
   border: 1px solid var(--glass-border);
   border-radius: 24px;
   box-shadow: var(--glow-teal), 0 32px 100px rgba(0,0,0,0.6);
-  animation: nc-visitor-pop 0.32s cubic-bezier(0.34,1.56,0.64,1);
+  animation: nc-visitor-pop 0.32s cubic-bezier(0.25, 1, 0.5, 1);
 }
 @keyframes nc-visitor-pop {
   from { opacity: 0; transform: scale(0.94) translateY(8px); }
@@ -3401,9 +3398,9 @@ body.nc-bright .mob-nav-btn.active {
 
 .nc-wizard-quote {
   margin: 0 0 18px;
-  padding: 12px 16px;
-  background: rgba(20,184,166,0.06);
-  border-left: 3px solid var(--nc-teal);
+  padding: 11px 15px 11px 18px;
+  background: var(--nc-accent-10);
+  border: 1px solid var(--nc-teal-glow);
   border-radius: 0 8px 8px 0;
   font-style: italic;
   font-size: 13.5px;
@@ -3579,7 +3576,7 @@ body.nc-bright .mob-nav-btn.active {
   margin-bottom: 10px;
 }
 .nc-w-slider-val {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-size: 24px;
   font-weight: 700;
   color: var(--nc-cyan);
@@ -3755,7 +3752,7 @@ body.nc-bright .mob-nav-btn.active {
   padding: 20px;
 }
 .nc-rpm-section h4 {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -3813,7 +3810,7 @@ body.nc-bright .mob-nav-btn.active {
 .nc-rpm-stepper-btn:hover:not(:disabled) { background: rgba(20,184,166,0.12); border-color: var(--nc-teal); color: var(--nc-cyan); }
 .nc-rpm-stepper-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 .nc-rpm-stepper-val {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-size: 22px;
   font-weight: 700;
   color: var(--nc-cyan);
@@ -3834,7 +3831,7 @@ body.nc-bright .mob-nav-btn.active {
   color: #04141A;
   border: none;
   border-radius: 11px;
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-weight: 700;
   font-size: 13.5px;
   letter-spacing: -0.005em;
@@ -3882,7 +3879,7 @@ body.nc-bright .mob-nav-btn.active {
   color: #2A1F00;
   border: none;
   border-radius: 11px;
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-weight: 700;
   font-size: 14.5px;
   letter-spacing: -0.005em;
@@ -3918,7 +3915,7 @@ body.nc-bright .mob-nav-btn.active {
   gap: 12px;
 }
 .nc-rpm-ladder-head h3 {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -3966,7 +3963,7 @@ body.nc-bright .mob-nav-btn.active {
   display: inline-flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, rgba(212,175,55,0.16), rgba(212,175,55,0.05));
   color: var(--nc-gold);
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -4012,7 +4009,7 @@ body.nc-bright .mob-nav-btn.active {
   display: inline-flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, var(--nc-teal), var(--nc-cyan));
   color: #04141A;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -4140,7 +4137,7 @@ body.nc-bright .mob-nav-btn.active {
   text-transform: uppercase; color: var(--nc-teal); margin-bottom: 8px;
 }
 .nc-rpm-viewer-title {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: clamp(22px, 3vw, 32px);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -4190,7 +4187,7 @@ body.nc-bright .mob-nav-btn.active {
   border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--nc-fg-10);
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
   border: 1px solid currentColor;
   box-shadow: 0 0 16px currentColor;
@@ -4226,7 +4223,7 @@ body.nc-bright .mob-nav-btn.active {
   width: 50px; height: 50px;
   border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -4238,7 +4235,7 @@ body.nc-bright .mob-nav-btn.active {
 
 .nc-rpm-vphase-body { display: flex; flex-direction: column; gap: 10px; }
 .nc-rpm-vphase-stage {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -4330,7 +4327,7 @@ body.nc-bright .mob-nav-btn.active {
   color: #04141A;
   border: none;
   border-radius: 999px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
@@ -4375,7 +4372,7 @@ body.nc-bright .mob-nav-btn.active {
   gap: 12px;
 }
 .nc-app-stat-val {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -4405,7 +4402,7 @@ body.nc-bright .mob-nav-btn.active {
   border-radius: 999px;
   background: none;
   border: none;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -4453,7 +4450,7 @@ body.nc-bright .mob-nav-btn.active {
   display: inline-flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, var(--nc-teal), var(--nc-cyan));
   color: #04141A;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-weight: 700;
   font-size: 16px;
   letter-spacing: -0.02em;
@@ -4464,7 +4461,7 @@ body.nc-bright .mob-nav-btn.active {
   display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
 }
 .nc-app-name {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -4487,10 +4484,9 @@ body.nc-bright .mob-nav-btn.active {
 }
 .nc-app-note {
   margin-top: 6px;
-  padding: 10px 12px;
-  background: rgba(7,17,26,0.55);
-  border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--nc-teal);
+  padding: 10px 12px 10px 14px;
+  background: var(--nc-accent-10);
+  border: 1px solid var(--nc-teal-glow);
   border-radius: 0 8px 8px 0;
   font-size: 13px;
   color: var(--text-primary);
@@ -4507,7 +4503,8 @@ body.nc-bright .mob-nav-btn.active {
   margin-bottom: 4px;
 }
 .nc-app-coach-note {
-  border-left-color: var(--nc-gold);
+  border-color: var(--nc-gold-soft);
+  background: var(--nc-gold-soft);
 }
 
 /* Decision buttons (right side of card) */
@@ -4587,8 +4584,8 @@ body.nc-bright .mob-nav-btn.active {
   justify-content: center;
   padding: 20px;
   background: rgba(4, 10, 20, 0.78);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
 }
 .nc-fb-overlay.open { display: flex; animation: nc-modal-fade 0.22s var(--ease-out); }
 
@@ -4601,7 +4598,7 @@ body.nc-bright .mob-nav-btn.active {
   border: 1px solid var(--glass-border);
   border-radius: 20px;
   box-shadow: var(--glow-gold), 0 32px 100px rgba(0,0,0,0.6);
-  animation: nc-visitor-pop 0.28s cubic-bezier(0.34,1.56,0.64,1);
+  animation: nc-visitor-pop 0.28s cubic-bezier(0.25, 1, 0.5, 1);
 }
 .nc-fb-card::before {
   content: '';
@@ -4619,7 +4616,7 @@ body.nc-bright .mob-nav-btn.active {
   margin-bottom: 8px;
 }
 .nc-fb-title {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: 'Hanken Grotesk', 'Inter', sans-serif;
   font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -4742,7 +4739,7 @@ body.nc-bright .mob-nav-btn.active {
   filter: drop-shadow(0 0 8px var(--nc-gold));
 }
 .nc-rpm-celebrate-banner-text {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -4778,7 +4775,7 @@ body.nc-bright .mob-nav-btn.active {
   min-width: 64px;
 }
 .nc-rpm-score-val {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -4861,7 +4858,7 @@ body.nc-bright .mob-nav-btn.active {
   pointer-events: none;
 }
 .nc-rpm-bodymap-title {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -5083,13 +5080,13 @@ body.nc-bright .mob-nav-btn.active {
   display: inline-flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, var(--nc-teal), var(--nc-cyan));
   color: #04141A;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-weight: 700;
   font-size: 14px;
   flex-shrink: 0;
 }
 .nc-rpm-client-name {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Hanken Grotesk', sans-serif;
   font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
@@ -6058,8 +6055,8 @@ body.nc-bright .mob-nav-btn.active {
   border: 1px solid rgba(255,255,255,0.08) !important;
   background: rgba(255, 255, 255, 0.02) !important;
   color: var(--nc-text-primary) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 .nc-btn--ghost:hover {
@@ -6123,10 +6120,7 @@ body.nc-bright .mob-nav-btn.active {
 
    1. An EARLIER #loading-overlay block near the top of this file
       still cascades (gold/navy era). Every property it sets is
-      restated here, or its stale value leaks through. The nastiest
-      is .nc-loader-word-accent, which sets
-      `-webkit-text-fill-color: transparent` for a gold gradient —
-      overriding `color` alone leaves "CORE" invisible.
+      restated here, or its stale value leaks through.
 
    2. _hideLoading() dismisses this overlay with opacity + remove(),
       never display. Nothing here may carry `opacity` or `display`
@@ -6208,12 +6202,7 @@ body.nc-bright .mob-nav-btn.active {
   padding-left: 0;
 }
 
-/* Resets the earlier gold gradient in full — background-clip and
-   -webkit-text-fill-color both have to go, or the text stays invisible. */
 .nc-loader-word-accent {
-  background: none;
-  -webkit-background-clip: border-box; background-clip: border-box;
-  -webkit-text-fill-color: var(--ld-green);
   color: var(--ld-green);
 }
 
@@ -6358,14 +6347,12 @@ body.nc-bright .mob-nav-btn.active {
 /* Hologram product screens */
 .nc-product-screen {
   width: 290px;
-  background: rgba(10, 14, 23, 0.82) !important;
+  background: var(--bg-surface) !important;
   border: 1px solid rgba(56, 189, 248, 0.15) !important;
   border-radius: 12px;
   padding: 18px;
   box-shadow: 0 16px 40px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.05);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  color: #F8FAFC;
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 
@@ -6375,7 +6362,12 @@ body.nc-bright .mob-nav-btn.active {
 
 .nc-product-screen--performance {
   border-color: rgba(225, 29, 72, 0.22) !important;
-  background: rgba(15, 10, 18, 0.85) !important;
+  background: var(--bg-surface) !important;
+}
+
+.nc-product-screen .nc-mock-title,
+.nc-product-screen .nc-mock-item-label {
+  color: var(--text-secondary);
 }
 
 /* UI mock contents */

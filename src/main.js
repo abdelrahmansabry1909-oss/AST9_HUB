@@ -71,7 +71,7 @@ function _skeletonLoader(text) {
     position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     flex-direction:column;gap:14px;z-index:40;pointer-events:none;
     color:#67E8F9;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
-    font-family:'Space Grotesk',system-ui,sans-serif;`;
+    font-family:'Hanken Grotesk',system-ui,sans-serif;`;
   el.innerHTML = `
     <div style="width:34px;height:34px;border:2px solid rgba(103,232,249,.18);
       border-top-color:#67E8F9;border-radius:50%;animation:nc-spin 0.9s linear infinite;"></div>
