@@ -140,7 +140,9 @@ export class GLBSkeleton {
   _attachMuscles() {
     const layer = new MuscleLayer(this._root, this._gltfRoot);
     layer.setVisible(this._musclesWanted);
-    layer.load().then(() => {
+    // start the big download only when the browser is idle, so it never competes with the skeleton's first paint
+    const whenIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 500));
+    new Promise((resolve) => whenIdle(resolve)).then(() => layer.load()).then(() => {
       if (this._destroyed) layer.dispose(); else this._muscles = layer;
     }).catch((e) => console.warn('[NeuCore] muscle layer unavailable', e));
   }
