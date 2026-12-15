@@ -487,8 +487,8 @@
 
     // Camera form check (squats only): counts reps on-device and fills the next empty reps box.
     const formCheckBtn = (typeof FormCheck !== 'undefined' && FormCheck.supports(ex.name)) ? `
-          <button type="button" data-ws-form-check
-                  style="align-self:flex-start;font-size:11px;color:var(--nc-teal,#14b8a6);background:transparent;border:0;cursor:pointer;padding:2px 0">
+          <button type="button" class="btn btn-ghost btn-xs" data-ws-form-check
+                  style="align-self:flex-start;padding:6px 10px;font-size:12px">
             Form check (camera)
           </button>` : '';
 

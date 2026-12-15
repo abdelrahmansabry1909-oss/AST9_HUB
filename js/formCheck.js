@@ -24,8 +24,8 @@
 
   const CUES = {
     step_back: 'Step back so your hips, knees and feet are all in view.',
-    no_body:   'I cannot see you yet. Stand side-on to the camera.',
-    go_deeper: 'Go a little deeper on the next one.',
+    no_body:   'Cannot see you yet. Stand side-on to the camera.',
+    go_deeper: 'That one was above the depth target. Only go as deep as feels comfortable for you.',
   };
 
   // A module script is used instead of import() so the plain-script build and the dev server both load it unchanged.
@@ -66,27 +66,30 @@
     modal.className = 'modal-overlay';
     modal.id = 'modal-form-check';
     modal.innerHTML = `
-      <div class="modal" style="max-width:480px">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fc-title" style="max-width:480px">
         <div class="modal-header">
-          <h3>Form check</h3>
+          <h3 id="fc-title">Form check</h3>
           <button class="btn-icon" data-fc="close" aria-label="Close">✕</button>
         </div>
         <div class="modal-body">
           <p data-fc="name" style="margin:0 0 8px;font-weight:600"></p>
           <p data-fc="intro" style="margin:0 0 10px;font-size:13px;color:var(--text-secondary)">
-            Prop your phone about 2 metres away and stand side-on, so your hips, knees and feet are all in view.
-            The camera is read on this phone only. Nothing is recorded, uploaded or saved.
-            This is a guide to your form and rep count, not a medical measurement.
+            Prop your phone about 2 metres away and stand side-on, so your hips, knees and feet are in view.
+            Stop if anything hurts.
           </p>
-          <div data-fc="stage" class="hidden" style="position:relative;border-radius:8px;overflow:hidden">
-            <video data-fc="video" playsinline muted style="width:100%;display:block;transform:scaleX(-1)"></video>
-            <canvas data-fc="canvas" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);color:var(--nc-teal,currentColor)"></canvas>
+          <p data-fc="privacy" style="margin:0 0 10px;font-size:12px;color:var(--text-secondary)">
+            The camera is read on this phone only. Nothing is recorded, uploaded or saved.
+            This counts your reps and shows your knee angle as a guide. It is not a medical measurement.
+          </p>
+          <div data-fc="stage" class="hidden" style="position:relative;border-radius:8px;overflow:hidden;aspect-ratio:4/3">
+            <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)"></video>
+            <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);color:var(--nc-teal,currentColor)"></canvas>
           </div>
           <div data-fc="stats" class="hidden" style="display:flex;gap:14px;margin-top:10px;align-items:baseline">
-            <span style="font-size:28px;font-weight:700" data-fc="reps">0</span><span style="font-size:12px">reps</span>
+            <span style="font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums" data-fc="reps">0</span><span style="font-size:14px">reps</span>
             <span style="font-size:13px;margin-left:auto" data-fc="angle"></span>
           </div>
-          <p data-fc="status" role="status" aria-live="polite" style="margin:8px 0 0;font-size:13px;min-height:1.4em"></p>
+          <p data-fc="status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.4;min-height:2.8em"></p>
         </div>
         <div class="modal-footer">
           <button class="btn btn-ghost" data-fc="close">Cancel</button>
@@ -99,12 +102,26 @@
     return modal;
   }
 
+  function _resultMessage(s) {
+    if (s.reps === 0) {
+      return s.shallow > 0
+        ? `No reps reached the depth target, so none were counted. Enter your reps by hand if you did them.`
+        : 'No reps counted. Enter your reps by hand if you did them.';
+    }
+    const depth = s.deepestAngle != null ? `, deepest knee angle about ${s.deepestAngle}°` : '';
+    return s.reliable
+      ? `${s.reps} reps counted${depth}.`
+      : `${s.reps} reps counted${depth}. I lost sight of you for part of the set, so check the count before using it.`;
+  }
+
   function open({ exerciseName, onUse } = {}) {
     if (!supports(exerciseName)) return;
     const modal = _build(exerciseName);
+    const opener = document.activeElement;
     document.body.appendChild(modal);
     const q = (k) => modal.querySelector(`[data-fc="${k}"]`);
-    const video = q('video'), canvas = q('canvas'), status = q('status');
+    const video = q('video'), canvas = q('canvas');
+    const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
     let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1;
 
     const stopCamera = () => {
@@ -118,6 +135,7 @@
       stopCamera();
       document.removeEventListener('visibilitychange', onHide);
       modal.remove();
+      if (opener && document.contains(opener)) opener.focus();   // hand focus back to the button that opened the dialog
     };
     // Never leave the camera on when the page is not in front.
     const onHide = () => { if (document.hidden && running) finishRun(); };
@@ -145,7 +163,7 @@
         const st = counter.push(lm, aspect);
         q('reps').textContent = String(st.reps);
         q('angle').textContent = st.angle == null ? '' : `Knee ${Math.round(st.angle)}°`;
-        status.textContent = st.cue ? CUES[st.cue] : '';
+        setStatus(st.cue ? CUES[st.cue] : '');
         if (lm && st.angle != null) {
           const l = Math.min(lm[23].visibility || 0, lm[25].visibility || 0, lm[27].visibility || 0);
           const r = Math.min(lm[24].visibility || 0, lm[26].visibility || 0, lm[28].visibility || 0);
@@ -158,13 +176,12 @@
     function finishRun() {
       stopCamera();
       draw(null, 0);
+      q('stage').classList.add('hidden');   // the preview is blank once the camera stops; give the result the room
       const s = counter.summary();
       q('stop').classList.add('hidden');
       q('start').classList.remove('hidden');
       q('start').textContent = 'Try again';
-      status.textContent = s.reliable
-        ? `${s.reps} reps counted${s.deepestAngle != null ? `, deepest knee angle about ${s.deepestAngle}°` : ''}.`
-        : `${s.reps} reps counted, but I lost sight of you for part of it, so check the count before using it.`;
+      setStatus(_resultMessage(s));
       if (s.reps > 0) { q('use').classList.remove('hidden'); q('use').textContent = `Use ${s.reps} reps`; q('use').dataset.reps = String(s.reps); }
       else q('use').classList.add('hidden');
     }
@@ -172,7 +189,7 @@
     async function start() {
       q('use').classList.add('hidden');
       q('start').disabled = true;
-      status.textContent = 'Starting the camera…';
+      setStatus('Starting the camera…');
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         if (closed) { stopCamera(); return; }   // dialog was closed while the permission prompt was open
@@ -182,25 +199,35 @@
         if (closed) { stopCamera(); return; }   // closed while the pose model was downloading
         aspect = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 1;
         canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
-        q('intro').classList.add('hidden');
+        q('intro').classList.add('hidden'); q('privacy').classList.add('hidden');
         q('stage').classList.remove('hidden'); q('stats').classList.remove('hidden');
         counter = FormCheckEngine.createSquatCounter();
         q('reps').textContent = '0'; q('angle').textContent = '';
-        status.textContent = 'Squat when you are ready.';
+        setStatus('Squat when you are ready.');
         q('start').classList.add('hidden'); q('stop').classList.remove('hidden');
         running = true; lastTs = -1;
         tick(landmarker);
       } catch (e) {
         stopCamera();
         window.Monitoring && window.Monitoring.captureIssue('form_check', e && e.name === 'NotAllowedError' ? 'camera_denied' : 'start_failed');
-        status.textContent = e && e.name === 'NotAllowedError'
-          ? 'Camera access was blocked. Allow the camera for this site and try again.'
-          : 'Could not start the form check on this device. You can still log your reps by hand.';
+        setStatus(e && e.name === 'NotAllowedError'
+          ? 'Camera access is blocked. Allow the camera for this site, then try again.'
+          : 'The form check cannot start on this device. You can still enter your reps by hand.');
       } finally { q('start').disabled = false; }
     }
 
+    modal.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(modal.querySelectorAll('button')).filter((b) => !b.disabled && b.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     modal.querySelectorAll('[data-fc="close"]').forEach((b) => b.addEventListener('click', close));
     q('start').addEventListener('click', start);
+    q('start').focus();
     q('stop').addEventListener('click', finishRun);
     q('use').addEventListener('click', () => {
       const reps = Number(q('use').dataset.reps || 0);
