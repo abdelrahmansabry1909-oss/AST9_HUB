@@ -98,31 +98,48 @@
     modal.innerHTML = `
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fc-title" style="max-width:480px">
         <div class="modal-header">
-          <h3 id="fc-title">Form check</h3>
+          <div style="min-width:0">
+            <h3 id="fc-title" data-fc="name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h3>
+            <p style="margin:2px 0 0;font-size:12px;color:var(--text-secondary)">Form check</p>
+          </div>
           <button class="btn-icon" data-fc="close" aria-label="Close">✕</button>
         </div>
         <div class="modal-body">
-          <p data-fc="name" style="margin:0 0 8px;font-weight:600"></p>
-          <p data-fc="intro" style="margin:0 0 10px;font-size:13px;color:var(--text-secondary)">
-            ${profile.setup}${manual ? '' : ' Get into your starting position and hold still for a second before your first rep. Stop if anything hurts.'}
-          </p>
-          <p data-fc="privacy" class="${manual ? 'hidden' : ''}" style="margin:0 0 10px;font-size:12px;color:var(--text-secondary)">
-            The camera is read on this phone only. Nothing is recorded, uploaded or saved.
-            This counts your reps and shows a joint angle as a guide. It is not a medical measurement.
+          <div data-fc="intro">
+            <p style="margin:0 0 10px;font-size:14px;line-height:1.5">${profile.setup}</p>
+            ${manual ? '' : `<ol style="margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.6;color:var(--text-secondary)">
+              <li>Hold your starting position still for a second.</li>
+              <li>Do your reps at your own pace. Stop if anything hurts.</li>
+            </ol>`}
+          </div>
+          <p data-fc="privacy" class="${manual ? 'hidden' : ''}" style="margin:0;font-size:12px;line-height:1.5;color:var(--text-secondary)">
+            The camera is read on this phone only. Nothing is recorded, uploaded or saved. This is a guide, not a medical measurement.
           </p>
           <div data-fc="stage" class="hidden" style="position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3;margin:0 auto">
             <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)"></video>
             <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)"></canvas>
           </div>
-          <div data-fc="stats" class="hidden" style="display:flex;gap:14px;margin-top:10px;align-items:baseline">
-            <span style="font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums" data-fc="reps">0</span><span style="font-size:14px">reps</span>
-            <span style="font-size:13px;margin-left:auto" data-fc="angle"></span>
+          <div data-fc="stats" class="hidden" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px">
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span data-fc="reps" style="font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;display:inline-block">0</span>
+              <span style="font-size:14px;color:var(--text-secondary)">reps</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+              <span data-fc="badge" class="badge badge-dot badge-pending">Get in position</span>
+              <span data-fc="angle" style="font-size:13px;font-variant-numeric:tabular-nums;color:var(--text-secondary)"></span>
+            </div>
           </div>
-          <p data-fc="status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.4;min-height:2.8em"></p>
-          <canvas data-fc="graph" class="hidden" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px;margin-top:4px;border:1px solid var(--border-default);border-radius:12px;background:var(--bg-sunken)"></canvas>
+          <div data-fc="graphwrap" class="hidden" style="margin-top:12px;border:1px solid var(--border-default);border-radius:12px;background:var(--bg-sunken);overflow:hidden">
+            <div style="display:flex;justify-content:space-between;gap:8px;padding:8px 12px 0;font-size:12px;color:var(--text-secondary)">
+              <span data-fc="graphlabel">Movement, last ${GRAPH_SECONDS} seconds</span>
+              <span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:10px;height:10px;border-radius:3px;background:var(--nc-teal);opacity:.3"></span>start position</span>
+            </div>
+            <canvas data-fc="graph" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px"></canvas>
+          </div>
+          <p data-fc="status" role="status" aria-live="polite" style="margin:12px 0 0;font-size:15px;line-height:1.45;min-height:2.9em"></p>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-ghost" data-fc="close">${manual ? 'Close' : 'Cancel'}</button>
+          <button class="btn btn-ghost" data-fc="close" data-dismiss>${manual ? 'Close' : 'Cancel'}</button>
           ${manual ? '' : `<button class="btn btn-primary" data-fc="start">Start camera</button>
           <button class="btn btn-primary hidden" data-fc="stop">Stop</button>
           <button class="btn btn-primary hidden" data-fc="use">Use reps</button>`}
@@ -154,7 +171,9 @@
     const opener = document.activeElement;
     document.body.appendChild(modal);
     const q = (k) => modal.querySelector(`[data-fc="${k}"]`);
-    const video = q('video'), canvas = q('canvas'), graph = q('graph');
+    const video = q('video'), canvas = q('canvas'), graph = q('graph'), graphWrap = q('graphwrap');
+    const dismiss = modal.querySelector('[data-dismiss]');
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
     let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1;
     let colors = null, cueFilter = null, history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0;
@@ -231,6 +250,21 @@
       ctx.fillStyle = colors.accent; ctx.beginPath(); ctx.arc(last[0] - 3 * dpr, last[1], 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
     }
 
+    // The count nudges up when it changes; skipped for people who prefer reduced motion.
+    function showReps(n) {
+      const el = q('reps');
+      if (el.textContent === String(n)) return;
+      el.textContent = String(n);
+      if (n > 0 && !reduceMotion && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    }
+
+    function showBadge(st) {
+      const lost = st.cue === 'step_back' || st.cue === 'no_body';
+      const [text, tone] = lost ? ['Cannot see you', 'badge-pending'] : (st.ready ? ['Counting', 'badge-active'] : ['Get in position', 'badge-pending']);
+      const el = q('badge');
+      if (el.textContent !== text) { el.textContent = text; el.className = `badge badge-dot ${tone}`; }
+    }
+
     function track(st, now) {
       if (st.angle != null && st.ready) history.push({ t: now, v: st.angle });
       while (history.length && now - history[0].t > GRAPH_SECONDS * 1000) history.shift();
@@ -248,8 +282,10 @@
         const lm = res && res.landmarks && res.landmarks[0];
         const st = counter.push(lm, aspect);
         if (typeof window.FormCheckTrace === 'function') window.FormCheckTrace(st);   // numbers only; the local test page uses it
-        q('reps').textContent = String(st.reps);
+        showReps(st.reps);
+        showBadge(st);
         q('angle').textContent = st.angle == null || !st.label ? '' : `${st.label} ${Math.round(st.angle)}${st.unit}`;
+        if (st.label) q('graphlabel').textContent = `${st.label}, last ${GRAPH_SECONDS} seconds`;
         if (st.ready && !wasReady) readyUntil = now + 2500;
         wasReady = st.ready;
         const cue = cueFilter(st.cue, now);
@@ -267,7 +303,7 @@
       stopCamera();
       drawBody(null);
       q('stage').classList.add('hidden');   // the preview is blank once the camera stops; give the result the room
-      graph.classList.add('hidden'); q('name').classList.remove('hidden');
+      graphWrap.classList.add('hidden'); dismiss.classList.remove('hidden'); dismiss.textContent = 'Close';
       const s = counter.summary();
       q('stop').classList.add('hidden');
       q('start').classList.remove('hidden');
@@ -292,16 +328,17 @@
         aspect = vw / vh;
         canvas.width = vw; canvas.height = vh;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        q('intro').classList.add('hidden'); q('privacy').classList.add('hidden'); q('name').classList.add('hidden');
+        q('intro').classList.add('hidden'); q('privacy').classList.add('hidden'); dismiss.classList.add('hidden');
         const stage = q('stage');
         stage.style.aspectRatio = `${vw} / ${vh}`;                       // match the real camera so the overlay lines up
         stage.style.width = `min(100%, ${Math.round(30 * aspect)}vh)`;   // never taller than about 30% of the screen, so the count, cues and graph stay in view
-        stage.classList.remove('hidden'); q('stats').classList.remove('hidden'); graph.classList.remove('hidden');
+        stage.classList.remove('hidden'); q('stats').classList.remove('hidden'); graphWrap.classList.remove('hidden');
         graph.width = Math.max(1, Math.round(graph.clientWidth * dpr)); graph.height = GRAPH_HEIGHT * dpr;
         colors = readColors(); cueFilter = createCueFilter();
         history = []; marks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0;
         counter = FormCheckEngine.createCounter(exerciseName);
         q('reps').textContent = '0'; q('angle').textContent = '';
+        q('badge').textContent = 'Get in position'; q('badge').className = 'badge badge-dot badge-pending';
         setStatus(CUES.get_ready);
         q('start').classList.add('hidden'); q('stop').classList.remove('hidden');
         running = true; lastTs = -1;
@@ -325,7 +362,7 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     modal.querySelectorAll('[data-fc="close"]').forEach((b) => b.addEventListener('click', close));
-    if (profile.kind === 'manual') { modal.querySelector('.modal-footer [data-fc="close"]').focus(); return; }
+    if (profile.kind === 'manual') { dismiss.focus(); return; }
     q('start').addEventListener('click', start);
     q('start').focus();
     q('stop').addEventListener('click', finishRun);
