@@ -133,7 +133,7 @@
           <p style="margin:0;font-size:15px;line-height:1.5;${SOFT};text-wrap:balance">${trackLine(profile)}</p>
         </div>
 
-        <div style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;${GLASS};border-radius:28px;padding:16px;box-shadow:var(--shadow-xl)">
+        <div data-fc="panel" style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;${GLASS};border-radius:28px;padding:16px;box-shadow:var(--shadow-xl)">
           <div data-fc="intro">
             <p style="margin:0 0 10px;font-size:15px;line-height:1.5">${profile.setup}</p>
             ${manual ? '' : `<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.6;${SOFT}">
@@ -158,6 +158,7 @@
               <canvas data-fc="graph" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px"></canvas>
             </div>
           </div>
+          <div data-fc="report" class="hidden" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px"></div>
           <p data-fc="status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.45;min-height:1.45em"></p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
             ${manual ? '' : `<button class="btn btn-primary hidden" data-fc="use" style="flex:1 1 100%;min-height:48px;border-radius:999px">Use reps</button>`}
@@ -198,7 +199,7 @@
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
     let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1, voiceOn = true;
-    let colors = null, cueFilter = null, history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0, shownProgress = 0, pulseUntil = 0;
+    let colors = null, cueFilter = null, series = [], setMarks = [], history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0, shownProgress = 0, pulseUntil = 0;
     const hasVoice = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
     if (!hasVoice) q('voice').classList.add('hidden');
 
@@ -415,6 +416,8 @@
     }
 
     function track(st, now) {
+      if (st.angle != null && st.ready) { series.push({ t: now, v: st.angle }); if (series.length > 4000) series.shift(); }
+      if (st.reps > lastReps && st.angle != null) setMarks.push({ t: now, v: st.angle });
       if (st.angle != null && st.ready) history.push({ t: now, v: st.angle });
       while (history.length && now - history[0].t > GRAPH_SECONDS * 1000) history.shift();
       while (marks.length && now - marks[0].t > GRAPH_SECONDS * 1000) marks.shift();
@@ -429,11 +432,11 @@
         const now = performance.now();
         const res = landmarker.detectForVideo(video, now);
         const lm = res && res.landmarks && res.landmarks[0];
-        const st = counter.push(lm, aspect);
+        const st = counter.push(lm, aspect, now);
         if (typeof window.FormCheckTrace === 'function') window.FormCheckTrace(st);   // numbers only; the local test page uses it
         showReps(st.reps, now);
         showBadge(st);
-        q('angle').textContent = st.angle == null || !st.label ? '' : `${st.label} ${Math.round(st.angle)}${st.unit}`;
+        q('angle').textContent = st.angle == null || !st.label ? '' : `${st.label} ${Math.round(st.angle)}${st.unit}${st.lastScore == null ? '' : ` · last rep ${st.lastScore}`}`;
         if (st.ready && !wasReady) readyUntil = now + 2500;
         wasReady = st.ready;
         const cue = cueFilter(st.cue, now);
@@ -450,6 +453,51 @@
 
     const show = (k, on) => q(k).classList.toggle('hidden', !on);
 
+    const scoreInk = (n) => (n >= 80 ? colors.accent : (n >= 60 ? 'var(--amber)' : 'var(--rose)'));
+    const bar = (n) => `<span aria-hidden="true" style="display:block;height:6px;border-radius:3px;background:color-mix(in srgb, var(--bg-surface) 16%, transparent)"><span style="display:block;height:100%;width:${n}%;border-radius:3px;background:${scoreInk(n)}"></span></span>`;
+    const avg = (rows, k) => Math.round(rows.reduce((t, r) => t + r[k], 0) / rows.length);
+
+    // The whole set on one line: where every rep went, with a dot at the top of each.
+    function drawSet() {
+      const cv = q('set'); if (!cv || series.length < 2) return;
+      const { ctx, w, h } = prep(cv);
+      const t0 = series[0].t, span = series[series.length - 1].t - t0 || 1;
+      const vs = series.map((p) => p.v); let lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+      const pad = (hi - lo) * 0.12 || 5; lo -= pad; hi += pad;
+      const X = (t) => ((t - t0) / span) * w, Y = (v) => h - 6 - ((v - lo) / (hi - lo)) * (h - 12);
+      ctx.beginPath(); series.forEach((p, n) => { if (n) ctx.lineTo(X(p.t), Y(p.v)); else ctx.moveTo(X(p.t), Y(p.v)); });
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.globalAlpha = 0.16; ctx.fillStyle = colors.accent; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); series.forEach((p, n) => { if (n) ctx.lineTo(X(p.t), Y(p.v)); else ctx.moveTo(X(p.t), Y(p.v)); });
+      ctx.strokeStyle = colors.accent; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.fillStyle = colors.paper; setMarks.forEach((m) => { ctx.beginPath(); ctx.arc(X(m.t), Y(m.v), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    }
+
+    // The report card: one score for the set, three skills, a graph, one thing to work on, and every rep.
+    function renderReport(s) {
+      const rows = s.repDetails || [];
+      const box = q('report');
+      if (!rows.length) { show('report', false); return; }
+      const tiles = [['Range', avg(rows, 'scoreRange')], ['Tempo', avg(rows, 'scoreTempo')], ['Steady', avg(rows, 'scoreSteady')]];
+      box.innerHTML = `
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px">
+          <div><p style="margin:0;font-size:12px;${SOFT}">Form score</p>
+            <p style="margin:0;font-size:56px;line-height:1;font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;color:${scoreInk(s.score)}">${s.score}<span style="font-size:18px;${SOFT}"> /100</span></p></div>
+          <div style="text-align:right"><p style="margin:0;font-size:12px;${SOFT}">${rows.length === 1 ? '1 rep' : rows.length + ' reps'}</p>
+            <p style="margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">${(rows.reduce((t, r) => t + r.back, 0) / rows.length).toFixed(1)} s return</p></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
+          ${tiles.map(([name, n]) => `<div style="border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">${name}</p><p style="margin:0 0 6px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${n}</p>${bar(n)}</div>`).join('')}
+        </div>
+        <p style="margin:0 0 6px;font-size:12px;${SOFT}">${s.label ? s.label + ' over the set' : 'Movement over the set'}</p>
+        <canvas data-fc="set" aria-hidden="true" style="display:block;width:100%;height:96px;margin-bottom:14px"></canvas>
+        ${s.coaching ? `<p style="margin:0 0 14px;padding:12px 14px;border-radius:16px;font-size:15px;line-height:1.45;font-weight:600;background:color-mix(in srgb, var(--amber) 22%, transparent);border:1px solid color-mix(in srgb, var(--amber) 50%, transparent)">${s.coaching}</p>` : ''}
+        <ol style="list-style:none;margin:0;padding:0;display:grid;gap:8px" aria-label="Score for each rep">
+          ${rows.map((r) => `<li style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px"><span style="font-size:13px;${SOFT}">Rep ${r.rep}</span><span style="min-width:0">${bar(r.score)}<span style="display:block;margin-top:3px;font-size:11px;${SOFT}">Out ${r.out.toFixed(1)} s · back ${r.back.toFixed(1)} s</span></span><span style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:${scoreInk(r.score)}">${r.score}</span></li>`).join('')}
+        </ol>`;
+      show('report', true);
+      drawSet();
+    }
+
     function finishRun() {
       stopCamera();
       if (hasVoice) window.speechSynthesis.cancel();
@@ -458,15 +506,26 @@
       const s = counter.summary();
       show('stop', false); show('start', true); q('start').textContent = 'Try again'; q('start').style.flexBasis = '120px';
       dismiss.classList.remove('hidden'); dismiss.textContent = 'Close';
-      show('meta', false); q('live').style.justifyContent = 'center';
+      show('live', false); show('hero', false);
       setStatus(_resultMessage(s));
       const use = q('use');
       show('use', s.reps > 0);
       if (s.reps > 0) { use.textContent = `Use ${s.reps} reps`; use.dataset.reps = String(s.reps); }
+      const panel = q('panel');
+      if (s.reps > 0) { panel.style.top = 'calc(72px + env(safe-area-inset-top))'; panel.style.display = 'flex'; panel.style.flexDirection = 'column'; }
+      renderReport(s);
+      if (s.reps > 0) q('use').focus();
+    }
+
+    function resetPanel() {
+      const panel = q('panel');
+      panel.style.top = ''; panel.style.display = ''; panel.style.flexDirection = '';
+      show('report', false); q('report').innerHTML = '';
     }
 
     async function start() {
       show('use', false);
+      resetPanel();
       q('start').disabled = true;
       setStatus('Starting the camera. The first time can take a few seconds…');
       try {
@@ -483,7 +542,7 @@
         q('live').style.display = 'flex';
         fitAll();
         colors = readColors(); cueFilter = createCueFilter();
-        history = []; marks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0; shownProgress = 0; pulseUntil = 0;
+        history = []; marks = []; series = []; setMarks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0; shownProgress = 0; pulseUntil = 0;
         counter = FormCheckEngine.createCounter(exerciseName);
         q('reps').textContent = '0'; q('angle').textContent = '';
         q('badge').textContent = 'Get in position'; q('badge').style.cssText = BADGE_WAIT;

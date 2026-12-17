@@ -246,3 +246,40 @@ test('exercises map to the joint that does the work', () => {
   };
   Object.entries(cases).forEach(([name, id]) => assert.equal(E.profileFor(name).id, id, name));
 });
+
+// ── report card: per-rep score, timing and one coaching sentence ─────────────
+const timedRun = (counter, degrees) => { let t = 0; degrees.forEach((d) => { t += 33; counter.push(pose(d), 1, t); }); return counter.summary(); };
+const squatSet = (downFrames, upFrames, reps) => Array.from({ length: reps }).flatMap(() => [...ramp(175, 90, downFrames), ...ramp(90, 175, upFrames), 175, 175]);
+
+test('a fast drop back up is scored lower and coached to slow down', () => {
+  const s = timedRun(E.createSquatCounter(), squatSet(40, 10, 3));
+  assert.equal(s.reps, 3);
+  assert.equal(s.repDetails.length, 3);
+  assert.ok(s.repDetails[0].back < 1, `back ${s.repDetails[0].back}`);
+  assert.match(s.coaching, /^Lower slower/);
+});
+
+test('a controlled return scores higher and gets a positive line', () => {
+  const fast = timedRun(E.createSquatCounter(), squatSet(40, 10, 3));
+  const slow = timedRun(E.createSquatCounter(), squatSet(40, 60, 3));
+  assert.ok(slow.score > fast.score, `${slow.score} vs ${fast.score}`);
+  assert.ok(slow.repDetails.every((r) => r.score >= 0 && r.score <= 100));
+  assert.equal(slow.coaching, 'Smooth, even reps. Keep it up.');
+});
+
+test('scoreReps rewards range and punishes an uneven rep', () => {
+  const even = E.scoreReps([{ out: 1.5, back: 2, peak: 1.5, range: 50 }, { out: 1.5, back: 2, peak: 1.5, range: 50 }]);
+  assert.equal(even[1].scoreSteady, 100);
+  assert.equal(even[0].scoreRange, 100);
+  const uneven = E.scoreReps([{ out: 1.5, back: 2, peak: 1.5, range: 50 }, { out: 0.4, back: 0.4, peak: 1.0, range: 36 }]);
+  assert.ok(uneven[1].scoreSteady < 50 && uneven[1].score < even[1].score);
+  assert.equal(E.coach([], 0), null);
+});
+
+test('state reports the last rep score while counting', () => {
+  const c = E.createSquatCounter();
+  assert.equal(c.push(pose(175), 1, 1).lastScore, null);
+  let last; let t = 0;
+  squatSet(40, 60, 1).forEach((d) => { t += 33; last = c.push(pose(d), 1, t); });
+  assert.ok(last.lastScore > 0);
+});

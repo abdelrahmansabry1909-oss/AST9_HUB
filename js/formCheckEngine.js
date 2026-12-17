@@ -119,7 +119,45 @@
 
   function _vis(p) { return p && typeof p.visibility === 'number' ? p.visibility : 0; }
   const _round = (v) => Math.round(v * 10) / 10;
-const _clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const _clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const FRAME_MS = 33;   // time per frame when the caller gives no clock (tests)
+
+  // ── the report card: score each rep, then say what to work on ───────────────
+  // raw rep: { out, back (seconds), peak (how far it went, 1 = the target), range (degrees or % moved) }
+  function _median(a) { const b = a.slice().sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+  function scoreReps(raw) {
+    const out = [];
+    raw.forEach((r, i) => {
+      const range = Math.round(60 + 40 * _clamp01((r.peak - 1) / 0.5));                    // counted reps start at 60; going further earns up to 100
+      const slowReturn = _clamp01((r.back - 0.3) / 1.2);                                     // 0.3 s back is a drop, 1.5 s or more is controlled
+      const goTime = r.out < 0.3 ? 0.6 : (r.out > 4 ? 0.7 : 1);
+      const tempo = Math.round(100 * (0.35 + 0.65 * slowReturn) * goTime);
+      let steady = 100;
+      if (i > 0) {
+        const mp = _median(out.map((o) => o.peak)), md = _median(out.map((o) => o.out + o.back));
+        const dev = Math.max(Math.abs(r.peak - mp) / mp, Math.abs(r.out + r.back - md) / md);
+        steady = Math.round(100 * (1 - _clamp01(dev)));
+      }
+      out.push({ rep: i + 1, out: _round(r.out), back: _round(r.back), peak: r.peak, range: r.range, scoreRange: range, scoreTempo: tempo, scoreSteady: steady, score: Math.round(0.4 * range + 0.4 * tempo + 0.2 * steady) });
+    });
+    return out;
+  }
+
+  // One plain sentence about the set. Order matters: the most useful thing to fix comes first.
+  function coach(scored, shallow) {
+    if (!scored.length) return null;
+    const avg = (k) => scored.reduce((t, r) => t + r[k], 0) / scored.length;
+    if (avg('back') < 1) return `Lower slower: about ${avg('back').toFixed(1)} s on the way back. Aim for 1.5 to 2 s.`;
+    if (shallow > 0) return `${shallow} small ${shallow === 1 ? 'rep was' : 'reps were'} not counted. Move a little further each time.`;
+    if (avg('peak') < 1.12) return 'Reach a little further on each rep.';
+    if (scored.length > 1 && avg('scoreSteady') < 70) return 'Keep every rep at the same speed and height.';
+    return 'Smooth, even reps. Keep it up.';
+  }
+
+  function _report(raw, shallow) {
+    const repDetails = scoreReps(raw);
+    return { repDetails, score: repDetails.length ? Math.round(repDetails.reduce((t, r) => t + r.score, 0) / repDetails.length) : null, coaching: coach(repDetails, shallow) };
+  }
 
   // ── squat: strict depth rule ───────────────────────────────────────────────
   // Pick the leg (0 left / 1 right) whose hip, knee and ankle are seen best.
@@ -136,16 +174,19 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
     let minAngle = null;
     let frames = 0, tracked = 0;
     const reps = [];           // minimum knee angle of each counted rep
+    const repLog = [];         // timing of each counted rep
+    let scored = [], restT = null, peakX = 0, peakT = null, curT = 0;
     let shallow = 0;
     let cue = null;
     let points = null;
 
     function _state(angle) {
-      return { angle, phase, reps: reps.length, shallow, cue, points, progress: angle == null ? 0 : _clamp01((STAND_ANGLE - angle) / (STAND_ANGLE - DEPTH_ANGLE)), ready: true, joint: 'knee', label: 'Knee', unit: '°', guides: [STAND_ANGLE, DEPTH_ANGLE], profile: 'squat', channels: {} };
+      return { angle, phase, reps: reps.length, shallow, cue, points, progress: angle == null ? 0 : _clamp01((STAND_ANGLE - angle) / (STAND_ANGLE - DEPTH_ANGLE)), lastScore: scored.length ? scored[scored.length - 1].score : null, ready: true, joint: 'knee', label: 'Knee', unit: '°', guides: [STAND_ANGLE, DEPTH_ANGLE], profile: 'squat', channels: {} };
     }
 
-    function push(lm, aspect) {
+    function push(lm, aspect, t) {
       frames += 1;
+      curT = t != null ? t : frames * FRAME_MS;
       if (!lm || lm.length < 29) { cue = 'no_body'; return _state(null); }
       const { side, vis } = _bestSide(lm);
       if (vis < VISIBLE_MIN) { cue = 'step_back'; return _state(null); }
@@ -156,14 +197,21 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
       smoothed = smoothed == null ? raw : smoothed + SMOOTH * (raw - smoothed);
       cue = null;
 
+      const x = (STAND_ANGLE - smoothed) / (STAND_ANGLE - DEPTH_ANGLE);   // 1 = at the depth rule
+      if (phase === 'up') { restT = curT; peakX = 0; peakT = curT; }
       if (phase === 'up' && smoothed < START_ANGLE) {
         phase = 'down'; reachedDepth = false; minAngle = smoothed;
       }
       if (phase === 'down') {
+        if (x > peakX) { peakX = x; peakT = curT; }
         if (smoothed < minAngle) minAngle = smoothed;
         if (smoothed <= DEPTH_ANGLE) reachedDepth = true;
         if (smoothed >= STAND_ANGLE) {
-          if (reachedDepth) reps.push(minAngle);
+          if (reachedDepth) {
+            reps.push(minAngle);
+            repLog.push({ out: (peakT - restT) / 1000, back: (curT - peakT) / 1000, peak: peakX, range: Math.round(STAND_ANGLE - minAngle) });
+            scored = scoreReps(repLog);
+          }
           else { shallow += 1; cue = 'go_deeper'; }
           phase = 'up';
         }
@@ -183,6 +231,7 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
         trackedShare: Math.round(trackedShare * 100) / 100,
         reliable: frames > 0 && trackedShare >= MIN_TRACKED,
         started: true,
+        ..._report(repLog, shallow),
       };
     }
 
@@ -217,10 +266,12 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
   }
 
   function createMovementCounter(profile) {
-    const chans = _channels(profile.measures).map((ch) => Object.assign(ch, { smoothed: null, history: [], baseline: null, away: false, excursion: 0 }));
+    const chans = _channels(profile.measures).map((ch) => Object.assign(ch, { smoothed: null, history: [], baseline: null, away: false, excursion: 0, restT: null, peak: 0, peakT: null, peakDev: 0 }));
     let driver = null;
     let reps = 0, shallow = 0, frames = 0, tracked = 0, cue = 'get_ready', ready = false;
     let lo = null, hi = null;
+    const repLog = [];
+    let scored = [], curT = 0;
     let tick = 0, lastSmall = -99;   // both sides of a two-sided exercise report the same small rep: count it once
 
     function _updateStart(ch) {
@@ -234,6 +285,9 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
     function _count(ch) {
       if (driver && driver !== ch) return;
       const dev = Math.abs(ch.smoothed - ch.baseline);
+      if (ch.away) {
+        if (dev / ch.delta > ch.peak) { ch.peak = dev / ch.delta; ch.peakT = curT; ch.peakDev = dev; }
+      } else if (dev <= ch.delta * NEAR_FRAC) { ch.restT = curT; }
       if (!ch.away) {
         ch.excursion = Math.max(ch.excursion, dev);
         if (dev >= ch.delta) { ch.away = true; driver = ch; return; }
@@ -245,6 +299,9 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
       }
       if (dev <= ch.delta * RETURN_FRAC) {
         reps += 1; ch.away = false; ch.excursion = 0;
+        const start = ch.restT == null ? ch.peakT : ch.restT;
+        repLog.push({ out: (ch.peakT - start) / 1000, back: (curT - ch.peakT) / 1000, peak: ch.peak, range: Math.round(ch.peakDev) });
+        scored = scoreReps(repLog); ch.peak = 0; ch.peakDev = 0; ch.restT = curT;
         ch.baseline += 0.3 * (ch.smoothed - ch.baseline);   // follow slow drift in the starting position
       }
     }
@@ -278,12 +335,14 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
         label: m ? m.label : '', unit: m ? m.unit : '°',
         guides: live ? [ch.baseline - ch.delta, ch.baseline, ch.baseline + ch.delta] : [],
         progress: live && angle != null ? _clamp01(Math.abs(angle - ch.baseline) / ch.delta) : 0,
+        lastScore: scored.length ? scored[scored.length - 1].score : null,
         profile: profile.id, channels: channels || {},
       };
     }
 
-    function push(lm, aspect) {
+    function push(lm, aspect, t) {
       tick += 1;
+      curT = t != null ? t : tick * FRAME_MS;
       frames += ready ? 1 : 0;
       if (!lm || lm.length < 33) { cue = 'no_body'; return _state(null); }
       cue = ready ? null : 'get_ready';
@@ -311,6 +370,7 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
         trackedShare: Math.round(share * 100) / 100,
         reliable: frames > 0 && share >= MIN_TRACKED,
         started: ready,
+        ..._report(repLog, shallow),
       };
     }
 
@@ -324,6 +384,6 @@ const _clamp01 = (v) => Math.max(0, Math.min(1, v));
     return createMovementCounter(profile);
   }
 
-  const api = { LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createCounter };
+  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createCounter };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
