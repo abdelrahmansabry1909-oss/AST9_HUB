@@ -92,6 +92,20 @@ Discipline:
 
 ---
 
+## 4A. Frontend task system (every UI change, no exceptions)
+
+Owner rule, 2026-12-15: every frontend task runs this fixed sequence and uses **all** the frontend skills. A task that skips a step reports it as `NOT RUN` with one line of why.
+
+1. **Plan first.** State the plan before touching code. Load `impeccable` (product register, `PRODUCT.md`) and read an existing file of the surface being changed. Keep Porcelain: no new colour, font, shadow or radius; reuse existing classes and tokens.
+2. **Design.** Run `ui-ux-pro-max` and `impeccable` (shape/craft) so the result is premium, calm and mobile-first. Prove every class, token and element id exists before using it.
+3. **Build** in the smallest diff that works.
+4. **Run it.** Call the real changed functions in a browser (stub `sb` / `Auth` if needed), exercise allowed and denied paths, check 375, 390, 414, 768 and desktop widths, zero console errors, bump the `?v=` token for every changed `js/*.js`.
+5. **Skill audit.** `ast9-frontend-delivery-guard`, `ast9-frontend-launch-guard` (landing / nav / sign-in), `clean-code-guard`, `test-guard` (any test touched), `design:accessibility-review`, `design:ux-copy`, `impeccable audit`. Fix real findings only.
+6. **Gates.** `npm run test:unit` and `npm run build`.
+7. **Report honestly.** Say what was run and what was not (real device, real authenticated smoke). Push, PR, merge and production each need explicit owner approval.
+
+---
+
 ## 5. Required Guard Prompt After Every Phase
 
 Run this checklist verbatim after every implementation phase:
