@@ -23,8 +23,6 @@
      • Personal best per exercise = heaviest set (more reps on a tie);
        an exercise never logged with weight uses its most reps in one set.
        Key = exercise_id, else the lower-cased trimmed name.
-     • Weeks in a row: consecutive Monday-weeks with a completed workout.
-       A current week that is still empty does not break the run.
 ═══════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
@@ -90,16 +88,7 @@
     return null;
   }
 
-  function _streakWeeks(completedTimes, now) {
-    const weeks = new Set(completedTimes.map(_weekStart));
-    let cursor = _weekStart(now);
-    if (!weeks.has(cursor)) cursor -= WEEK;                 // an empty current week does not break the run
-    let n = 0;
-    while (weeks.has(cursor)) { n++; cursor -= WEEK; }
-    return n;
-  }
-
-  function _bests(entries, now) {
+  function _bests(entries) {
     const byKey = new Map();
     entries.forEach((e) => { (byKey.get(e.key) || byKey.set(e.key, []).get(e.key)).push(e); });
     const out = [];
@@ -107,13 +96,12 @@
       list.sort((a, b) => a.t - b.t);
       const weighted = list.some((e) => e.weight > 0);
       const better = weighted ? _betterWeighted : _betterReps;
-      let best = null, bestT = 0, hadEarlier = false;
-      list.forEach((e, i) => {
-        if (!best || better(e, best)) { best = e; bestT = e.t; hadEarlier = i > 0; }
+      let best = null, bestT = 0;
+      list.forEach((e) => {
+        if (!best || better(e, best)) { best = e; bestT = e.t; }
       });
       if (!best || (weighted ? best.weight <= 0 : best.reps <= 0)) return;
-      out.push({ key, name: list[list.length - 1].name, weight: weighted ? best.weight : 0, reps: best.reps, t: bestT,
-        isNew: hadEarlier && now - bestT <= WEEK });
+      out.push({ key, name: list[list.length - 1].name, weight: weighted ? best.weight : 0, reps: best.reps, t: bestT });
     });
     return out.sort((a, b) => b.t - a.t).slice(0, 5);
   }
@@ -138,7 +126,7 @@
     const first = allTimes.length ? Math.min.apply(null, allTimes) : null;
     const hasWeight = entries.some((e) => e.weight > 0);
     const base = { hasWeight, empty: !allTimes.length };
-    if (base.empty) return Object.assign(base, { totals: { workouts: 0, sets: 0, reps: 0, volume: 0 }, buckets: [], exercises: [], bests: [], streakWeeks: 0, headline: '', series: {} });
+    if (base.empty) return Object.assign(base, { totals: { workouts: 0, sets: 0, reps: 0, volume: 0 }, buckets: [], exercises: [], bests: [], headline: '', series: {} });
 
     const buckets = _makeBuckets(periodDays, now, first);
     completed.forEach((t) => { const b = _bucketOf(buckets, t); if (b) b.workouts++; });
@@ -169,7 +157,6 @@
       sets: buckets.map((b) => b.sets),
       volume: buckets.map((b) => Math.round(b.volume)),
       strength,
-      strengthPR: strength.map((v, i) => v != null && strength.slice(0, i).some((x) => x != null) && v > Math.max.apply(null, strength.slice(0, i).filter((x) => x != null))),
     };
     const totals = buckets.reduce((t, b) => ({ workouts: t.workouts + b.workouts, sets: t.sets + b.sets, reps: t.reps + b.reps, volume: t.volume + Math.round(b.volume) }),
       { workouts: 0, sets: 0, reps: 0, volume: 0 });
@@ -179,7 +166,6 @@
     const startedNow = known.length >= 2 && known[known.length - 1] > known[0]
       ? { name: (exercises.find((x) => x.key === exerciseKeySel) || {}).name, from: known[0], to: known[known.length - 1] } : null;
 
-    const streakWeeks = _streakWeeks(completed, now);
     const inLabel = periodDays ? `in the last ${periodDays} days` : 'so far';
     let headline;
     if (startedNow) headline = `${startedNow.name}: your heaviest set went from ${startedNow.from} kg to ${startedNow.to} kg.`;
@@ -191,8 +177,8 @@
       headline = `Nothing logged ${inLabel}. Your last workout was ${days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'}.`;
     }
 
-    return Object.assign(base, { periodDays, buckets, totals, series, exercises, exerciseKey: exerciseKeySel, startedNow, streakWeeks, headline,
-      bests: _bests(entries, now) });
+    return Object.assign(base, { periodDays, buckets, totals, series, exercises, exerciseKey: exerciseKeySel, startedNow, headline,
+      bests: _bests(entries) });
   }
 
   // Same period one step earlier (whole weeks, so buckets line up by position) for the ghost line and trend.
@@ -211,7 +197,7 @@
   // ── Screen ───────────────────────────────────────────────────────
   const _esc = (s) => (root.ClientUtil ? root.ClientUtil.esc(s) : String(s));
   const PERIODS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All']];
-  const METRIC_LABEL = { workouts: 'Workouts', sets: 'Sets', strength: 'Strength', volume: 'Volume' };
+  const METRIC_LABEL = { workouts: 'Workouts', sets: 'Sets', strength: 'Strength', volume: 'Total lifted' };
   const T = {
     primary: 'var(--nc-text-primary)', second: 'var(--nc-text-secondary)', teal: 'var(--nc-teal)', border: 'var(--nc-border)',
     tint: (p) => `color-mix(in srgb, var(--nc-teal) ${p}%, transparent)`,
@@ -219,7 +205,7 @@
   const fmtKg = (v) => `${Math.round(v * 10) / 10} kg`;
   const FORMAT = { workouts: String, sets: String, strength: fmtKg, volume: (v) => `${Math.round(v).toLocaleString('en-GB')} kg` };
   const CAPTION = { workouts: 'Workouts finished', sets: 'Sets you logged', strength: 'Heaviest set', volume: 'Weight lifted (reps × kg)' };
-  const GEO = { W: 320, H: 172, L: 40, R: 312, TOP: 18, BOT: 134 };
+  const GEO = { W: 320, H: 172, L: 56, R: 312, TOP: 18, BOT: 134 };
   const _unit = (periodDays) => (periodDays === 7 ? 'day' : 'week');
   const _plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const _bucketName = (b, periodDays) => (periodDays === 7
@@ -234,9 +220,9 @@
     if (metric === 'strength') {
       const first = vals[idx[0]], last = vals[idx[idx.length - 1]];
       const best = Math.max.apply(null, idx.map((i) => vals[i]));
-      if (last > first) return `Up ${fmt(last - first)} since ${buckets[idx[0]].label}. Steady work is paying off.`;
-      if (last === first) return `Holding steady at ${fmt(last)}. Steady is progress too.`;
-      return `Your latest top set is a little under your best of ${fmt(best)}. Load goes up and down, and that is normal.`;
+      if (last > first) return `Up ${fmt(last - first)} since ${buckets[idx[0]].label}.`;
+      if (last === first) return `Unchanged at ${fmt(last)} since ${buckets[idx[0]].label}.`;
+      return `Latest top set is ${fmt(best - last)} under your best of ${fmt(best)}.`;
     }
     if (idx.length < 3) return null;
     const max = Math.max.apply(null, vals);
@@ -246,9 +232,16 @@
     return `Best ${unit}: ${_bucketName(buckets[at], periodDays).replace(/^Week of /, '')} (${fmt(max)}). Average ${Math.round(avg * 10) / 10} a ${unit}.`;
   }
 
-  function _seg(isOn) {
-    return `min-height:44px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;`
-      + (isOn ? `background:${T.tint(16)};color:${T.teal};border:1px solid ${T.tint(45)}` : `background:transparent;color:${T.second};border:1px solid ${T.border}`);
+  // One joined control for the metric; quiet text buttons for everything else. Both keep 44px targets.
+  const TRACK = `display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--nc-track)`;
+  function _tab(isOn) {
+    return `flex:1;min-height:44px;padding:0 8px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;`
+      + (isOn ? `background:var(--nc-fill-1);color:${T.primary};border:1px solid ${T.border}` : `background:transparent;color:${T.second};border:1px solid transparent`);
+  }
+  function _txt(isOn) {
+    return `min-height:44px;padding:0 10px;border:0;background:transparent;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent;`
+      + `font-weight:${isOn ? 700 : 600};color:${isOn ? T.teal : T.second};`
+      + (isOn ? 'text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px' : 'text-decoration:none');
   }
 
   // Monotone cubic curve through the points: smooth, and it never dips below zero or overshoots a peak.
@@ -296,28 +289,26 @@
     return { pct: Math.round(((now - before) / before) * 100), now, before };
   }
 
-  function _chartSVG(metric, vals, prev, buckets, fmt, sc, prs) {
+  function _chartSVG(metric, vals, prev, buckets, fmt, sc) {
     const { W, H, L, R, TOP, BOT } = GEO;
     const n = vals.length;
     const X = (i) => L + (R - L) * (n === 1 ? 0.5 : i / (n - 1));
     const Y = (v) => BOT - ((v - sc.min) / ((sc.max - sc.min) || 1)) * (BOT - TOP);
     const idxs = vals.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0);
     const grid = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${R}" y1="${BOT - f * (BOT - TOP)}" y2="${BOT - f * (BOT - TOP)}" stroke="var(--nc-track)" stroke-width="1"/>`).join('');
-    const axis = (y, text) => `<text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--nc-text-secondary)">${_esc(text)}</text>`;
+    const axis = (y, text) => `<text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--nc-text-secondary)">${_esc(text)}</text>`;
     let avg = '';
     if (metric !== 'strength' && idxs.length >= 3) {
       const a = vals.reduce((s, v) => s + v, 0) / n;
       if (a > 0) avg = `<line x1="${L}" x2="${R}" y1="${Y(a)}" y2="${Y(a)}" stroke="var(--nc-teal)" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5"/>`;
     }
     const dots = idxs.map((i) => `<circle data-tp-dot="${i}" cx="${X(i)}" cy="${BOT}" r="${n > 14 ? 0 : 2.6}" fill="var(--nc-fill-1)" stroke="var(--nc-teal)" stroke-width="1.6"/>`).join('');
-    const rings = idxs.filter((i) => prs && prs[i]).map((i) => `<circle data-tp-pr="${i}" cx="${X(i)}" cy="${BOT}" r="8" fill="none" stroke="var(--nc-teal)" stroke-width="1.4" stroke-opacity=".75"/>`).join('');
-    const xl = (i, anchor) => `<text x="${anchor === 'middle' ? Math.min(Math.max(X(i), 20), W - 20) : anchor === 'start' ? L : W - 2}" y="${H - 6}" text-anchor="${anchor}" font-size="10.5" fill="var(--nc-text-secondary)">${_esc(buckets[i].label)}</text>`;
+    const xl = (i, anchor) => `<text x="${anchor === 'middle' ? Math.min(Math.max(X(i), 20), W - 20) : anchor === 'start' ? L : W - 2}" y="${H - 6}" text-anchor="${anchor}" font-size="12" fill="var(--nc-text-secondary)">${_esc(buckets[i].label)}</text>`;
     const labels = n <= 7 ? buckets.map((_, i) => xl(i, 'middle')).join('') : xl(0, 'start') + xl(n - 1, 'end');
     return `<svg data-tp-svg viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true" style="display:block;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">
       <defs>
         <linearGradient id="tp-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--nc-teal)" stop-opacity=".42"/><stop offset="1" stop-color="var(--nc-teal)" stop-opacity="0"/></linearGradient>
         <clipPath id="tp-clip"><rect data-tp-clip x="0" y="0" width="0" height="${H}"/></clipPath>
-        <filter id="tp-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
       </defs>
       ${grid}${axis(TOP, fmt(sc.max))}${axis(BOT, fmt(sc.min))}${avg}
       <rect data-tp-band y="${TOP}" height="${BOT - TOP}" fill="var(--nc-teal)" fill-opacity=".10" style="display:none"/>
@@ -325,11 +316,9 @@
       <path data-tp-area fill="url(#tp-g)" clip-path="url(#tp-clip)"/>
       ${prev ? '<path data-tp-prev fill="none" stroke="var(--nc-text-secondary)" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/>' : ''}
       <path data-tp-line fill="none" stroke="var(--nc-teal)" stroke-opacity=".38" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-      <path data-tp-glow fill="none" stroke="var(--nc-teal)" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" clip-path="url(#tp-clip)" filter="url(#tp-glow)"/>
       <path data-tp-line fill="none" stroke="var(--nc-teal)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#tp-clip)"/>
-      ${dots}${rings}
+      ${dots}
       <line data-tp-cross y1="${TOP}" y2="${BOT}" stroke="var(--nc-teal)" stroke-opacity=".5" stroke-width="1"/>
-      <circle data-tp-pulse class="tp-pulse" r="6" fill="var(--nc-teal)"/>
       <circle data-tp-sel r="6" fill="var(--nc-teal)" stroke="var(--nc-fill-1)" stroke-width="2.5"/>
       ${labels}</svg>`;
   }
@@ -348,13 +337,12 @@
     const X = (i) => L + (R - L) * (n === 1 ? 0.5 : i / (n - 1));
     const Y = (v) => BOT - ((v - sc.min) / ((sc.max - sc.min) || 1)) * (BOT - TOP);
     const idxs = vals.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0);
-    const prs = (m === 'strength' && model.series.strengthPR) || [];
     const unit = _unit(model.periodDays);
     const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const sel$ = (k) => svg.querySelector(`[data-tp-${k}]`);
     const lines = svg.querySelectorAll('[data-tp-line]'), areas = svg.querySelectorAll('[data-tp-area]');
-    const glow = sel$('glow'), clipRect = sel$('clip'), band = sel$('band');
-    const dotEls = svg.querySelectorAll('[data-tp-dot]'), prEls = svg.querySelectorAll('[data-tp-pr]');
+    const clipRect = sel$('clip'), band = sel$('band');
+    const dotEls = svg.querySelectorAll('[data-tp-dot]');
     const dropEdge = (xv) => Math.min(Math.max(xv, X(idxs[0])), X(idxs[idxs.length - 1]));
 
     const fill = (arr) => arr.map((v, i, a) => {
@@ -405,9 +393,9 @@
       else {
         const d = Math.round((vals[i] - vals[ref]) * 10) / 10;
         dEl.textContent = d === 0 ? `same ${refName}` : (d > 0 ? `+${what(d)} ${refName}` : `${what(d)} ${lessWord} ${refName}`);
-        dEl.style.color = d > 0 ? 'var(--nc-teal)' : 'var(--nc-text-secondary)';
+        dEl.style.color = 'var(--nc-text-secondary)';
       }
-      const ctx = `${_plural(b.workouts, 'workout')} · ${_plural(b.sets, 'set')}${prs[i] ? ' · new best' : ''}`;
+      const ctx = `${_plural(b.workouts, 'workout')} · ${_plural(b.sets, 'set')}`;
       const was = prev && prev[i] != null ? `<span style="color:${T.second}">Previous: ${_esc(fmt(prev[i]))}</span>` : '';
       tip.innerHTML = (m === 'strength' || m === 'volume' ? `<b style="color:${T.primary}">${_esc(fmt(vals[i]))}</b>` : '') + `<span style="color:${T.second}">${_esc(ctx)}</span>${was}`;
     };
@@ -415,14 +403,12 @@
       const pts = idxs.map((i) => [X(i), cur[i]]);
       const d = _curve(pts);
       lines.forEach((p) => p.setAttribute('d', d));
-      glow.setAttribute('d', d);
       const ad = pts.length ? `${d}L${pts[pts.length - 1][0]},${BOT}L${pts[0][0]},${BOT}Z` : '';
       areas.forEach((p) => p.setAttribute('d', ad));
       dotEls.forEach((c) => c.setAttribute('cy', cur[+c.dataset.tpDot]));
-      prEls.forEach((c) => c.setAttribute('cy', cur[+c.dataset.tpPr]));
       state.prevY = cur.slice();
       const y = yAt(x);
-      ['sel', 'pulse'].forEach((k) => { const c = sel$(k); c.setAttribute('cx', x); c.setAttribute('cy', y); });
+      { const c = sel$('sel'); c.setAttribute('cx', x); c.setAttribute('cy', y); }
       const cr = sel$('cross'); cr.setAttribute('x1', x); cr.setAttribute('x2', x);
       clipRect.setAttribute('width', Math.max(0, x));
       if (anchor != null && anchor !== sel) {
@@ -506,7 +492,6 @@
         <div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:700;color:${T.primary}">${_esc(b.name)}</div>
           <div style="font-size:12.5px;color:${T.second}">${_esc(_ago(b.t))}</div></div>
         <div style="font-size:14.5px;font-weight:800;color:${T.primary};white-space:nowrap">${b.weight ? `${_esc(fmtKg(b.weight))} × ${b.reps}` : `${b.reps} reps`}</div>
-        ${b.isNew ? `<span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;color:${T.teal};background:${T.tint(14)};border:1px solid ${T.tint(40)}">New</span>` : ''}
       </div>`).join('');
     return `<div style="margin-top:18px"><div style="font-size:13px;font-weight:700;color:${T.primary}">Your best sets</div>
       <div style="font-size:12.5px;color:${T.second};margin:2px 0 4px">Your top logged set for each exercise.</div>${rows}</div>`;
@@ -525,8 +510,6 @@
     const s = document.createElement('style');
     s.id = 'tp-style';
     s.textContent = '[data-tp] button:focus-visible,[data-tp] summary:focus-visible,[data-tp] select:focus-visible,[data-tp] [data-tp-chartwrap]:focus-visible{outline:2px solid var(--nc-teal);outline-offset:2px}'
-      + '@media (prefers-reduced-motion:no-preference){.tp-pulse{transform-box:fill-box;transform-origin:center;animation:tp-p 2.2s ease-out infinite}@keyframes tp-p{0%{transform:scale(.7);opacity:.5}100%{transform:scale(2.6);opacity:0}}}'
-      + '@media (prefers-reduced-motion:reduce){.tp-pulse{display:none}}'
       + '[data-tp-tip]{position:absolute;top:-4px;display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;font-size:12.5px;line-height:1.35;white-space:nowrap;pointer-events:none;'
       + 'background:var(--nc-bg-card,var(--nc-fill-1));border:1px solid var(--nc-border);box-shadow:var(--nc-shadow-card)}';
     document.head.appendChild(s);
@@ -577,7 +560,7 @@
 
   function _card(model, state) {
     const head = `<div role="heading" aria-level="2" style="font-size:18px;font-weight:800;letter-spacing:-.01em;color:${T.primary}">Your training</div>`;
-    const shell = (inner) => `<section data-tp aria-label="Your training" style="margin-top:14px;border:1px solid ${T.border};border-radius:var(--nc-r-lg,16px);background:var(--nc-fill-1);padding:18px">${inner}</section>`;
+    const shell = (inner) => `<section data-tp aria-label="Your training" style="margin-top:22px;padding-top:18px;border-top:1px solid ${T.border}">${inner}</section>`;
     if (model.empty) {
       return { html: shell(`${head}<div style="font-size:14px;line-height:1.5;color:${T.second};margin-top:6px">Finish your first workout and your sets, best lifts and weekly trend will build up here.</div>`) };
     }
@@ -589,8 +572,6 @@
     const enough = m === 'strength' ? known.length >= 2 : known.some((v) => v > 0);
     const fmt = FORMAT[m];
     const inPeriod = model.periodDays ? `in the last ${model.periodDays} days` : 'so far';
-    const stats = [_plural(model.totals.workouts, 'workout'), _plural(model.totals.sets, 'set')]
-      .concat(model.streakWeeks >= 2 ? [`${model.streakWeeks} weeks in a row`] : []).join(' · ');
     const exSelect = (m === 'strength' && model.exercises.length)
       ? `<select data-tp-exercise aria-label="Exercise" class="form-input" style="margin-top:12px;width:100%;min-height:44px;border-radius:10px;font-size:14px;padding:0 12px">${model.exercises.map((x) => `<option value="${_esc(x.key)}"${x.key === model.exerciseKey ? ' selected' : ''}>${_esc(x.name)}</option>`).join('')}</select>` : '';
     const prevVals = enough && state.compare && model.prev ? model.prev.series[m] : null;
@@ -607,20 +588,19 @@
            <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span data-tp-rvalue style="font-size:26px;font-weight:800;letter-spacing:-.01em;color:${T.primary};font-variant-numeric:tabular-nums"></span><span data-tp-rdelta style="font-size:13px;font-weight:600"></span></div></div>
          <div data-tp-chartwrap tabindex="0" role="group" aria-roledescription="chart" aria-label="${_esc(CAPTION[m])} ${_esc(inPeriod)}. Drag across it, or use the left and right arrow keys, to see each ${_unit(model.periodDays)}."
               style="position:relative;margin-top:30px;border-radius:12px">
-           ${_chartSVG(m, vals, prevOk, model.buckets, fmt, sc, m === 'strength' ? model.series.strengthPR : null)}<div data-tp-tip role="presentation"></div></div>
-         ${hasPrevLine ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px"><span style="font-size:12.5px;color:${T.second}">${state.compare ? `Dashed line: ${spanName}` : 'Compare is off'}</span><button type="button" data-tp-compare aria-pressed="${!!state.compare}" style="${_seg(!!state.compare)};padding:0 12px">Compare</button></div>` : ''}
+           ${_chartSVG(m, vals, prevOk, model.buckets, fmt, sc)}<div data-tp-tip role="presentation"></div></div>
+         ${hasPrevLine ? `<div style="margin:2px 0 0 -10px"><button type="button" data-tp-compare aria-pressed="${!!state.compare}" style="${_txt(!!state.compare)};display:inline-flex;align-items:center;gap:8px"><svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true" style="flex:none"><line x1="1" y1="3" x2="21" y2="3" stroke="var(--nc-text-secondary)" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/></svg>${_esc(spanName.charAt(0).toUpperCase() + spanName.slice(1))}</button></div>` : ''}
          <span data-tp-live aria-live="polite" class="sr-only"></span>
-         ${trendLine ? `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${trend.pct >= 0 ? T.teal : T.second}">${_esc(trendLine)}</div>` : ''}${note ? `<div style="margin-top:${trendLine ? 2 : 8}px;font-size:13px;line-height:1.5;color:${T.second}">${_esc(note)}</div>` : ''}`
+         ${trendLine ? `<div style="margin-top:8px;font-size:13px;font-weight:600;color:${T.primary}">${_esc(trendLine)}</div>` : ''}${note ? `<div style="margin-top:${trendLine ? 2 : 8}px;font-size:13px;line-height:1.5;color:${T.second}">${_esc(note)}</div>` : ''}`
       : `<div style="margin-top:14px;font-size:13.5px;line-height:1.5;color:${T.second}">${m === 'strength' ? 'Log this exercise with a weight in two different weeks to see a trend.' : `Nothing logged ${_esc(inPeriod)} yet.`}</div>`;
     const html = shell(`
       ${head}
       <div style="font-size:14.5px;line-height:1.5;color:${T.primary};margin-top:6px">${_esc(model.headline)}</div>
-      <div style="font-size:13px;color:${T.second};margin-top:4px">${_esc(stats)}</div>
-      <div role="group" aria-label="What to chart" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-        ${metrics.map((k) => `<button type="button" data-tp-metric="${k}" aria-pressed="${k === m}" style="${_seg(k === m)}">${METRIC_LABEL[k]}</button>`).join('')}</div>
+      <div role="group" aria-label="What to chart" style="${TRACK};margin-top:14px">
+        ${metrics.map((k) => `<button type="button" data-tp-metric="${k}" aria-pressed="${k === m}" style="${_tab(k === m)}">${METRIC_LABEL[k]}</button>`).join('')}</div>
       ${exSelect}${body}
-      <div role="group" aria-label="Time period" style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
-        ${PERIODS.map(([d, l]) => `<button type="button" data-tp-period="${d}" aria-pressed="${d === model.periodDays}" style="${_seg(d === model.periodDays)};padding:0 12px">${l}</button>`).join('')}</div>
+      <div role="group" aria-label="Time period" style="display:flex;gap:2px;margin:6px -10px 0;flex-wrap:wrap">
+        ${PERIODS.map(([d, l]) => `<button type="button" data-tp-period="${d}" aria-pressed="${d === model.periodDays}" style="${_txt(d === model.periodDays)}">${l}</button>`).join('')}</div>
       ${model.buckets.length ? `<details style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:${T.second}">See the numbers</summary>${_table(model, metrics)}</details>` : ''}
       ${_bestsHTML(model.bests)}`);
     return { html, chart: enough ? { metric: m, vals, prev: prevOk, sc, fmt } : null };

@@ -71,15 +71,6 @@ test('personal best: heaviest wins, more reps on a tie, keyed by exercise id bef
   assert.equal(m.bests.length, 1);
   assert.equal(m.bests[0].weight, 20);
   assert.equal(m.bests[0].reps, 10);
-  assert.equal(m.bests[0].isNew, true);                    // reached 3 days ago, had earlier sets
-});
-
-test('a first-ever set is not "New", and an old best is not "New"', () => {
-  const a = session(2);
-  assert.equal(TP.compute([a], [log(a, 'Row', [{ reps: 8, weight: 30, done: true }])], { now: NOW }).bests[0].isNew, false);
-  const b = session(40), c = session(20);
-  const m = TP.compute([b, c], [log(b, 'Row', [{ reps: 8, weight: 20, done: true }]), log(c, 'Row', [{ reps: 8, weight: 30, done: true }])], { now: NOW });
-  assert.equal(m.bests[0].isNew, false);
 });
 
 test('bodyweight exercises get a best by most reps in one set', () => {
@@ -87,16 +78,6 @@ test('bodyweight exercises get a best by most reps in one set', () => {
   const m = TP.compute([a, b], [log(a, 'Push-up', [{ reps: 8, done: true }]), log(b, 'Push-up', [{ reps: 12, done: true }, { reps: 9, done: true }])], { now: NOW });
   assert.equal(m.bests[0].weight, 0);
   assert.equal(m.bests[0].reps, 12);
-});
-
-test('weeks in a row: an empty current week does not break the run', () => {
-  // NOW is Thursday. Workouts last week, 2 weeks ago, 3 weeks ago; none yet this week.
-  const ss = [session(7), session(14), session(21)];
-  assert.equal(TP.compute(ss, [], { now: NOW }).streakWeeks, 3);
-  // a gap two weeks back ends the run
-  assert.equal(TP.compute([session(7), session(21)], [], { now: NOW }).streakWeeks, 1);
-  // this week counts too
-  assert.equal(TP.compute([session(1), session(7)], [], { now: NOW }).streakWeeks, 2);
 });
 
 test('7 days uses daily buckets, longer periods use weeks, totals match the chart', () => {
@@ -142,19 +123,11 @@ test('insight: plain sentence, nothing for sparse data, no padded trend', () => 
   const b = (l) => ({ label: l, start: 0 });
   const kg = (v) => `${v} kg`;
   assert.equal(TP.insight('strength', [null, 12, null, 16], [b('a'), b('b'), b('c'), b('d')], 30, kg).startsWith('Up 4 kg since b'), true);
-  assert.equal(TP.insight('strength', [12, 12], [b('a'), b('b')], 30, kg).startsWith('Holding steady'), true);
-  assert.match(TP.insight('strength', [20, 16], [b('a'), b('b')], 30, kg), /little under your best of 20 kg/);
+  assert.equal(TP.insight('strength', [12, 12], [b('a'), b('b')], 30, kg).startsWith('Unchanged at 12 kg'), true);
+  assert.match(TP.insight('strength', [20, 16], [b('a'), b('b')], 30, kg), /Latest top set is 4 kg under your best of 20 kg/);
   assert.equal(TP.insight('strength', [null, 12], [b('a'), b('b')], 30, kg), null);
   assert.equal(TP.insight('workouts', [1, 2], [b('a'), b('b')], 30, String), null);
   assert.equal(TP.insight('workouts', [0, 0, 0], [b('a'), b('b'), b('c')], 30, String), null);
-});
-
-test('strengthPR marks only weeks that beat every earlier week', () => {
-  const a = session(30), b = session(23), c = session(16), d = session(2);
-  const L = (s, w) => log(s, 'Squat', [{ reps: 5, weight: w, done: true }]);
-  const m = TP.compute([a, b, c, d], [L(a, 10), L(b, 14), L(c, 12), L(d, 16)], { now: NOW, periodDays: 90 });
-  const prs = Array.from(m.series.strengthPR);
-  assert.equal(prs.filter(Boolean).length, 2);           // 14 and 16; the first week and the dip are not PRs
 });
 
 test('previous period lines up by position and drives the trend', () => {
@@ -177,4 +150,12 @@ test('previous strength uses the same exercise even if it has fewer sets then', 
   const m = TP.compute([a, b], logs, { now: NOW, periodDays: 30 });
   assert.equal(m.exerciseKey, 'squat');
   assert.equal(Math.max.apply(null, m.prev.series.strength.filter((v) => v != null)), 10);   // Squat, not Row
+});
+
+test('the card carries no streak, badge or new-best data (rehab tone: no gamification)', () => {
+  const a = session(1), b = session(8);
+  const m = TP.compute([a, b], [log(a, 'Row', [{ reps: 8, weight: 30, done: true }]), log(b, 'Row', [{ reps: 8, weight: 20, done: true }])], { now: NOW });
+  assert.equal('streakWeeks' in m, false);
+  assert.equal('strengthPR' in m.series, false);
+  assert.equal('isNew' in m.bests[0], false);
 });
