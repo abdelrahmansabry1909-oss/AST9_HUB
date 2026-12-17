@@ -307,12 +307,11 @@
     let avg = '';
     if (metric !== 'strength' && idxs.length >= 3) {
       const a = vals.reduce((s, v) => s + v, 0) / n;
-      if (a > 0) avg = `<line x1="${L}" x2="${R}" y1="${Y(a)}" y2="${Y(a)}" stroke="var(--nc-teal)" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5"/>`
-        + `<text x="${L + 4}" y="${Y(a) - 4}" font-size="10.5" fill="var(--nc-text-secondary)">average ${Math.round(a * 10) / 10}</text>`;
+      if (a > 0) avg = `<line x1="${L}" x2="${R}" y1="${Y(a)}" y2="${Y(a)}" stroke="var(--nc-teal)" stroke-opacity=".4" stroke-width="1" stroke-dasharray="2 5"/>`;
     }
     const dots = idxs.map((i) => `<circle data-tp-dot="${i}" cx="${X(i)}" cy="${BOT}" r="${n > 14 ? 0 : 2.6}" fill="var(--nc-fill-1)" stroke="var(--nc-teal)" stroke-width="1.6"/>`).join('');
     const rings = idxs.filter((i) => prs && prs[i]).map((i) => `<circle data-tp-pr="${i}" cx="${X(i)}" cy="${BOT}" r="8" fill="none" stroke="var(--nc-teal)" stroke-width="1.4" stroke-opacity=".75"/>`).join('');
-    const xl = (i, anchor) => `<text x="${anchor === 'middle' ? X(i) : anchor === 'start' ? L : W - 2}" y="${H - 6}" text-anchor="${anchor}" font-size="10.5" fill="var(--nc-text-secondary)">${_esc(buckets[i].label)}</text>`;
+    const xl = (i, anchor) => `<text x="${anchor === 'middle' ? Math.min(Math.max(X(i), 20), W - 20) : anchor === 'start' ? L : W - 2}" y="${H - 6}" text-anchor="${anchor}" font-size="10.5" fill="var(--nc-text-secondary)">${_esc(buckets[i].label)}</text>`;
     const labels = n <= 7 ? buckets.map((_, i) => xl(i, 'middle')).join('') : xl(0, 'start') + xl(n - 1, 'end');
     return `<svg data-tp-svg viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true" style="display:block;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">
       <defs>
