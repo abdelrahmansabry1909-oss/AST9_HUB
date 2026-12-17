@@ -219,7 +219,7 @@ test('the squat keeps its depth rule and exposes the same fields the dialog draw
   assert.equal(st.progress, 0);                                  // standing tall: nothing to fill yet
   const deep = run(c, Array(8).fill(105));
   assert.ok(deep.progress > 0.9, `progress ${deep.progress}`);   // bending to depth fills the ring
-  assert.equal(E.createCounter('Low Crab Hold'), null);
+  assert.equal(E.createCounter('Opening the Airway'), null);
 });
 
 // ── which movement rule each exercise gets ──────────────────────────────────
@@ -228,7 +228,7 @@ const LIBRARY_NAMES = [...LIBRARY_SQL.matchAll(/^\s*\('((?:[^']|'')+)'\s*,/gm)].
 
 test('the matcher reads all 152 library exercises without failing', () => {
   assert.equal(LIBRARY_NAMES.length, 152);
-  LIBRARY_NAMES.forEach((name) => assert.ok(['squat', 'movement', 'auto', 'manual'].includes(E.profileFor(name).kind), name));
+  LIBRARY_NAMES.forEach((name) => assert.ok(['squat', 'movement', 'hold', 'auto', 'manual'].includes(E.profileFor(name).kind), name));
 });
 
 test('exercises map to the joint that does the work', () => {
@@ -241,7 +241,8 @@ test('exercises map to the joint that does the work', () => {
     'Side lying ABduction Lift-off': 'thigh', 'Wall Deadbug March (Beginner)': 'thigh', 'Side Plank w/ Hip Abduction (Straight Leg)': 'thigh', 'Hip abduction': 'thigh',
     '3D Calf Raise': 'ankle', 'Single Leg Stand w/ Calf Raise': 'ankle',
     'Double Arm Tea Cup': 'forearm', 'Screwdriver': 'forearm', 'Chest fly': 'spread',
-    'Low Crab Hold': 'manual', 'Plank': 'manual', 'Breathing - Learning to Exhale and Closing Front Ribs': 'manual', 'Standing Med Ball Slam': 'manual', 'Seated Neck Rotation': 'manual',
+    'Low Crab Hold': 'hold', 'Plank': 'hold', 'Breathing - Learning to Exhale and Closing Front Ribs': 'manual', 'Standing Med Ball Slam': 'shoulder', 'Seated Neck Rotation': 'neckturn',
+    'T-Spine Rotation': 'trunkrot', 'Standing Side Bend': 'trunk', 'Neck side bend': 'necktilt', 'Wrist curl': 'wrist', 'Wall Sit': 'hold', 'Lat Hang': 'hold', 'Tall Kneeling Around the World Slam': 'manual', 'Opening the Airway': 'manual', 'Long Lever Plank w/ March': 'thigh',
     'Mystery move': 'auto',
   };
   Object.entries(cases).forEach(([name, id]) => assert.equal(E.profileFor(name).id, id, name));
@@ -282,4 +283,70 @@ test('state reports the last rep score while counting', () => {
   let last; let t = 0;
   squatSet(40, 60, 1).forEach((d) => { t += 33; last = c.push(pose(d), 1, t); });
   assert.ok(last.lastScore > 0);
+});
+
+// ── more joint movements: trunk, neck, wrist ─────────────────────────────────
+function upright(over = {}) {
+  const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
+  const set = (i, x, y) => { lm[i] = { x, y, visibility: 0.9 }; };
+  set(0, 0.5, 0.18); set(7, 0.46, 0.19); set(8, 0.54, 0.19);
+  set(11, 0.4, 0.3); set(12, 0.6, 0.3); set(23, 0.43, 0.6); set(24, 0.57, 0.6);
+  set(25, 0.43, 0.8); set(26, 0.57, 0.8); set(27, 0.43, 0.95); set(28, 0.57, 0.95);
+  set(13, 0.38, 0.45); set(14, 0.62, 0.45); set(15, 0.37, 0.58); set(16, 0.63, 0.58);
+  Object.entries(over).forEach(([i, [x, y]]) => set(Number(i), x, y));
+  return lm;
+}
+const still = (n, f) => Array.from({ length: n }, f);
+
+test('a side bend is counted from how far the trunk leans', () => {
+  const c = E.createCounter('Standing Side Bend');
+  const rad = (d) => d * Math.PI / 180;
+  const lean = (d) => upright({ 11: [0.4 + 0.3 * Math.sin(rad(d)), 0.6 - 0.3 * Math.cos(rad(d))], 12: [0.6 + 0.3 * Math.sin(rad(d)), 0.6 - 0.3 * Math.cos(rad(d))] });
+  const frames = [...still(30, () => lean(0)), ...ramp(0, 40, 12), ...ramp(40, 0, 12), ...still(6, () => lean(0))];
+  let last; frames.forEach((d, i) => { last = c.push(typeof d === 'number' ? lean(d) : d, 1); });
+  assert.equal(last.reps, 1);
+  assert.equal(last.joint, 'trunk');
+});
+
+test('a neck turn is counted when the nose slides off centre and back', () => {
+  const c = E.createCounter('Seated Neck Rotation');
+  const turn = (dx) => upright({ 0: [0.5 + dx, 0.18] });
+  const frames = [...still(30, () => turn(0)), ...ramp(0, 0.1, 10), ...ramp(0.1, 0, 10), ...ramp(0, -0.1, 10), ...ramp(-0.1, 0, 10), ...still(6, () => turn(0))];
+  let last; frames.forEach((d) => { last = c.push(typeof d === 'number' ? turn(d) : d, 1); });
+  assert.ok(last.reps >= 1, `reps ${last.reps}`);
+  assert.equal(last.joint, 'neckturn');
+});
+
+test('a trunk rotation is counted when the shoulders narrow and widen', () => {
+  const c = E.createCounter('T-Spine Rotation');
+  const rot = (k) => upright({ 11: [0.5 - 0.1 * k, 0.3], 12: [0.5 + 0.1 * k, 0.3] });
+  const frames = [...still(30, () => 1), ...ramp(1, 0.2, 12), ...ramp(0.2, 1, 12), ...still(6, () => 1)];
+  let last; frames.forEach((k) => { last = c.push(rot(k), 1); });
+  assert.equal(last.reps, 1);
+});
+
+// ── timed holds ──────────────────────────────────────────────────────────────
+test('a plank is timed while you stay steady and the timer pauses when you move', () => {
+  const c = E.createCounter('Plank');
+  assert.equal(c.summary().started, false);
+  let t = 0, last;
+  for (let i = 0; i < 20; i += 1) { t += 33; last = c.push(upright(), 1, t); }                       // getting still
+  assert.equal(last.ready, true);
+  for (let i = 0; i < 90; i += 1) { t += 33; last = c.push(upright(), 1, t); }                       // about 3 s steady
+  assert.ok(last.holdSeconds > 2.5 && last.holdSeconds < 3.5, `held ${last.holdSeconds}`);
+  assert.equal(last.steady, true);
+  for (let i = 0; i < 20; i += 1) { t += 33; last = c.push(upright({ 15: [0.37 + (i % 2) * 0.1, 0.58], 16: [0.63 - (i % 2) * 0.1, 0.58], 27: [0.43 + (i % 2) * 0.1, 0.95] }), 1, t); }   // shaking about
+  assert.equal(last.steady, false);
+  const held = last.holdSeconds;
+  for (let i = 0; i < 20; i += 1) { t += 33; last = c.push(upright({ 15: [0.37 + (i % 2) * 0.1, 0.58], 16: [0.63 - (i % 2) * 0.1, 0.58], 27: [0.43 + (i % 2) * 0.1, 0.95] }), 1, t); }
+  assert.ok(last.holdSeconds - held < 0.2, 'timer paused');
+  const s = c.summary();
+  assert.equal(s.hold, true);
+  assert.ok(s.holdSeconds >= 3);
+});
+
+test('a hold reports when the body is out of view', () => {
+  const c = E.createCounter('Lat Hang');
+  assert.equal(c.push(null, 1, 1).cue, 'no_body');
+  assert.equal(c.summary().holdSeconds, 0);
 });

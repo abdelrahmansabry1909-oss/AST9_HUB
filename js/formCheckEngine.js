@@ -6,7 +6,7 @@
 
      isSquat(name)                → true when an exercise name is a squat
      profileFor(name)             → which movement rule an exercise gets
-                                    { id, kind: squat|movement|auto|manual, measures, label, setup }
+                                    { id, kind: squat|movement|hold|auto|manual, measures, label, setup }
      jointAngle(a, b, c, aspect)  → degrees at point b (2-D, x scaled by the video aspect)
      createCounter(name)          → { push(landmarks, aspect), summary() } for that exercise,
                                     or null when the exercise has no reps to count (kind manual)
@@ -25,7 +25,8 @@
   'use strict';
 
   // MediaPipe pose landmark indices (left, right).
-  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28], foot: [31, 32] };
+  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28], foot: [31, 32], index: [19, 20] };
+  const NOSE = 0, EAR = [7, 8];
 
   // kind 'angle': the angle at the middle landmark. kind 'tilt': how far the segment p→q leans from straight down.
   // kind 'spread': wrist-to-wrist distance as a percentage of shoulder width. delta = smallest move (in the unit) that is a rep.
@@ -38,6 +39,12 @@
     thigh:    { kind: 'tilt',   pts: ['hip', 'knee'],               delta: 30, unit: '°', label: 'Thigh' },
     forearm:  { kind: 'tilt',   pts: ['elbow', 'wrist'],            delta: 30, unit: '°', label: 'Shoulder rotation' },
     spread:   { kind: 'spread', pts: ['wrist', 'wrist'],            delta: 60, unit: '%', label: 'Arm spread' },
+    wrist:    { kind: 'angle',  pts: ['elbow', 'wrist', 'index'],   delta: 25, unit: '°', label: 'Wrist' },
+    // One-per-body measures (no left or right): the trunk, the neck.
+    trunk:    { kind: 'trunk',     single: true, idx: [11, 23], need: [11, 12, 23, 24], delta: 30, unit: '°', label: 'Trunk lean' },
+    trunkrot: { kind: 'trunkrot',  single: true, idx: [11, 12], need: [11, 12, 23, 24], delta: 30, unit: '%', label: 'Trunk rotation' },
+    neckturn: { kind: 'neckturn',  single: true, idx: [0],      need: [0, 11, 12],      delta: 12, unit: '%', label: 'Neck turn' },
+    necktilt: { kind: 'necktilt',  single: true, idx: [7, 8],   need: [7, 8],           delta: 12, unit: '°', label: 'Neck tilt' },
   };
 
   const SETUP = {
@@ -49,23 +56,38 @@
     thigh:    'Put the camera where your moving leg is in clear view, side-on if you can.',
     ankle:    'Turn side-on so your knee, ankle and foot are in view.',
     forearm:  'Face the camera with your elbows by your sides and your forearms in view.',
+    wrist:    'Put the camera close enough that your forearm and hand are in clear view.',
+    trunk:    'Face the camera for side bends, or turn side-on for forward bends. Keep your shoulders and hips in view.',
+    trunkrot: 'Face the camera with your shoulders and hips in view. The turn is read from how narrow your shoulders look.',
+    neckturn: 'Face the camera with your head and shoulders in view, then turn to each side.',
+    necktilt: 'Face the camera with both ears and your shoulders in view, then tilt to each side.',
+    hold:     'Get into your hold with your whole body in view, side-on if you can. The timer runs while you stay steady and pauses when you move.',
     spread:   'Face the camera with both arms in view.',
     auto:     'I do not have a specific rule for this exercise yet, so I will follow whichever joint moves most. Keep your whole body in view.',
     manual:   'This is a hold, breathing or mobility exercise with no reps to count, so enter it by hand.',
   };
 
+  // Timed holds: nothing to count, so the tool times how long you stay steady. Moving variants stay manual.
+  const HOLD_RE = /\bhold\b|plank|\bhang\b|wall sit|isometric|copenhagen|single leg stand$/;
+  const HOLD_NOT_RE = /\btaps?\b|reach|connect|clock|dynamic|switch|rotation|spiral|\bpoint\b|\bknee &|march|abduction/;
+
   // First match wins, so the specific lower-body and rotation rules come before the broad press/row/curl rule.
   const PROFILE_RULES = [
+    ['neckturn', /^(?!.*curl).*(neck (rotation|turn)|head turn)/],
+    ['necktilt', /neck (side|bend|tilt|lateral)|ear to shoulder/],
+    ['trunkrot', /t-spine rotation|side to side rotation|kneeling rotation|trunk rotation|torso rotation|russian twist|wood ?chop/],
+    ['trunk',    /side[- ]?bend|windmill|trunk (flexion|extension|lean)|torso (flexion|lean)/],
+    ['wrist',    /wrist (curl|flexion|extension|radial|ulnar|deviation)/],
     ['ankle',   /calf raise|heel raise|toe raise|ankle/],
     ['thigh',   /\bmarch\b|abduction|lift[- ]?off|scissor|knee to knee|leg to leg|leg raise|knee raise|hydrant|clamshell|\bkick|adduct/],
     ['hip',     /bridge|thrust|deadlift|good morning|hinge|back extension|crunch|sit[- ]?up|curl[- ]?up|\brdl\b/],
     ['knee',    /lunge|split squat|\bsquats?\b|step[- ]?up|leg press|leg extension|leg curl|hamstring curl|wall sit|sit[- ]to[- ]stand/],
     ['forearm', /tea cup|screw ?driver|shoulder (external|internal) rot/],
     ['spread',  /\bfly\b|\bflye\b|pec deck|jumping jack/],
-    ['shoulder', /(lateral|side|front|frontal)\s*raise|shoulder\s*(raise|flexion|abduction|elevation|extension)|arm swings?|scaption|\by[- ]?raise/],
+    ['shoulder', /^(?!.*around the world).*\bslams?\b|(lateral|side|front|frontal)\s*raise|shoulder\s*(raise|flexion|abduction|elevation|extension)|arm swings?|scaption|\by[- ]?raise/],
     ['elbow',   /\bpress(es)?\b|push[- ]?ups?|\bdips?\b|tricep|bicep|curl|\brow\b|pull[- ]?down|pull[- ]?ups?|chin[- ]?ups?|pushdown|skull|elbow/],
   ];
-  // Holds, breathing, mobility and trunk rotation: no single joint cycle a phone camera can count honestly.
+  // Breathing, mobility, throws and circles: no single joint cycle a phone camera can count honestly.
   const MANUAL_RE = /\bhold\b|breath|airway|fogging|relax|stretch|\bplank|stand\b|pelvic tilt|cat cow|crawl|clock|halo|throw|slam|\bpass\b|reach|rotation|spiral|rock|\broll|oscillation|circle|\bhang\b|pogo|stride|\btaps?\b|\bcog\b|superman|dead ?bug|\bshift|transitions|\babs\b|\blifts?\b|down dog|arm bar|\bribs\b|scap|neck|t-spine|crab|bear|copenhagen|nordic|pressures|hip lock|upper body roll/;
 
   const SQUAT_RE = /\bsquats?\b/i;
@@ -92,6 +114,7 @@
   function profileFor(name) {
     const n = String(name == null ? '' : name).toLowerCase();
     if (isSquat(n)) return { id: 'squat', kind: 'squat', measures: ['knee'], label: MEASURES.knee.label, setup: SETUP.squat };
+    if (HOLD_RE.test(n) && !HOLD_NOT_RE.test(n)) return { id: 'hold', kind: 'hold', measures: [], label: 'Hold', setup: SETUP.hold };
     const rule = PROFILE_RULES.find(([, re]) => re.test(n));
     if (rule) return { id: rule[0], kind: 'movement', measures: [rule[0]], label: MEASURES[rule[0]].label, setup: SETUP[rule[0]] };
     if (MANUAL_RE.test(n)) return { id: 'manual', kind: 'manual', measures: [], label: '', setup: SETUP.manual };
@@ -243,6 +266,10 @@
     const out = [];
     measureNames.forEach((name) => {
       const m = MEASURES[name];
+      if (m.single) {
+        out.push({ key: name, measure: name, kind: m.kind, delta: m.delta, idx: m.idx, need: m.need });
+        return;
+      }
       if (m.kind === 'spread') {
         out.push({ key: name, measure: name, kind: m.kind, delta: m.delta, idx: [LM.wrist[0], LM.wrist[1]], need: [LM.wrist[0], LM.wrist[1], LM.shoulder[0], LM.shoulder[1]] });
         return;
@@ -260,6 +287,16 @@
     if (ch.kind === 'angle') return jointAngle(p[0], p[1], p[2], aspect);
     if (ch.kind === 'tilt') return tiltAngle(p[0], p[1], aspect);
     const k = aspect > 0 ? aspect : 1;
+    if (ch.kind === 'necktilt') return Math.atan2(p[1].y - p[0].y, (p[1].x - p[0].x) * k) * 180 / Math.PI;
+    if (ch.kind === 'trunk' || ch.kind === 'trunkrot' || ch.kind === 'neckturn') {
+      const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const sMid = mid(lm[LM.shoulder[0]], lm[LM.shoulder[1]]), hMid = mid(lm[LM.hip[0]], lm[LM.hip[1]]);
+      const sWidth = Math.hypot((lm[LM.shoulder[0]].x - lm[LM.shoulder[1]].x) * k, lm[LM.shoulder[0]].y - lm[LM.shoulder[1]].y);
+      const torso = Math.hypot((sMid.x - hMid.x) * k, sMid.y - hMid.y);
+      if (ch.kind === 'trunk') { const t = tiltAngle(hMid, sMid, aspect); return t == null ? null : 180 - t; }   // 0 upright, grows as the trunk leans
+      if (ch.kind === 'trunkrot') return torso === 0 ? null : 100 * sWidth / torso;                              // shoulders narrow as the trunk turns
+      return sWidth === 0 ? null : 100 * ((lm[NOSE].x - sMid.x) * k) / sWidth;                                  // nose slides off centre as the head turns
+    }
     const width = Math.hypot((lm[LM.shoulder[0]].x - lm[LM.shoulder[1]].x) * k, lm[LM.shoulder[0]].y - lm[LM.shoulder[1]].y);
     if (width === 0) return null;
     return 100 * Math.hypot((p[0].x - p[1].x) * k, p[0].y - p[1].y) / width;
@@ -377,13 +414,57 @@
     return { push, summary };
   }
 
+  // ── timed holds: how long you stay steady ──────────────────────────────────
+  const HOLD_KEYS = [11, 12, 15, 16, 23, 24, 25, 26, 27, 28];
+  const HOLD_MOVE = 0.012;       // average landmark travel per frame (0..1 of the picture) above which you are "moving"
+  const HOLD_PAUSE_FRAMES = 8;   // moving this long pauses the timer
+  function createHoldCounter() {
+    let prev = null, jitter = 0, still = 0, moving = 0, ready = false, steady = false;
+    let held = 0, streak = 0, longest = 0, pausedMs = 0, lastT = null, frames = 0, tracked = 0, cue = 'get_ready', tick = 0;
+
+    function _state() {
+      return { angle: null, phase: steady ? 'hold' : 'rest', reps: 0, hold: true, holdSeconds: held, steady, shallow: 0, cue, points: null, progress: _clamp01((held % 30) / 30), lastScore: null,
+        ready, joint: 'hold', label: 'Hold', unit: 's', guides: [], profile: 'hold', channels: {} };
+    }
+    function push(lm, aspect, t) {
+      tick += 1; frames += 1;
+      const now = t != null ? t : tick * FRAME_MS;
+      const dt = lastT == null ? 0 : Math.min(now - lastT, 200); lastT = now;
+      if (!lm || lm.length < 29) { cue = 'no_body'; prev = null; return _state(); }
+      const seen = HOLD_KEYS.filter((i) => _vis(lm[i]) >= VISIBLE_MIN);
+      if (seen.length < 6) { cue = 'step_back'; prev = null; return _state(); }
+      tracked += 1; cue = null;
+      if (prev) {
+        const moved = seen.filter((i) => prev[i]).reduce((sum, i) => sum + Math.hypot((lm[i].x - prev[i].x) * (aspect > 0 ? aspect : 1), lm[i].y - prev[i].y), 0) / seen.length;
+        jitter = jitter + 0.35 * (moved - jitter);
+      }
+      prev = {}; seen.forEach((i) => { prev[i] = { x: lm[i].x, y: lm[i].y }; });
+      const isStill = jitter <= HOLD_MOVE;
+      if (!ready) { still = isStill ? still + 1 : 0; if (still >= READY_FRAMES) { ready = true; steady = true; } else cue = 'get_ready'; return _state(); }
+      if (isStill) { moving = 0; steady = true; held += dt / 1000; streak += dt / 1000; longest = Math.max(longest, streak); }
+      else { moving += 1; if (moving >= HOLD_PAUSE_FRAMES) { steady = false; streak = 0; } pausedMs += steady ? 0 : dt; }
+      return _state();
+    }
+    function summary() {
+      const share = frames ? tracked / frames : 0;
+      const total = held * 1000 + pausedMs, steadyShare = total ? held * 1000 / total : 0;
+      const holdSeconds = Math.round(held);
+      return { reps: 0, hold: true, holdSeconds, longestSteady: Math.round(longest), steadyShare: Math.round(steadyShare * 100) / 100, shallow: 0, joint: 'hold', label: 'Hold', unit: 's',
+        deepestAngle: null, highestAngle: null, averageDepthAngle: null, trackedShare: Math.round(share * 100) / 100, reliable: frames > 0 && share >= MIN_TRACKED, started: ready,
+        repDetails: [], score: null,
+        coaching: !holdSeconds ? null : (steadyShare < 0.8 ? 'The timer paused when you moved. Try to stay as still as you can.' : 'Steady hold. Well done.') };
+    }
+    return { push, summary };
+  }
+
   function createCounter(exerciseName) {
     const profile = profileFor(exerciseName);
     if (profile.kind === 'squat') return createSquatCounter();
+    if (profile.kind === 'hold') return createHoldCounter();
     if (profile.kind === 'manual') return null;
     return createMovementCounter(profile);
   }
 
-  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createCounter };
+  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

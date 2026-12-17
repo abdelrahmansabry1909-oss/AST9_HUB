@@ -100,6 +100,7 @@
   const SOFT = 'color:color-mix(in srgb, var(--bg-surface) 72%, transparent)';
   const trackLine = (profile) => (profile.kind === 'squat' ? 'Tracks your knee angle and the depth of each squat.'
     : profile.kind === 'movement' ? `Tracks your ${profile.label.toLowerCase()} movement.`
+    : profile.kind === 'hold' ? 'Times how long you stay steady.'
     : profile.kind === 'auto' ? 'Follows whichever joint moves most.' : '');
 
   // A full-screen camera view: video edge to edge, a frosted HUD at the bottom, controls in the corners.
@@ -110,8 +111,9 @@
     modal.id = 'modal-form-check';
     modal.style.cssText = 'padding:0;align-items:stretch;background:var(--text-primary);-webkit-backdrop-filter:none;backdrop-filter:none';
     modal.innerHTML = `
+      <style>#modal-form-check button:focus-visible{outline:2px solid var(--bg-surface);outline-offset:2px}</style>
       <div role="dialog" aria-modal="true" aria-labelledby="fc-title" style="position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;color:var(--bg-surface)">
-        <div data-fc="stage" style="position:absolute;inset:0;transform:scaleX(-1);opacity:0;transition:opacity .4s var(--ease-out)">
+        <div data-fc="stage" style="position:absolute;inset:0;transform:scaleX(-1);opacity:0;transition:opacity .4s var(--ease-out)" data-motion>
           <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block"></video>
           <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
         </div>
@@ -120,10 +122,10 @@
         <div style="position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 12px 0">
           <div style="${GLASS};border-radius:999px;padding:8px 16px;min-width:0">
             <h2 id="fc-title" data-fc="name" style="margin:0;font-size:15px;line-height:1.2;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bg-surface) !important"></h2>
-            <p style="margin:0;font-size:11px;${SOFT}">Form check</p>
+            <p style="margin:0;font-size:12px;${SOFT}">Form check</p>
           </div>
           <div style="display:flex;gap:8px;flex:none">
-            <button class="btn btn-ghost ${manual ? 'hidden' : ''}" data-fc="voice" aria-pressed="true" style="${GLASS};color:var(--bg-surface) !important;border-radius:999px;min-height:44px;padding:0 16px">Voice on</button>
+            <button class="btn btn-ghost ${manual ? 'hidden' : ''}" data-fc="voice" aria-pressed="true" style="${GLASS};color:var(--bg-surface) !important;border-radius:999px;min-height:44px;padding:0 16px">Voice</button>
             <button class="btn btn-ghost" data-fc="close" aria-label="Close" style="${GLASS};color:var(--bg-surface) !important;border-radius:999px;min-height:44px;min-width:44px;padding:0">✕</button>
           </div>
         </div>
@@ -133,12 +135,12 @@
           <p style="margin:0;font-size:15px;line-height:1.5;${SOFT};text-wrap:balance">${trackLine(profile)}</p>
         </div>
 
-        <div data-fc="panel" style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;${GLASS};border-radius:28px;padding:16px;box-shadow:var(--shadow-xl)">
+        <div data-fc="panel" style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-height:calc(100vh - 88px - env(safe-area-inset-top));max-height:calc(100dvh - 88px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;max-width:520px;margin:0 auto;${GLASS};border-radius:28px;padding:16px;box-shadow:var(--shadow-xl)">
           <div data-fc="intro">
             <p style="margin:0 0 10px;font-size:15px;line-height:1.5">${profile.setup}</p>
             ${manual ? '' : `<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.6;${SOFT}">
               <li>Hold your starting position still for a second.</li>
-              <li>Do your reps at your own pace. Stop if anything hurts.</li>
+              <li>${profile.kind === 'hold' ? 'Stay as still as you can. The timer pauses when you move. Stop if anything hurts.' : 'Do your reps at your own pace. Stop if anything hurts.'}</li>
             </ol>
             <p style="margin:0 0 14px;font-size:12px;line-height:1.5;${SOFT}">The camera is read on this phone only. Nothing is recorded, uploaded or saved. This is a guide, not a medical measurement.</p>`}
           </div>
@@ -146,8 +148,8 @@
             <div style="position:relative;width:104px;height:104px;flex:none">
               <canvas data-fc="ring" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-                <span data-fc="reps" aria-label="Reps counted" style="font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums">0</span>
-                <span style="font-size:11px;${SOFT}">reps</span>
+                <span data-fc="reps" style="font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums">0</span>
+                <span data-fc="unit" style="font-size:12px;${SOFT}">reps</span>
               </div>
             </div>
             <div data-fc="meta" style="flex:1;min-width:0">
@@ -174,6 +176,10 @@
 
   function _resultMessage(s) {
     const byHand = 'Enter your reps by hand if you did them.';
+    if (s.hold) {
+      if (!s.started) return 'I never saw you settle into your hold, so nothing was timed.';
+      return s.holdSeconds ? `You held steady for ${s.holdSeconds} seconds.` : 'The hold was too short to time.';
+    }
     if (!s.started) return `I never saw you hold a starting position, so nothing was counted. ${byHand}`;
     if (s.reps === 0) {
       if (s.shallow > 0) return `No rep reached the full range, so none were counted. ${byHand}`;
@@ -200,8 +206,13 @@
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
     let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1, voiceOn = true;
     let colors = null, cueFilter = null, series = [], setMarks = [], history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0, shownProgress = 0, pulseUntil = 0;
+    if (reduceMotion) stage.style.transition = 'none';
+    const show = (k, on) => q(k).classList.toggle('hidden', !on);
     const hasVoice = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
-    if (!hasVoice) q('voice').classList.add('hidden');
+    if (window.innerHeight < 500) show('hero', false);   // landscape phones: the headline would sit behind the panel
+    const isHold = profile.kind === 'hold';
+    if (!hasVoice || isHold) q('voice').classList.add('hidden');
+    if (isHold) { q('unit').textContent = 'seconds'; graph.classList.add('hidden'); }
 
     const stopCamera = () => {
       running = false;
@@ -397,11 +408,12 @@
     }
 
     // The count nudges up when it changes (skipped for reduced motion); a short buzz and a spoken number confirm each rep.
-    function showReps(n, now) {
+    function showReps(n, now, quiet) {
       const el = q('reps');
       if (el.textContent === String(n)) return;
       el.textContent = String(n);
       if (n <= 0) return;
+      if (quiet) return;
       pulseUntil = now + 450;
       if (!reduceMotion && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
       if (navigator.vibrate) navigator.vibrate(30);
@@ -410,7 +422,8 @@
 
     function showBadge(st) {
       const lost = st.cue === 'step_back' || st.cue === 'no_body';
-      const [text, tone] = lost ? ['Cannot see you', BADGE_WAIT] : (st.ready ? ['Counting', BADGE_OK] : ['Get in position', BADGE_WAIT]);
+      const live = st.hold ? (st.steady ? 'Holding' : 'Paused') : 'Counting';
+      const [text, tone] = lost ? ['Cannot see you', BADGE_WAIT] : (st.ready && (!st.hold || st.steady) ? [live, BADGE_OK] : [st.ready ? live : 'Get in position', BADGE_WAIT]);
       const el = q('badge');
       if (el.textContent !== text) { el.textContent = text; el.style.cssText = tone; }
     }
@@ -434,7 +447,7 @@
         const lm = res && res.landmarks && res.landmarks[0];
         const st = counter.push(lm, aspect, now);
         if (typeof window.FormCheckTrace === 'function') window.FormCheckTrace(st);   // numbers only; the local test page uses it
-        showReps(st.reps, now);
+        showReps(st.hold ? Math.floor(st.holdSeconds) : st.reps, now, st.hold);
         showBadge(st);
         q('angle').textContent = st.angle == null || !st.label ? '' : `${st.label} ${Math.round(st.angle)}${st.unit}${st.lastScore == null ? '' : ` · last rep ${st.lastScore}`}`;
         if (st.ready && !wasReady) readyUntil = now + 2500;
@@ -451,9 +464,8 @@
       raf = requestAnimationFrame(() => tick(landmarker));
     }
 
-    const show = (k, on) => q(k).classList.toggle('hidden', !on);
 
-    const scoreInk = (n) => (n >= 80 ? colors.accent : (n >= 60 ? 'var(--amber)' : 'var(--rose)'));
+    const scoreInk = (n) => (n >= 80 ? colors.accent : (n >= 50 ? 'var(--amber)' : 'var(--rose)'));
     const bar = (n) => `<span aria-hidden="true" style="display:block;height:6px;border-radius:3px;background:color-mix(in srgb, var(--bg-surface) 16%, transparent)"><span style="display:block;height:100%;width:${n}%;border-radius:3px;background:${scoreInk(n)}"></span></span>`;
     const avg = (rows, k) => Math.round(rows.reduce((t, r) => t + r[k], 0) / rows.length);
 
@@ -476,6 +488,20 @@
     function renderReport(s) {
       const rows = s.repDetails || [];
       const box = q('report');
+      if (s.hold) {
+        if (!s.holdSeconds) { show('report', false); return; }
+        box.innerHTML = `
+          <p style="margin:0;font-size:12px;${SOFT}">Held steady</p>
+          <p style="margin:0 0 14px;font-size:56px;line-height:1;font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums">${s.holdSeconds}<span style="font-size:18px;${SOFT}"> seconds</span></p>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px">
+            <div style="border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">Longest steady stretch</p><p style="margin:0;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${s.longestSteady} s</p></div>
+            <div style="border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">Steady share</p><p style="margin:0 0 6px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${Math.round(s.steadyShare * 100)}%</p>${bar(Math.round(s.steadyShare * 100))}</div>
+          </div>
+          ${s.coaching ? `<p style="margin:0 0 14px;padding:12px 14px;border-radius:16px;font-size:15px;line-height:1.45;font-weight:600;background:color-mix(in srgb, var(--amber) 22%, transparent);border:1px solid color-mix(in srgb, var(--amber) 50%, transparent)">${s.coaching}</p>` : ''}
+          <p style="margin:0;font-size:12px;line-height:1.5;${SOFT}">Enter the time by hand in your log if you need it. This is a guide, not a medical measurement.</p>`;
+        show('report', true);
+        return;
+      }
       if (!rows.length) { show('report', false); return; }
       const tiles = [['Range', avg(rows, 'scoreRange')], ['Tempo', avg(rows, 'scoreTempo')], ['Steady', avg(rows, 'scoreSteady')]];
       box.innerHTML = `
@@ -492,8 +518,9 @@
         <canvas data-fc="set" aria-hidden="true" style="display:block;width:100%;height:96px;margin-bottom:14px"></canvas>
         ${s.coaching ? `<p style="margin:0 0 14px;padding:12px 14px;border-radius:16px;font-size:15px;line-height:1.45;font-weight:600;background:color-mix(in srgb, var(--amber) 22%, transparent);border:1px solid color-mix(in srgb, var(--amber) 50%, transparent)">${s.coaching}</p>` : ''}
         <ol style="list-style:none;margin:0;padding:0;display:grid;gap:8px" aria-label="Score for each rep">
-          ${rows.map((r) => `<li style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px"><span style="font-size:13px;${SOFT}">Rep ${r.rep}</span><span style="min-width:0">${bar(r.score)}<span style="display:block;margin-top:3px;font-size:11px;${SOFT}">Out ${r.out.toFixed(1)} s · back ${r.back.toFixed(1)} s</span></span><span style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:${scoreInk(r.score)}">${r.score}</span></li>`).join('')}
-        </ol>`;
+          ${rows.map((r) => `<li style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px"><span style="font-size:13px;${SOFT}">Rep ${r.rep}</span><span style="min-width:0">${bar(r.score)}<span style="display:block;margin-top:3px;font-size:12px;${SOFT}">Out ${r.out.toFixed(1)} s · back ${r.back.toFixed(1)} s</span></span><span style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:${scoreInk(r.score)}">${r.score}</span></li>`).join('')}
+        </ol>
+        <p style="margin:14px 0 0;font-size:12px;line-height:1.5;${SOFT}">A guide to your range and tempo. It is not a medical measurement.</p>`;
       show('report', true);
       drawSet();
     }
@@ -507,14 +534,14 @@
       show('stop', false); show('start', true); q('start').textContent = 'Try again'; q('start').style.flexBasis = '120px';
       dismiss.classList.remove('hidden'); dismiss.textContent = 'Close';
       show('live', false); show('hero', false);
-      setStatus(_resultMessage(s));
+      setStatus(_resultMessage(s) + (s.score == null ? '' : ` Form score ${s.score} out of 100.`));
       const use = q('use');
       show('use', s.reps > 0);
       if (s.reps > 0) { use.textContent = `Use ${s.reps} reps`; use.dataset.reps = String(s.reps); }
       const panel = q('panel');
       if (s.reps > 0) { panel.style.top = 'calc(72px + env(safe-area-inset-top))'; panel.style.display = 'flex'; panel.style.flexDirection = 'column'; }
       renderReport(s);
-      if (s.reps > 0) q('use').focus();
+      if (s.reps > 0) q('use').focus(); else q('start').focus();
     }
 
     function resetPanel() {
@@ -571,7 +598,6 @@
     if (profile.kind === 'manual') { dismiss.focus(); return; }
     q('voice').addEventListener('click', () => {
       voiceOn = !voiceOn;
-      q('voice').textContent = voiceOn ? 'Voice on' : 'Voice off';
       q('voice').setAttribute('aria-pressed', String(voiceOn));
       if (!voiceOn && hasVoice) window.speechSynthesis.cancel();
     });
