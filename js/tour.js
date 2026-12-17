@@ -79,8 +79,8 @@
       id: 'program',
       name: 'Your program',
       steps: [
-        { sel: '#section-client-train', section: 'client-train', title: 'Your training plan', body: 'Find your active training program prescribed by your coach.' },
-        { sel: '#section-client-train', section: 'client-train', title: 'Starting a session', body: 'Open your current workout phase to follow guided exercises and log reps.' }
+        { sel: '#section-client-train', section: 'client-train', title: 'Your workouts', body: 'Find your active training program prescribed by your coach.' },
+        { sel: '#section-client-train', section: 'client-train', title: 'Starting a workout', body: 'Open your current workout phase to follow guided exercises and log reps.' }
       ]
     },
     {

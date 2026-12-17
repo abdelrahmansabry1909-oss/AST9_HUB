@@ -199,7 +199,7 @@ const ClientDashboard = (() => {
 
     el.innerHTML = done
       ? _ctaButton({ label: 'Done for today', sub: 'Nice work. Review or train again.', tone: 'done', tab: 'train', openProgram: true })
-      : _ctaButton({ label: 'Start today’s session', sub: 'Continue your recovery journey', tone: 'primary', tab: 'train', openProgram: true });
+      : _ctaButton({ label: 'Start today’s workout', sub: 'Continue your recovery journey', tone: 'primary', tab: 'train', openProgram: true });
     _wireCTA(el);
   }
 

@@ -350,3 +350,12 @@ test('a hold reports when the body is out of view', () => {
   assert.equal(c.push(null, 1, 1).cue, 'no_body');
   assert.equal(c.summary().holdSeconds, 0);
 });
+
+test('one frame with NaN coordinates does not poison the rest of the set', () => {
+  const c = E.createSquatCounter();
+  const bad = pose(120); bad[23].x = NaN; bad[25].y = NaN;
+  run(c, [175, 175]);
+  c.push(bad, 1);                                   // a glitch frame with good visibility but broken coordinates
+  run(c, fullRep());
+  assert.equal(c.summary().reps, 1);
+});

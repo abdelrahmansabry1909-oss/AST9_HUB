@@ -167,7 +167,7 @@
       planEl.style.display = 'block';
       planToggle.setAttribute('aria-expanded', 'true');
       if (chev) chev.style.transform = 'rotate(180deg)';
-      if (!planMounted && window.ClientProgram && ClientProgram.render) {
+      if ((!planMounted || openToday) && window.ClientProgram && ClientProgram.render) {
         ClientProgram.render(planEl, { openToday: !!openToday });
         planMounted = true;
       }
@@ -186,7 +186,7 @@
       requestAnimationFrame(() => { try { planEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} });
     });
 
-    // Express path: arriving from Today's "Start today's session" opens the
+    // Express path: arriving from Today's "Start today's workout" opens the
     // plan straight to today's day, so the client can start in two taps.
     if (window._ncOpenProgram) {
       window._ncOpenProgram = false;

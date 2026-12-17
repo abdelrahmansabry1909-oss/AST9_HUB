@@ -220,8 +220,10 @@
       if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
       video.srcObject = null;
     };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };   // also when focus fell to the page behind
     const close = () => {
       closed = true;
+      document.removeEventListener('keydown', onKey);
       stopCamera();
       if (hasVoice) window.speechSynthesis.cancel();
       document.removeEventListener('visibilitychange', onHide);
@@ -229,6 +231,7 @@
       modal.remove();
       if (opener && document.contains(opener)) opener.focus();   // hand focus back to the button that opened the dialog
     };
+    document.addEventListener('keydown', onKey);
     // Never leave the camera on when the page is not in front.
     const onHide = () => { if (document.hidden && running) finishRun(); };
     document.addEventListener('visibilitychange', onHide);
@@ -586,7 +589,6 @@
     }
 
     modal.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
       if (e.key !== 'Tab') return;
       const items = Array.from(modal.querySelectorAll('button')).filter((b) => !b.disabled && b.offsetParent !== null);
       if (!items.length) return;

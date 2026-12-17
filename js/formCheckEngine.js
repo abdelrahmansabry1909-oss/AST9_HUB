@@ -215,7 +215,7 @@
       if (vis < VISIBLE_MIN) { cue = 'step_back'; return _state(null); }
       points = [LM.hip[side], LM.knee[side], LM.ankle[side]];
       const raw = jointAngle(lm[LM.hip[side]], lm[LM.knee[side]], lm[LM.ankle[side]], aspect);
-      if (raw == null) { cue = 'step_back'; return _state(null); }
+      if (raw == null || !Number.isFinite(raw)) { cue = 'step_back'; return _state(null); }
       tracked += 1;
       smoothed = smoothed == null ? raw : smoothed + SMOOTH * (raw - smoothed);
       cue = null;
@@ -349,7 +349,7 @@
       chans.forEach((ch) => {
         if (Math.min.apply(null, ch.need.map((i) => _vis(lm[i]))) < VISIBLE_MIN) { ch.smoothed = null; ch.history.length = 0; return; }
         const raw = _value(ch, lm, aspect);
-        if (raw == null) return;
+        if (raw == null || !Number.isFinite(raw)) return;
         seen = true;
         ch.smoothed = ch.smoothed == null ? raw : ch.smoothed + SMOOTH * (raw - ch.smoothed);
         channels[ch.key] = _round(ch.smoothed);

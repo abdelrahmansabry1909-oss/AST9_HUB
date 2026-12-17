@@ -42,7 +42,7 @@
   const STATUS = {
     completed:   { label: 'Completed',       fg: '#14B8A6', bg: 'rgba(20,184,166,.14)',  bd: 'rgba(20,184,166,.35)', dot: '✓' },
     in_progress: { label: 'In Progress',     fg: '#F59E0B', bg: 'rgba(245,158,11,.14)',  bd: 'rgba(245,158,11,.35)', dot: '●' },
-    today:       { label: "Today's Session", fg: '#052e2b', bg: '#14B8A6',               bd: '#14B8A6',              dot: '→' },
+    today:       { label: 'Today', fg: '#052e2b', bg: '#14B8A6',               bd: '#14B8A6',              dot: '→' },
     upcoming:    { label: 'Upcoming',        fg: '#94A3B8', bg: 'rgba(148,163,184,.10)', bd: 'rgba(148,163,184,.22)', dot: '·' },
   };
   const GROUP = {
@@ -556,8 +556,11 @@
           (d.logs || []).forEach((l) => logsByIdx.set(l.exercise_index, l));
         }
       } catch (e) {
-        if (e.message !== 'subscription_inactive') _toast(e.message, 'error');
-        // fall through → read-only preview
+        if (e.message !== 'subscription_inactive') {
+          _toast('Could not start the workout. Check your connection and try again.', 'error');
+          return;   // stay on the day so the client can retry; read-only is only for a lapsed plan
+        }
+        // lapsed plan → read-only preview
       }
     }
 
@@ -871,7 +874,7 @@
     }).filter(Boolean);
     const notes = card.querySelector('[data-cp2-notes]')?.value || null;
     const completed = !!card.querySelector('[data-cp2-done]')?.checked;
-    if (!sets.length && !notes && !completed) return;   // nothing to save
+    if (!sets.length && !notes && !completed && !e.logsByIdx.has(idx)) return;   // nothing entered, nothing stored
 
     e.dirty.delete(idx);
     e.logsByIdx.set(idx, { sets, notes, completed, exercise_index: idx });
@@ -911,7 +914,7 @@
         <div style="text-align:left;margin-top:20px;border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:16px;padding:16px;background:var(--nc-fill-1)">
           <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--nc-text-secondary,#94A3B8)">
             Intensity — <span data-cp2-int-val>7</span>/10</label>
-          <input type="range" data-cp2-intensity min="1" max="10" step="1" value="7" style="width:100%;margin-top:8px">
+          <input type="range" data-cp2-intensity aria-label="How hard was this session, 1 to 10" min="1" max="10" step="1" value="7" style="width:100%;margin-top:8px">
           <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--nc-text-muted,#64748B)"><span>Easy</span><span>Maximal</span></div>
           <textarea data-cp2-fnotes class="form-input" placeholder="How did it feel? Any pain, fatigue, wins?"
                     style="margin-top:12px;width:100%;min-height:74px;font-size:13px"></textarea>
