@@ -141,7 +141,7 @@ const ClientDashboard = (() => {
     if (!el) return;
     const hasScore = row && row.recovery != null;
     const score = hasScore ? Math.round(Number(row.recovery)) : null;
-    const band  = hasScore ? _recoveryBand(score) : { color: '#67E8F9', word: 'Not yet', message: 'Your recovery score appears after your first workout.' };
+    const band  = hasScore ? _recoveryBand(score) : { color: '#67E8F9', word: 'Not yet', message: 'Your training balance appears after your first workout.' };
     const stage = _journeyStage(profile?.current_phase);
 
     el.innerHTML = `
@@ -149,7 +149,7 @@ const ClientDashboard = (() => {
         ${_dialSVG(hasScore ? score : 0, band.color)}
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
           <div style="font-size:54px;font-weight:800;line-height:1;color:var(--nc-text-primary,#F8FAFC)">${hasScore ? score : '–'}</div>
-          <div style="font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:6px">Recovery</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--nc-text-muted,#64748B);margin-top:6px">Balance</div>
         </div>
       </div>
       <div style="margin-top:14px;font-size:13px;font-weight:700;letter-spacing:.04em;color:${band.color}">${_esc(band.word)}</div>
@@ -159,8 +159,8 @@ const ClientDashboard = (() => {
 
     // Announce the loaded score to assistive tech via a meaningful label.
     el.setAttribute('aria-label', hasScore
-      ? `Recovery ${score}, ${band.word}. Tap to view your progress.`
-      : 'Recovery score not available yet. Tap to view your progress.');
+      ? `Training balance ${score}, ${band.word}. Tap to view your progress.`
+      : 'Training balance is not available yet. Tap to view your progress.');
 
     // Animate the arc fill after paint.
     const arc = el.querySelector('#cd-dial-arc');

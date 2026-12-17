@@ -11,16 +11,16 @@
                   (name/sets/reps/rest visible; notes / cues / media /
                   alternatives behind "Show details"). Long sessions collapse
                   warm-up + cool-down by default.
-     Execution  — guided, ONE exercise at a time (Exercise N of M + progress,
-                  media, set logging, Previous / Next, finish step). The whole
-                  workout is never shown during execution.
+     Execution  — one scrolling session: every exercise is a row with its
+                  set count, the current one is open (set logging, media,
+                  notes, form check). Ticking a set saves it and starts the
+                  rest timer; the last set opens the next exercise.
 
    Reuse-first, presentation-layer only — no backend changes:
      • ProgramPublish.resolveClientProgram()  — program data + F5 libMap + F6 subs
      • WorkoutSession.{start,logExercise,finish,getActiveSession,detail,history}
-       — the locked F2 data layer. F2 is NOT modified. mountWorkouts() renders
-       the full list, so it is intentionally NOT used here (execution is
-       step-by-step); we drive the same data layer directly instead.
+       — the locked F2 data layer. F2 is NOT modified. mountWorkouts() is not
+       used here; we drive the same data layer directly.
      • ExerciseLibrary / ExerciseInstructions / ExerciseUI — F5 media
      • AltExercise.openModal — F6 substitution request
      • ClientUtil + the --nc-* tokens — shared client styling / state helpers
@@ -73,18 +73,9 @@
   }
   const _fmtClock = (t) => `${Math.floor(t / 60)}:${String(Math.max(0, t) % 60).padStart(2, '0')}`;
 
-  // Stop a running rest countdown only. Used by the rest button itself, which
-  // must NOT touch the session elapsed ticker.
-  // The rest itself lives in RestTimer (it keeps running when the client leaves this screen or the
-  // phone sleeps); this only detaches the on-screen readout so a re-render never leaks a listener.
-  function _clearRest() {
-    if (S && S.exec && S.exec._restUnsub) { S.exec._restUnsub(); S.exec._restUnsub = null; }
-  }
-
-  // Stop every per-step interval (rest + elapsed). Called at the top of each
-  // render so nothing leaks across step re-renders.
+  // Stop the session-elapsed ticker. Called at the top of each render so nothing
+  // leaks. The rest itself lives in RestTimer and keeps running across screens.
   function _clearStepTimers() {
-    _clearRest();
     if (S && S.exec && S.exec._elapsedInt) { clearInterval(S.exec._elapsedInt); S.exec._elapsedInt = null; }
   }
 
@@ -533,7 +524,18 @@
     });
   }
 
-  // ── Execution — guided, one exercise at a time ──────────────────
+  // ── Execution — one scrolling session, every exercise visible ───
+  // The client sees the whole workout as a list. One exercise is open at a time
+  // (its set logger, media, notes); ticking a set saves it and starts the rest
+  // timer; finishing the last set opens the next exercise.
+  const _CHEV = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  const _CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  const _plannedSets = (ex) => { const n = parseInt(ex.sets, 10); return n > 0 ? Math.min(n, 10) : 1; };
+  const _repsHint = (ex) => { const r = String(ex.reps || '').trim(); return r && r.length <= 6 ? r : 'reps'; };
+  const _cardOf = (idx) => S.host.querySelector(`[data-cp2-ex="${idx}"]`);
+  const _isDone = (e, idx) => !!(e.logsByIdx.get(idx) || {}).completed;
+  const _prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   async function _startExecution(i) {
     const id = S.schedule[i];
     const wk = _workoutById(id);
@@ -559,109 +561,120 @@
       }
     }
 
-    // Session start anchor for the elapsed timer (CX5). Resuming an existing
-    // session keeps its original start; a fresh start uses now.
+    // Session start anchor for the elapsed timer. Resuming an existing session
+    // keeps its original start; a fresh start uses now.
     const startedAt = (S.active && S.active.id === sessionId && S.active.started_at)
       ? Date.parse(S.active.started_at) : Date.now();
-    S.exec = { dayIndex: i, workoutId: id, workout: wk, flat, step: 0, sessionId, readOnly: !sessionId, logsByIdx, startedAt };
+    const firstUnfinished = flat.findIndex((_, idx) => !(logsByIdx.get(idx) || {}).completed);
+    S.exec = { dayIndex: i, workoutId: id, workout: wk, flat, open: firstUnfinished < 0 ? 0 : firstUnfinished,
+               sessionId, readOnly: !sessionId, logsByIdx, startedAt };
     S.view = 'exec';
     _renderStep();
+  }
+
+  function _exRow(e, idx) {
+    const { ex } = e.flat[idx];
+    const m = _meta(ex);
+    const log = e.logsByIdx.get(idx) || {};
+    const done = !!log.completed;
+    const dose = [
+      (ex.sets || ex.reps) ? `${esc(ex.sets || '')}${ex.sets && ex.reps ? ' × ' : ''}${esc(ex.reps || '')}` : '',
+      ex.rest ? `rest ${esc(ex.rest)}` : '',
+    ].filter(Boolean).join(' · ');
+    const planned = _plannedSets(ex);
+    const ticked = (log.sets || []).filter((s) => s.done).length;
+    const isOpen = idx === e.open;
+    const restSecs = _restSeconds(ex.rest);
+    return `
+      <div class="cp2-card" data-cp2-ex="${idx}" data-cp2-idx="${idx}"
+           style="border:1px solid ${isOpen ? 'rgba(20,184,166,.4)' : 'var(--nc-border,rgba(255,255,255,.08))'};border-radius:16px;
+                  background:${isOpen ? 'rgba(20,184,166,.05)' : 'var(--nc-fill-1)'};transition:border-color .18s, background .18s">
+        <button type="button" data-cp2-head aria-expanded="${isOpen}" aria-controls="cp2-body-${idx}"
+          style="width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border:0;cursor:pointer;
+                 padding:12px 14px;min-height:64px;color:inherit;-webkit-tap-highlight-color:transparent">
+          <span data-cp2-mark aria-hidden="true"
+            style="width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;
+                   ${done ? 'background:var(--nc-teal,#14B8A6);color:#052e2b;border:1px solid var(--nc-teal,#14B8A6)'
+                          : 'background:rgba(20,184,166,.12);color:var(--nc-teal,#14B8A6);border:1px solid rgba(20,184,166,.3)'}">${done ? _CHECK : idx + 1}</span>
+          <span style="flex:1;min-width:0">
+            <span style="display:block;font-size:15px;font-weight:700;line-height:1.3;color:var(--nc-text-primary,#F8FAFC)">${esc(ex.name || 'Exercise')}${ex._substitutedFrom ? _subBadge(ex) : ''}</span>
+            ${dose ? `<span style="display:block;font-size:12.5px;color:var(--nc-text-secondary,#94A3B8);margin-top:2px">${dose}</span>` : ''}
+          </span>
+          ${e.readOnly ? '' : `<span data-cp2-count style="font-size:12.5px;font-weight:700;color:${ticked ? 'var(--nc-teal,#14B8A6)' : 'var(--nc-text-muted,#64748B)'};white-space:nowrap">${ticked}/${planned}</span>`}
+          <span data-cp2-chev aria-hidden="true" style="flex:none;color:var(--nc-text-muted,#64748B);display:flex;transition:transform .18s;${isOpen ? 'transform:rotate(180deg)' : ''}">${_CHEV}</span>
+        </button>
+        <div id="cp2-body-${idx}" data-cp2-body class="${isOpen ? '' : 'hidden'}" style="padding:0 14px 14px">
+          ${ex.tempo ? `<div style="font-size:12px;color:var(--nc-text-muted,#64748B);margin-bottom:8px">Tempo ${esc(ex.tempo)}</div>` : ''}
+          ${ex.notes ? `<div style="margin-bottom:10px;font-size:13px;line-height:1.55;color:var(--nc-text-secondary,#94A3B8);
+              background:var(--nc-fill-1);border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:12px;padding:12px 14px">${esc(ex.notes)}</div>` : ''}
+          ${_mediaBlock(m)}
+          ${e.readOnly ? _readOnlyNote() : _setLogger(ex, log)}
+          ${e.readOnly ? '' : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            ${_formCheckControl()}
+            ${restSecs ? `<button type="button" data-cp2-rest-btn data-secs="${restSecs}" class="btn btn-ghost" style="min-height:44px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:600">Start rest · ${_fmtClock(restSecs)}</button>` : ''}
+          </div>`}
+          <div style="margin-top:10px">${_altButton()}</div>
+        </div>
+      </div>`;
   }
 
   function _renderStep() {
     _clearStepTimers();
     const e = S.exec;
-    if (e.step >= e.flat.length) { _renderFinish(); return; }
-
-    const { ex, group } = e.flat[e.step];
-    const m = _meta(ex);
     const total = e.flat.length;
-    const log = e.logsByIdx.get(e.step) || {};
-    const gm = GROUP[group];
-    const last = e.step === total - 1;
+    let lastGroup = null;
+    const rows = e.flat.map(({ group }, idx) => {
+      const head = group !== lastGroup
+        ? `<div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${GROUP[group].color};margin:${lastGroup ? '10px' : '0'} 2px 0">${GROUP[group].label}</div>` : '';
+      lastGroup = group;
+      return head + _exRow(e, idx);
+    }).join('');
 
-    // CX5 — session header: completion ring (exercises marked done / total),
-    // Exercise N of M, and a live elapsed timer. The thin bar tracks position
-    // within the session; the ring tracks how much is actually finished.
-    const doneCount = Array.from(e.logsByIdx.values()).filter((l) => l && l.completed).length;
-    const sessionPct = total ? (doneCount / total) * 100 : 0;
-    const showTimer = !e.readOnly && e.startedAt;
     S.host.innerHTML = `
       <div class="nc-client-container">
-        <div style="display:flex;align-items:center;gap:14px">
-          <button type="button" data-cp2-exit
-            style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:0;cursor:pointer;
-                   color:var(--nc-text-secondary,#94A3B8);font-size:13px;font-weight:600;padding:6px 2px;min-height:44px;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Back to day</button>
-          ${ClientUtil.progressRing(sessionPct, 48, 4)}
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:700;color:var(--nc-text-primary,#F8FAFC)">Exercise ${e.step + 1} of ${total}</div>
-            <div style="font-size:11.5px;color:var(--nc-text-muted,#64748B);margin-top:1px">
-              ${doneCount}/${total} complete${showTimer ? ` <span style="opacity:.4">·</span> <span data-cp2-elapsed>0:00</span> elapsed` : ''}
-            </div>
+        <button type="button" data-cp2-exit
+          style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:0;cursor:pointer;
+                 color:var(--nc-text-secondary,#94A3B8);font-size:13px;font-weight:600;padding:6px 2px;min-height:44px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Back to day</button>
+        <div style="margin-top:2px">
+          <div style="font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--nc-text-primary,#F8FAFC)">${esc(e.workout.label || 'Workout')}</div>
+          <div style="font-size:12.5px;color:var(--nc-text-secondary,#94A3B8);margin-top:3px">
+            <span data-cp2-donecount>0</span>/${total} done${(!e.readOnly && e.startedAt) ? ` <span style="opacity:.4">·</span> <span data-cp2-elapsed>0:00</span>` : ''}
+          </div>
+          <div style="height:6px;border-radius:99px;background:var(--nc-track);margin-top:10px;overflow:hidden">
+            <div data-cp2-bar style="height:100%;width:0;background:var(--nc-teal,#14B8A6);border-radius:99px;transition:width .25s"></div>
           </div>
         </div>
-        <div style="height:6px;border-radius:99px;background:var(--nc-track);margin-top:12px;overflow:hidden">
-          <div style="height:100%;width:${Math.round(((e.step + 1) / total) * 100)}%;background:var(--nc-teal,#14B8A6);border-radius:99px;transition:width .25s"></div>
-        </div>
-
-        <div style="margin-top:18px">
-          <div style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${gm.color}">${gm.label}</div>
-          <div style="font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.15;color:var(--nc-text-primary,#F8FAFC);margin-top:4px">${esc(ex.name || 'Exercise')}</div>
-          <div style="font-size:14px;color:var(--nc-text-secondary,#94A3B8);margin-top:7px">
-            ${ex.sets ? `<b style="color:var(--nc-teal,#14B8A6)">${esc(ex.sets)}</b> sets` : ''}${ex.reps ? `${ex.sets ? ' · ' : ''}<b style="color:var(--nc-teal,#14B8A6)">${esc(ex.reps)}</b> reps` : ''}${ex.rest ? `${(ex.sets || ex.reps) ? ' · ' : ''}rest ${esc(ex.rest)}` : ''}
-          </div>
-          ${ex.tempo ? `<div style="font-size:12px;color:var(--nc-text-muted,#64748B);margin-top:3px">Tempo ${esc(ex.tempo)}</div>` : ''}
-        </div>
-
-        <div style="margin-top:14px">${_mediaBlock(m)}</div>
-
-        ${ex.notes ? `<div style="margin-top:10px;font-size:13px;line-height:1.55;color:var(--nc-text-secondary,#94A3B8);
-            background:var(--nc-fill-1);border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:12px;padding:12px 14px">${esc(ex.notes)}</div>` : ''}
-
-        ${e.readOnly ? _readOnlyNote() : _setLogger(log)}
-
-        ${e.readOnly ? '' : _formCheckControl()}
-
-        ${e.readOnly ? '' : _restControl(ex)}
-
-        <div style="margin-top:12px">${_altButton()}</div>
-
-        <div style="display:flex;gap:10px;margin-top:22px">
-          <button type="button" data-cp2-prev ${e.step === 0 ? 'disabled' : ''}
-            style="flex:1;min-height:54px;border-radius:var(--nc-r-lg,16px);border:1px solid var(--nc-border,rgba(255,255,255,.12));
-                   background:transparent;color:var(--nc-text-primary,#F8FAFC);font-size:14px;font-weight:600;cursor:pointer;
-                   display:inline-flex;align-items:center;justify-content:center;gap:6px;
-                   ${e.step === 0 ? 'opacity:.4;cursor:not-allowed' : ''}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Previous</button>
-          <button type="button" data-cp2-next
-            style="flex:2;min-height:54px;border-radius:var(--nc-r-lg,16px);border:0;background:var(--nc-teal,#14B8A6);color:#052e2b;
-                   font-size:15px;font-weight:700;cursor:pointer;box-shadow:var(--nc-shadow-teal,0 0 30px rgba(20,184,166,.16));
-                   display:inline-flex;align-items:center;justify-content:center;gap:6px">
-            ${last ? (e.readOnly ? 'Done <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px"><polyline points="20 6 9 17 4 12"></polyline></svg>' : 'Finish <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px"><polyline points="9 18 15 12 9 6"></polyline></svg>') : 'Next <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>'}</button>
-        </div>
-
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">${rows}</div>
+        <button type="button" data-cp2-finish-all
+          style="margin-top:20px;width:100%;min-height:56px;border-radius:var(--nc-r-lg,16px);border:0;background:var(--nc-teal,#14B8A6);color:#052e2b;
+                 font-size:15px;font-weight:700;cursor:pointer;box-shadow:var(--nc-shadow-teal,0 0 30px rgba(20,184,166,.16))">${e.readOnly ? 'Done browsing' : 'Finish workout'}</button>
+        <div data-cp2-remaining aria-live="polite" style="text-align:center;font-size:12.5px;color:var(--nc-text-muted,#64748B);margin-top:8px"></div>
         ${(!e.readOnly && e.sessionId) ? `
-        <div style="text-align:center;margin-top:14px">
+        <div style="text-align:center;margin-top:6px">
           <button type="button" data-cp2-cancel
-            style="background:transparent;border:0;cursor:pointer;min-height:40px;padding:8px 14px;
-                   color:var(--nc-rose,#F5426C);font-size:12.5px;font-weight:600;opacity:.85;-webkit-tap-highlight-color:transparent">
-            Cancel workout</button>
+            style="background:transparent;border:0;cursor:pointer;min-height:44px;padding:8px 14px;
+                   color:var(--nc-rose,#F5426C);font-size:12.5px;font-weight:600;opacity:.85;-webkit-tap-highlight-color:transparent">Cancel workout</button>
         </div>` : ''}
       </div>`;
 
-    _wireMedia(S.host, m);
-    _wireAlt(S.host, ex, e.step, e.workoutId);
-    if (!e.readOnly) { _wireSetLogger(); _wireRest(); _wireFormCheck(ex); }
+    e.flat.forEach(({ ex }, idx) => _wireCard(_cardOf(idx), ex, idx));
+    _syncHeader();
     _wireElapsed();
 
-    S.host.querySelector('[data-cp2-exit]')?.addEventListener('click', () => { _persistStep(); _openDay(e.dayIndex); });
-    // Cancel = explicit abandon (status transition via the F2 data layer; logged
-    // sets stay in history, the session just ends as 'abandoned'). Exit (‹ Day)
-    // remains the pause path — the session stays active for coming back.
+    S.host.querySelector('[data-cp2-exit]')?.addEventListener('click', () => { _persistAll(); _openDay(e.dayIndex); });
+    S.host.querySelector('[data-cp2-finish-all]')?.addEventListener('click', () => {
+      _persistAll();
+      if (!e.readOnly && typeof RestTimer !== 'undefined') RestTimer.skip();
+      _renderFinish();
+    });
+    // Cancel = explicit abandon (F2 status transition; logged sets stay in
+    // history). Back to day is the pause path — the session stays active.
     S.host.querySelector('[data-cp2-cancel]')?.addEventListener('click', async () => {
       if (!confirm('Cancel this workout? Anything you logged is kept — the session is just marked as not finished.')) return;
-      _persistStep();
+      _persistAll();
       try {
         await WorkoutSession.abandon(e.sessionId);
+        if (typeof RestTimer !== 'undefined') RestTimer.skip();
         _toast('Workout cancelled — see you next session.', 'info');
       } catch (err) {
         if (err?.message !== 'subscription_inactive') _toast(err?.message || 'Could not cancel the workout', 'error');
@@ -670,18 +683,71 @@
       S.exec = null;
       _openDay(e.dayIndex);
     });
-    S.host.querySelector('[data-cp2-prev]')?.addEventListener('click', () => {
-      if (e.step === 0) return;
-      _persistStep(); e.step--; _renderStep(); _scrollTop();
-    });
-    S.host.querySelector('[data-cp2-next]')?.addEventListener('click', () => {
-      _persistStep(); e.step++; _renderStep(); _scrollTop();
-    });
     _scrollTop();
   }
 
-  // Live session-elapsed ticker (CX5). Re-bound each step; cleared by
-  // _clearRest at the top of every re-render so it never leaks.
+  function _wireCard(card, ex, idx) {
+    const e = S.exec;
+    card.querySelector('[data-cp2-head]').addEventListener('click', () => _openCard(e.open === idx ? -1 : idx, false));
+    _wireMedia(card, _meta(ex));
+    _wireAlt(card, ex, idx, e.workoutId);
+    if (e.readOnly) return;
+    _wireSetLogger(card, ex, idx);
+    _wireFormCheck(card, ex);
+    card.querySelector('[data-cp2-rest-btn]')?.addEventListener('click', (ev) => {
+      if (typeof RestTimer !== 'undefined') RestTimer.start(parseInt(ev.currentTarget.dataset.secs, 10) || 0, { label: ex.name });
+    });
+    card.addEventListener('change', () => _persistEx(idx));
+  }
+
+  // Open one exercise (or none with -1); only one stays open at a time.
+  function _openCard(idx, scroll) {
+    const e = S.exec;
+    e.open = idx;
+    e.flat.forEach((_, i) => {
+      const card = _cardOf(i);
+      const isOpen = i === idx;
+      card.querySelector('[data-cp2-body]').classList.toggle('hidden', !isOpen);
+      card.querySelector('[data-cp2-head]').setAttribute('aria-expanded', String(isOpen));
+      card.querySelector('[data-cp2-chev]').style.transform = isOpen ? 'rotate(180deg)' : '';
+      card.style.borderColor = isOpen ? 'rgba(20,184,166,.4)' : 'var(--nc-border,rgba(255,255,255,.08))';
+      card.style.background = isOpen ? 'rgba(20,184,166,.05)' : 'var(--nc-fill-1)';
+    });
+    if (scroll && idx >= 0) _cardOf(idx).scrollIntoView({ block: 'nearest', behavior: _prefersReducedMotion() ? 'auto' : 'smooth' });
+  }
+
+  // Header progress + the card's own count / check, from what is on screen now.
+  function _syncHeader() {
+    const e = S.exec;
+    const done = e.flat.filter((_, i) => _isDone(e, i)).length;
+    const total = e.flat.length;
+    const set = (sel, fn) => { const el = S.host.querySelector(sel); if (el) fn(el); };
+    set('[data-cp2-donecount]', (el) => { el.textContent = String(done); });
+    set('[data-cp2-bar]', (el) => { el.style.width = `${total ? Math.round((done / total) * 100) : 0}%`; });
+    set('[data-cp2-remaining]', (el) => {
+      el.textContent = (!e.readOnly && done < total) ? `${total - done} not marked done yet. You can still finish.` : '';
+    });
+  }
+  function _syncCard(idx) {
+    const e = S.exec;
+    const card = _cardOf(idx);
+    const rows = Array.from(card.querySelectorAll('[data-cp2-set-row]'));
+    const ticked = rows.filter((r) => r.querySelector('[data-cp2-setdone]')?.checked).length;
+    const done = card.querySelector('[data-cp2-done]')?.checked;
+    const count = card.querySelector('[data-cp2-count]');
+    if (count) {
+      count.textContent = `${ticked}/${Math.max(rows.length, _plannedSets(e.flat[idx].ex))}`;
+      count.style.color = ticked ? 'var(--nc-teal,#14B8A6)' : 'var(--nc-text-muted,#64748B)';
+    }
+    const mark = card.querySelector('[data-cp2-mark]');
+    if (mark) {
+      mark.innerHTML = done ? _CHECK : String(idx + 1);
+      mark.style.background = done ? 'var(--nc-teal,#14B8A6)' : 'rgba(20,184,166,.12)';
+      mark.style.color = done ? '#052e2b' : 'var(--nc-teal,#14B8A6)';
+    }
+  }
+
+  // Live session-elapsed ticker. Cleared by _clearStepTimers on every re-render.
   function _wireElapsed() {
     const el = S.host.querySelector('[data-cp2-elapsed]');
     if (!el || !S.exec || !S.exec.startedAt) return;
@@ -695,149 +761,124 @@
   }
 
   function _readOnlyNote() {
-    return `<div style="margin-top:16px;border:1px dashed var(--nc-border,rgba(255,255,255,.12));border-radius:14px;padding:14px;
+    return `<div style="margin-top:12px;border:1px dashed var(--nc-border,rgba(255,255,255,.12));border-radius:14px;padding:14px;
             font-size:12.5px;color:var(--nc-text-secondary,#94A3B8)">Your plan is read-only right now — renew with your coach to log sets again. You can still browse and watch every exercise.</div>`;
-  }
-
-  // ── Rest timer (lightweight · optional/manual · non-blocking) ────
-  // Seeded from the exercise's prescribed rest; tapping starts a countdown,
-  // tapping again skips it. Navigation (Prev/Next/exit) clears it.
-  function _restControl(ex) {
-    const secs = _restSeconds(ex.rest);
-    if (!secs) return '';
-    return `
-      <div style="margin-top:12px;display:flex;align-items:center;gap:10px;border:1px solid var(--nc-border,rgba(255,255,255,.08));
-           border-radius:var(--nc-r-lg,16px);background:var(--nc-fill-1);padding:10px 14px">
-        <span style="font-size:18px" aria-hidden="true">⏱</span>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:12.5px;font-weight:600;color:var(--nc-text-primary,#F8FAFC)">Rest timer</div>
-          <div data-cp2-rest-display style="font-size:12px;color:var(--nc-text-secondary,#94A3B8)" aria-live="polite">${_fmtClock(secs)} suggested</div>
-        </div>
-        <button type="button" data-cp2-rest-btn data-secs="${secs}"
-          style="flex:0 0 auto;min-height:40px;padding:8px 16px;border-radius:var(--nc-r-full,999px);border:1px solid rgba(20,184,166,.4);
-                 background:rgba(20,184,166,.12);color:var(--nc-teal,#14B8A6);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent">Start rest</button>
-      </div>`;
-  }
-  function _wireRest() {
-    const btn  = S.host.querySelector('[data-cp2-rest-btn]');
-    const disp = S.host.querySelector('[data-cp2-rest-display]');
-    if (!btn || !disp || typeof RestTimer === 'undefined') return;
-    const total = parseInt(btn.dataset.secs, 10) || 0;
-    const ex = S.exec.flat[S.exec.step].ex;
-    S.exec._restUnsub = RestTimer.subscribe((s) => {
-      if (s.running) { disp.textContent = `${_fmtClock(s.remaining)} left`; btn.textContent = 'Skip'; return; }
-      disp.textContent = s.finished ? 'Rest done, go!' : `${_fmtClock(total)} suggested`;
-      btn.textContent = 'Start rest';
-    });
-    btn.addEventListener('click', () => {
-      if (RestTimer.snapshot().running) RestTimer.skip();
-      else RestTimer.start(total, { label: ex.name });
-    });
   }
 
   // Form check: the camera counts the reps and fills the set the client is logging.
   function _formCheckControl() {
     if (typeof FormCheck === 'undefined' || !FormCheck.supports()) return '';
-    return `<button type="button" data-cp2-form-check
-      style="margin-top:12px;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--nc-r-lg,16px);
-             border:1px solid rgba(20,184,166,.4);background:rgba(20,184,166,.08);color:var(--nc-teal,#14B8A6);font-size:14px;font-weight:700;cursor:pointer">Form check with camera</button>`;
+    return `<button type="button" data-cp2-form-check class="btn btn-ghost"
+      style="min-height:44px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:700;color:var(--nc-teal,#14B8A6);border:1px solid rgba(20,184,166,.4)">Form check with camera</button>`;
   }
-  function _wireFormCheck(ex) {
-    const btn = S.host.querySelector('[data-cp2-form-check]');
-    if (!btn) return;
-    btn.addEventListener('click', () => FormCheck.open({
+  function _wireFormCheck(card, ex) {
+    card.querySelector('[data-cp2-form-check]')?.addEventListener('click', () => FormCheck.open({
       exerciseName: ex.name,
       onUse: (reps) => {
-        const empty = Array.from(S.host.querySelectorAll('[data-cp2-reps]')).find((i) => i.value === '');
-        let input = empty;
+        let input = Array.from(card.querySelectorAll('[data-cp2-reps]')).find((i) => i.value === '');
         if (!input) {                                    // every set already has reps: add a new one, never overwrite
-          S.host.querySelector('[data-cp2-add-set]')?.click();
-          const all = S.host.querySelectorAll('[data-cp2-reps]');
+          card.querySelector('[data-cp2-add-set]')?.click();
+          const all = card.querySelectorAll('[data-cp2-reps]');
           input = all[all.length - 1];
         }
-        if (input) { input.value = String(reps); input.dispatchEvent(new Event('input', { bubbles: true })); }
+        if (input) { input.value = String(reps); input.dispatchEvent(new Event('change', { bubbles: true })); }
       },
     }));
   }
 
-  function _setLogger(log) {
-    const sets = (log.sets && log.sets.length) ? log.sets : [{}];
-    const rows = sets.map((s, i) => _setRow(s, i)).join('');
+  function _setLogger(ex, log) {
+    const planned = _plannedSets(ex);
+    const sets = (log.sets && log.sets.length) ? log.sets.slice() : [];
+    while (sets.length < planned) sets.push({});
+    const hint = _repsHint(ex);
     return `
-      <div style="margin-top:18px;border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:16px;padding:16px;background:rgba(20,184,166,.04)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--nc-text-secondary,#94A3B8)">Log your sets</span>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--nc-text-secondary,#94A3B8);cursor:pointer">
-            <input type="checkbox" data-cp2-done ${log.completed ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--nc-teal,#14B8A6)">Done</label>
+      <div style="margin-top:12px;border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:14px;padding:14px;background:rgba(20,184,166,.04)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--nc-text-secondary,#94A3B8)">Your sets</span>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--nc-text-secondary,#94A3B8);cursor:pointer;min-height:44px">
+            <input type="checkbox" data-cp2-done ${log.completed ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--nc-teal,#14B8A6)">Exercise done</label>
         </div>
-        <div data-cp2-sets style="display:flex;flex-direction:column;gap:10px">${rows}</div>
+        <div data-cp2-sets style="display:flex;flex-direction:column;gap:8px">${sets.map((s, i) => _setRow(s, i, hint)).join('')}</div>
         <button type="button" data-cp2-add-set
-          style="margin-top:12px;background:transparent;border:0;color:var(--nc-teal,#14B8A6);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:44px">+ Add set</button>
-        <input type="text" data-cp2-notes placeholder="Notes (optional)" class="form-input"
-               value="${esc(log.notes || '')}" style="margin-top:12px;width:100%;padding:12px;font-size:13.5px;min-height:44px;border-radius:10px">
+          style="margin-top:8px;background:transparent;border:0;color:var(--nc-teal,#14B8A6);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;min-height:44px">+ Add set</button>
+        <input type="text" data-cp2-notes placeholder="Notes (optional)" aria-label="Notes for ${esc(ex.name || 'this exercise')}" class="form-input"
+               value="${esc(log.notes || '')}" style="margin-top:8px;width:100%;padding:12px;font-size:14px;min-height:44px;border-radius:10px">
       </div>`;
   }
-  function _setRow(s, i) {
+  function _setRow(s, i, hint) {
     const done = !!s.done;
     return `
-      <div data-cp2-set-row style="display:grid;grid-template-columns:26px 1fr 1fr 38px;gap:10px;align-items:center;${done ? 'opacity:.6' : ''}">
-        <span style="font-size:13px;color:var(--nc-text-muted,#64748B);font-weight:700;text-align:center">#${i + 1}</span>
-        <input type="number" inputmode="numeric" min="0" step="1" placeholder="reps" data-cp2-reps
-               value="${s.reps != null ? esc(s.reps) : ''}" class="form-input" style="padding:10px;font-size:14.5px;min-height:44px;border-radius:10px;text-align:center">
-        <input type="number" inputmode="decimal" min="0" step="0.5" placeholder="kg" data-cp2-weight
-               value="${s.weight != null ? esc(s.weight) : ''}" class="form-input" style="padding:10px;font-size:14.5px;min-height:44px;border-radius:10px;text-align:center">
-        <label style="display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:38px;min-height:44px" title="Mark set done">
-          <input type="checkbox" data-cp2-setdone ${done ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--nc-teal,#14B8A6)"></label>
+      <div data-cp2-set-row style="display:grid;grid-template-columns:26px 1fr 1fr 44px;gap:10px;align-items:center;${done ? 'opacity:.6' : ''}">
+        <span style="font-size:13px;color:var(--nc-text-muted,#64748B);font-weight:700;text-align:center">${i + 1}</span>
+        <input type="number" inputmode="numeric" min="0" step="1" placeholder="${esc(hint || 'reps')}" aria-label="Set ${i + 1} reps" data-cp2-reps
+               value="${s.reps != null ? esc(s.reps) : ''}" class="form-input" style="padding:10px;font-size:15px;min-height:44px;border-radius:10px;text-align:center">
+        <input type="number" inputmode="decimal" min="0" step="0.5" placeholder="kg" aria-label="Set ${i + 1} weight in kilograms" data-cp2-weight
+               value="${s.weight != null ? esc(s.weight) : ''}" class="form-input" style="padding:10px;font-size:15px;min-height:44px;border-radius:10px;text-align:center">
+        <label style="display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:44px;min-height:44px">
+          <input type="checkbox" data-cp2-setdone aria-label="Set ${i + 1} done" ${done ? 'checked' : ''} style="width:24px;height:24px;accent-color:var(--nc-teal,#14B8A6)"></label>
       </div>`;
   }
-  function _wireSetLogger() {
-    // Per-set check-off: dim the row, and when every set is checked, auto-mark
-    // the exercise Done. Stored in the JSONB sets array — no schema change.
-    const sync = () => {
-      const rows = Array.from(S.host.querySelectorAll('[data-cp2-set-row]'));
-      let allDone = rows.length > 0;
-      rows.forEach((r) => {
-        const c = r.querySelector('[data-cp2-setdone]');
-        r.style.opacity = c && c.checked ? '.6' : '';
-        if (!c || !c.checked) allDone = false;
-      });
-      const exDone = S.host.querySelector('[data-cp2-done]');
+
+  // Ticking a set: dim it, start the rest, and when the last set is ticked mark
+  // the exercise done and open the next unfinished one.
+  function _wireSetLogger(card, ex, idx) {
+    const e = S.exec;
+    const onTick = (box) => {
+      const row = box.closest('[data-cp2-set-row]');
+      if (row) row.style.opacity = box.checked ? '.6' : '';
+      const rows = Array.from(card.querySelectorAll('[data-cp2-set-row]'));
+      const allDone = rows.length > 0 && rows.every((r) => r.querySelector('[data-cp2-setdone]')?.checked);
+      const exDone = card.querySelector('[data-cp2-done]');
       if (allDone && exDone && !exDone.checked) exDone.checked = true;
+      if (!box.checked) return;
+      const secs = _restSeconds(ex.rest);
+      if (!allDone && secs && typeof RestTimer !== 'undefined') RestTimer.start(secs, { label: ex.name });
+      if (allDone) {
+        _persistEx(idx);
+        const next = e.flat.findIndex((_, i) => i > idx && !_isDone(e, i));
+        _openCard(next < 0 ? -1 : next, true);
+      }
     };
-    S.host.querySelectorAll('[data-cp2-setdone]').forEach((c) => c.addEventListener('change', sync));
-    S.host.querySelector('[data-cp2-add-set]')?.addEventListener('click', () => {
-      const list = S.host.querySelector('[data-cp2-sets]');
-      if (!list) return;
+    const bind = (box) => box.addEventListener('change', () => { onTick(box); _syncCard(idx); });
+    card.querySelectorAll('[data-cp2-setdone]').forEach(bind);
+    card.querySelector('[data-cp2-done]')?.addEventListener('change', () => _syncCard(idx));
+    card.querySelector('[data-cp2-add-set]')?.addEventListener('click', () => {
+      const list = card.querySelector('[data-cp2-sets]');
       const tmp = document.createElement('div');
-      tmp.innerHTML = _setRow({}, list.querySelectorAll('[data-cp2-set-row]').length);
+      tmp.innerHTML = _setRow({}, list.querySelectorAll('[data-cp2-set-row]').length, _repsHint(ex));
       const rowEl = tmp.firstElementChild;
-      if (rowEl) { list.appendChild(rowEl); rowEl.querySelector('[data-cp2-setdone]')?.addEventListener('change', sync); }
+      list.appendChild(rowEl);
+      bind(rowEl.querySelector('[data-cp2-setdone]'));
+      _syncCard(idx);
     });
   }
 
-  // Persist the current step's sets/notes/completed via the F2 data layer.
-  // Caches into logsByIdx so navigating back shows what was entered.
-  function _persistStep() {
+  // Save one exercise's sets/notes/completed through the F2 data layer, and
+  // cache it so the header and a re-render show what was entered.
+  function _persistEx(idx) {
     const e = S.exec;
-    if (!e || e.readOnly || !e.sessionId || e.step >= e.flat.length || !_canWrite()) return;
-    const { ex } = e.flat[e.step];
-    const sets = Array.from(S.host.querySelectorAll('[data-cp2-set-row]')).map((r, i) => {
+    const card = e && _cardOf(idx);
+    if (!card || e.readOnly || !e.sessionId || !_canWrite()) return;
+    const { ex } = e.flat[idx];
+    const sets = Array.from(card.querySelectorAll('[data-cp2-set-row]')).map((r, i) => {
       const reps = r.querySelector('[data-cp2-reps]').value;
       const weight = r.querySelector('[data-cp2-weight]').value;
       const done = !!r.querySelector('[data-cp2-setdone]')?.checked;
       if (reps === '' && weight === '' && !done) return null;
       return { n: i + 1, reps: reps === '' ? null : Number(reps), weight: weight === '' ? null : Number(weight), done };
     }).filter(Boolean);
-    const notes = S.host.querySelector('[data-cp2-notes]')?.value || null;
-    const completed = !!S.host.querySelector('[data-cp2-done]')?.checked;
+    const notes = card.querySelector('[data-cp2-notes]')?.value || null;
+    const completed = !!card.querySelector('[data-cp2-done]')?.checked;
     if (!sets.length && !notes && !completed) return;   // nothing to save
 
-    e.logsByIdx.set(e.step, { sets, notes, completed, exercise_index: e.step });
+    e.logsByIdx.set(idx, { sets, notes, completed, exercise_index: idx });
+    _syncHeader();
     WorkoutSession.logExercise(e.sessionId, {
-      exerciseIndex: e.step, exerciseName: ex.name || `Exercise ${e.step + 1}`,
+      exerciseIndex: idx, exerciseName: ex.name || `Exercise ${idx + 1}`,
       exerciseId: ex.exercise_id || null, sets, notes, completed,
     }).catch((err) => { if (err.message !== 'subscription_inactive') console.warn('[clientProgram] log:', err.message); });
   }
+  function _persistAll() { if (S.exec) S.exec.flat.forEach((_, i) => _persistEx(i)); }
 
   function _renderFinish() {
     _clearStepTimers();
@@ -884,7 +925,7 @@
     const range = S.host.querySelector('[data-cp2-intensity]');
     const val = S.host.querySelector('[data-cp2-int-val]');
     range?.addEventListener('input', () => { if (val) val.textContent = range.value; });
-    S.host.querySelector('[data-cp2-back-steps]')?.addEventListener('click', () => { e.step = e.flat.length - 1; _renderStep(); _scrollTop(); });
+    S.host.querySelector('[data-cp2-back-steps]')?.addEventListener('click', () => { _renderStep(); });
     S.host.querySelector('[data-cp2-finish]')?.addEventListener('click', async () => {
       const btn = S.host.querySelector('[data-cp2-finish]');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
