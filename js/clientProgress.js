@@ -120,6 +120,7 @@
              border:1px solid var(--nc-border,rgba(255,255,255,.08));box-shadow:var(--nc-shadow-card,0 8px 32px rgba(0,0,0,.4));padding:20px">
           ${ClientUtil.skeleton(120, 'var(--nc-r-xl,20px)')}
         </div>
+        <div id="cp-training"></div>
         ${_disclosure('history', 'Check-in history')}
         ${_disclosure('report',  'Your latest report')}
         ${_disclosure('story',   'Your body story')}
@@ -144,6 +145,8 @@
     }
 
     _renderSummary(host, scores, pts);
+    // Training card loads on its own so a slow or failed read never blocks the summary.
+    if (window.TrainingProgress) TrainingProgress.mount(host.querySelector('#cp-training'), uid);
 
     _wireDisclosure(host, 'history', (panel) => _renderHistory(panel, pts));
     _wireDisclosure(host, 'report',  (panel) => {
