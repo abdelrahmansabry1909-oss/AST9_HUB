@@ -32,7 +32,11 @@
   const TRANSIENT_CUES = new Set(['small_rep', 'go_deeper']);   // shown at once for a few seconds
   const CUE_APPEAR_FRAMES = 8, CUE_CLEAR_FRAMES = 12;           // the others must hold for a moment, so the text does not flicker
   const GRAPH_SECONDS = 10, GRAPH_HEIGHT = 64;
-  const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
+  // limb: [from, to, reveal delay]; the body draws itself in from the torso outwards when the client steps into view
+  const LIMBS = [[11, 13, 0.2], [13, 15, 0.4], [12, 14, 0.2], [14, 16, 0.4], [23, 25, 0.3], [25, 27, 0.5], [24, 26, 0.3], [26, 28, 0.5], [27, 31, 0.65], [28, 32, 0.65]];
+  const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+  const TRACKED = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
+  const TRAIL_FRAMES = 16;
 
   // One steady piece of text from a flickering per-frame cue.
   function createCueFilter() {
@@ -238,25 +242,114 @@
       return (p) => [ox + p.x * dw, oy + p.y * dh];
     }
 
-    // Soft bones for the whole body, with the joint being counted lit in the accent colour.
-    function drawBody(lm, points) {
+    // The client's own body, drawn on their joints: smoothed, faded where tracking is weak, drawn in from the torso when they step into view.
+    const skin = { pts: {}, born: 0, trail: [] };
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    function drawBody(lm, points, now, info) {
       const { ctx, w, h } = prep(canvas);
-      if (!lm) return;
-      const px = frameToScreen(w, h);
-      const seen = (i) => lm[i] && (lm[i].visibility || 0) >= 0.5;
+      if (!lm) { skin.born = 0; skin.pts = {}; skin.trail = []; return; }
+      if (!skin.born) skin.born = now;
+      const map = frameToScreen(w, h);
+      const present = (i) => lm[i] && (lm[i].visibility || 0);
+      const alphaOf = (i) => clamp01((present(i) - 0.35) / 0.3);          // joints fade in and out with how well they are seen
+      TRACKED.forEach((i) => {                                              // light smoothing keeps the overlay steady on a shaky phone
+        if (!present(i)) return;
+        const [x, y] = map(lm[i]), prev = skin.pts[i];
+        skin.pts[i] = prev ? [prev[0] + (x - prev[0]) * 0.55, prev[1] + (y - prev[1]) * 0.55] : [x, y];
+      });
+      const P = (i) => skin.pts[i];
+      const fade = clamp01(1 - (now - lastSeen) / 300);
+      const reveal = reduceMotion ? 1 : 1 - Math.pow(1 - clamp01((now - skin.born) / 1000), 3);
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const path = (idx) => { ctx.beginPath(); idx.forEach((i, n) => { const [x, y] = px(lm[i]); if (n) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); };
-      ctx.shadowColor = colors.ink; ctx.shadowBlur = 6;                      // a soft shadow keeps the bones readable on any background
-      ctx.strokeStyle = colors.paper; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
-      BONES.forEach((b) => { if (seen(b[0]) && seen(b[1])) path(b); });
-      ctx.fillStyle = colors.paper;
-      [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((i) => { if (seen(i)) { const [x, y] = px(lm[i]); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); } });
-      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-      if (!points || !points.every(seen)) return;
-      ctx.shadowColor = colors.accent; ctx.shadowBlur = 16;                  // the counted joint glows
-      ctx.strokeStyle = colors.accent; ctx.lineWidth = 6; path(points);
-      points.forEach((i) => { const [x, y] = px(lm[i]); ctx.fillStyle = colors.paper; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = colors.accent; ctx.stroke(); });
+
+      // torso: a soft translucent panel between shoulders and hips
+      if ([11, 12, 23, 24].every((i) => alphaOf(i) > 0)) {
+        const [a, b, c, d] = [11, 12, 24, 23].map(P);
+        const g = ctx.createLinearGradient(0, Math.min(a[1], b[1]), 0, Math.max(c[1], d[1]));
+        g.addColorStop(0, colors.accent); g.addColorStop(1, colors.paper);
+        ctx.globalAlpha = 0.2 * reveal * fade; ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.5 * reveal * fade; ctx.strokeStyle = colors.paper; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      // head ring and neck
+      if (alphaOf(0) > 0 && alphaOf(11) > 0 && alphaOf(12) > 0) {
+        const n = P(0), sl = P(11), sr = P(12);
+        const sw = Math.hypot(sl[0] - sr[0], sl[1] - sr[1]);
+        const R = Math.max(14, (P(7) && P(8) ? Math.hypot(P(7)[0] - P(8)[0], P(7)[1] - P(8)[1]) * 0.75 : sw * 0.3));
+        const mid = [(sl[0] + sr[0]) / 2, (sl[1] + sr[1]) / 2];
+        ctx.strokeStyle = colors.paper; ctx.globalAlpha = 0.7 * reveal * fade; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(mid[0], mid[1]); ctx.lineTo(n[0], n[1] + R); ctx.stroke();
+        ctx.strokeStyle = colors.accent; ctx.globalAlpha = 0.25 * reveal * fade; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(n[0], n[1], R, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = colors.paper; ctx.globalAlpha = 0.85 * reveal * fade; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(n[0], n[1], R, 0, Math.PI * 2); ctx.stroke();
+      }
+      // limbs: a wide faint aura, a brighter glow and a crisp core, shading from white at the root to the accent at the tip
+      LIMBS.forEach(([from, to, delay]) => {
+        const al = Math.min(alphaOf(from), alphaOf(to)) * fade;
+        const t = clamp01((reveal - delay) / 0.4);
+        if (al <= 0 || t <= 0) return;
+        const A = P(from), B = P(to), E = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+        const g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+        g.addColorStop(0, colors.paper); g.addColorStop(1, colors.accent);
+        ctx.strokeStyle = g;
+        [[14, 0.1], [7, 0.3], [2.6, 0.95]].forEach(([width, a]) => { ctx.globalAlpha = al * a; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(E[0], E[1]); ctx.stroke(); });
+      });
+      // joints
+      JOINTS.forEach((i, n) => {
+        const al = alphaOf(i) * fade * clamp01(reveal * 1.4 - (n % 6) * 0.05);
+        if (al <= 0) return;
+        const [x, y] = P(i);
+        ctx.globalAlpha = al * 0.35; ctx.fillStyle = colors.accent; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = al; ctx.fillStyle = colors.paper; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      drawFocus(ctx, points, now, info, fade);
+    }
+
+    // The joint being counted: a fading motion trail, a pulsing halo, and the live angle drawn as an arc with its number.
+    function drawFocus(ctx, points, now, info, fade) {
+      if (!points || !points.every((i) => skin.pts[i])) { skin.trail = []; return; }
+      const pts = points.map((i) => skin.pts[i]);
+      const tip = pts[pts.length - 1];
+      skin.trail.push([tip[0], tip[1]]);
+      if (skin.trail.length > TRAIL_FRAMES) skin.trail.shift();
+      for (let n = 1; n < skin.trail.length; n += 1) {
+        ctx.globalAlpha = (n / skin.trail.length) * 0.6 * fade; ctx.strokeStyle = colors.accent; ctx.lineWidth = 2 + 6 * (n / skin.trail.length);
+        ctx.beginPath(); ctx.moveTo(skin.trail[n - 1][0], skin.trail[n - 1][1]); ctx.lineTo(skin.trail[n][0], skin.trail[n][1]); ctx.stroke();
+      }
+      ctx.globalAlpha = fade; ctx.strokeStyle = colors.accent; ctx.lineWidth = 5; ctx.shadowColor = colors.accent; ctx.shadowBlur = 16;
+      ctx.beginPath(); pts.forEach((p, n) => { if (n) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
       ctx.shadowBlur = 0;
+      const pulse = reduceMotion ? 0 : Math.sin(now / 180) * 3;
+      ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = colors.accent; ctx.beginPath(); ctx.arc(tip[0], tip[1], 13 + pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = fade; ctx.fillStyle = colors.paper; ctx.strokeStyle = colors.accent; ctx.lineWidth = 3;
+      pts.forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      if (info.angle == null || pts.length === 1) return;
+      // angle arc at the first joint of a lean measure, or at the middle joint of a bend measure
+      const vertex = pts.length === 3 ? pts[1] : pts[0];
+      const arms = pts.length === 3 ? [pts[0], pts[2]] : [[vertex[0], vertex[1] + 60], pts[1]];
+      const a1 = Math.atan2(arms[0][1] - vertex[1], arms[0][0] - vertex[0]), a2 = Math.atan2(arms[1][1] - vertex[1], arms[1][0] - vertex[0]);
+      const diff = ((a2 - a1 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      if (pts.length === 2) { ctx.globalAlpha = 0.5 * fade; ctx.setLineDash([4, 5]); ctx.strokeStyle = colors.paper; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(vertex[0], vertex[1]); ctx.lineTo(arms[0][0], arms[0][1]); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.globalAlpha = 0.28 * fade; ctx.fillStyle = colors.accent;
+      ctx.beginPath(); ctx.moveTo(vertex[0], vertex[1]); ctx.arc(vertex[0], vertex[1], 30, a1, a1 + diff, diff < 0); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = colors.paper; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(vertex[0], vertex[1], 30, a1, a1 + diff, diff < 0); ctx.stroke();
+      const mid = a1 + diff / 2, lx = vertex[0] + Math.cos(mid) * 52, ly = vertex[1] + Math.sin(mid) * 52;
+      pill(ctx, lx, ly, `${Math.round(info.angle)}${info.unit}`, fade);
+    }
+
+    // Text is drawn flipped back, because the whole camera stage is mirrored like a selfie.
+    function pill(ctx, x, y, text, alpha) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
+      ctx.font = `600 13px ${getComputedStyle(canvas).fontFamily}`;
+      const tw = ctx.measureText(text).width + 16, th = 24;
+      ctx.globalAlpha = 0.72 * alpha; ctx.fillStyle = colors.ink; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-tw / 2, -th / 2, tw, th, 12); else ctx.rect(-tw / 2, -th / 2, tw, th);
+      ctx.fill();
+      ctx.globalAlpha = alpha; ctx.fillStyle = colors.paper; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 1);
+      ctx.restore();
     }
 
     // A ring around the rep count that fills as you move away from the start and empties as you return.
@@ -348,7 +441,7 @@
         track(st, now);
         if (lm) { lastDrawn = { lm, points: st.angle == null ? null : st.points }; lastSeen = now; }
         else if (now - lastSeen > 300) lastDrawn = null;   // keep the last pose for a moment so the overlay does not blink
-        drawBody(lastDrawn && lastDrawn.lm, lastDrawn && lastDrawn.points);
+        drawBody(lastDrawn && lastDrawn.lm, lastDrawn && lastDrawn.points, now, st);
         drawRing(now, st.progress || 0);
         drawGraph(now, st.guides);
       }
@@ -361,7 +454,7 @@
       stopCamera();
       if (hasVoice) window.speechSynthesis.cancel();
       stage.style.opacity = '0';
-      drawBody(null);
+      drawBody(null, null, performance.now(), {});
       const s = counter.summary();
       show('stop', false); show('start', true); q('start').textContent = 'Try again'; q('start').style.flexBasis = '120px';
       dismiss.classList.remove('hidden'); dismiss.textContent = 'Close';
