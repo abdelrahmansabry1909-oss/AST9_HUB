@@ -333,8 +333,22 @@ export class BodyCanvas {
     requestAnimationFrame(tick);
   }
 
+  // Stop drawing while the canvas is off screen (the landing page hologram).
+  // resume() is a no-op unless pause() ran, so existing callers are unaffected.
+  pause() {
+    if (this._paused) return;
+    this._paused = true;
+    cancelAnimationFrame(this._rafId);
+  }
+
+  resume() {
+    if (!this._paused || this._disposed || this._contextLost) return;
+    this._paused = false;
+    this._animate();
+  }
+
   _animate() {
-    if (this._disposed || this._contextLost) return;
+    if (this._disposed || this._contextLost || this._paused) return;
     this._rafId = requestAnimationFrame(() => this._animate());
     const t = this._clock.getElapsedTime();
     const dt = Math.min(Math.max(t - this._lastFrameTime, 0), 0.05);

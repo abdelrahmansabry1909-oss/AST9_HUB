@@ -637,6 +637,22 @@ button { font: inherit; }
 .holo { display: grid; place-items: center; }
 .holo svg { width: 100%; max-width: 330px; height: auto; overflow: visible; }
 
+/* 3D skeleton hologram (src/landing-hologram.js). It fades in over the flat figure
+   in the same grid cell, so the section never changes height; the SVG is hidden
+   only once the canvas is on top, and stays as the fallback if WebGL or the
+   model is unavailable. The edge mask dissolves the canvas into the page.     */
+.holo > * { grid-area: 1 / 1; }
+.holo-3d {
+  width: 100%; max-width: 330px; aspect-ratio: 300 / 470;
+  opacity: 0; transition: opacity 400ms ease-out;
+  -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 52%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 70% 62% at 50% 52%, #000 58%, transparent 100%);
+}
+.holo-3d.is-ready { opacity: 1; }
+.holo-3d canvas { display: block; }
+.holo--3d svg { display: none; }
+@media (prefers-reduced-motion: reduce) { .holo-3d { transition: none; } }
+
 /* ── Live joint markers ─────────────────────────────────────
    Semantic aliases onto the existing palette. No new colour is
    introduced here; these only give the three clinical states a
