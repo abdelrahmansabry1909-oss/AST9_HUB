@@ -156,3 +156,25 @@ test('strengthPR marks only weeks that beat every earlier week', () => {
   const prs = Array.from(m.series.strengthPR);
   assert.equal(prs.filter(Boolean).length, 2);           // 14 and 16; the first week and the dip are not PRs
 });
+
+test('previous period lines up by position and drives the trend', () => {
+  // this week-block: 2 workouts; the block before: 1 workout
+  const ss = [session(1), session(3), session(40)];
+  const m = TP.compute(ss, [], { now: NOW, periodDays: 30 });
+  assert.equal(m.prev.series.workouts.length, m.buckets.length);
+  assert.equal(m.totals.workouts, 2);
+  assert.equal(m.prev.totals.workouts, 1);
+  const tr = TP.trendOf(m.series.workouts, m.prev.series.workouts);
+  assert.equal(tr.pct, 100);
+  assert.equal(TP.trendOf([1, 2], [0, 0]), null);            // no earlier data: no fake percentage
+  assert.equal(TP.compute(ss, [], { now: NOW, periodDays: 0 }).prev, undefined);   // All has no earlier period
+});
+
+test('previous strength uses the same exercise even if it has fewer sets then', () => {
+  const a = session(50), b = session(2);
+  const logs = [log(a, 'Squat', [{ reps: 5, weight: 10, done: true }]), log(a, 'Row', [{ reps: 5, weight: 40, done: true }, { reps: 5, weight: 40, done: true }]),
+    log(b, 'Squat', [{ reps: 5, weight: 20, done: true }])];
+  const m = TP.compute([a, b], logs, { now: NOW, periodDays: 30 });
+  assert.equal(m.exerciseKey, 'squat');
+  assert.equal(Math.max.apply(null, m.prev.series.strength.filter((v) => v != null)), 10);   // Squat, not Row
+});
