@@ -567,7 +567,7 @@
       ? Date.parse(S.active.started_at) : Date.now();
     const firstUnfinished = flat.findIndex((_, idx) => !(logsByIdx.get(idx) || {}).completed);
     S.exec = { dayIndex: i, workoutId: id, workout: wk, flat, open: firstUnfinished < 0 ? 0 : firstUnfinished,
-               sessionId, readOnly: !sessionId, logsByIdx, startedAt };
+               sessionId, readOnly: !sessionId, logsByIdx, startedAt, dirty: new Set() };
     S.view = 'exec';
     _renderStep();
   }
@@ -597,7 +597,7 @@
                    ${done ? 'background:var(--nc-teal,#14B8A6);color:#052e2b;border:1px solid var(--nc-teal,#14B8A6)'
                           : 'background:rgba(20,184,166,.12);color:var(--nc-teal,#14B8A6);border:1px solid rgba(20,184,166,.3)'}">${done ? _CHECK : idx + 1}</span>
           <span style="flex:1;min-width:0">
-            <span style="display:block;font-size:15px;font-weight:700;line-height:1.3;color:var(--nc-text-primary,#F8FAFC)">${esc(ex.name || 'Exercise')}${ex._substitutedFrom ? _subBadge(ex) : ''}</span>
+            <span style="display:block;font-size:15px;font-weight:700;line-height:1.3;color:var(--nc-text-primary,#F8FAFC)">${esc(ex.name || 'Exercise')}${ex._substitutedFrom ? _subBadge(ex) : ''}<span data-cp2-donetext class="sr-only">${done ? ', done' : ''}</span></span>
             ${dose ? `<span style="display:block;font-size:12.5px;color:var(--nc-text-secondary,#94A3B8);margin-top:2px">${dose}</span>` : ''}
           </span>
           ${e.readOnly ? '' : `<span data-cp2-count style="font-size:12.5px;font-weight:700;color:${ticked ? 'var(--nc-teal,#14B8A6)' : 'var(--nc-text-muted,#64748B)'};white-space:nowrap">${ticked}/${planned}</span>`}
@@ -697,6 +697,7 @@
     card.querySelector('[data-cp2-rest-btn]')?.addEventListener('click', (ev) => {
       if (typeof RestTimer !== 'undefined') RestTimer.start(parseInt(ev.currentTarget.dataset.secs, 10) || 0, { label: ex.name });
     });
+    card.addEventListener('input', () => e.dirty.add(idx));
     card.addEventListener('change', () => _persistEx(idx));
   }
 
@@ -739,6 +740,8 @@
       count.textContent = `${ticked}/${Math.max(rows.length, _plannedSets(e.flat[idx].ex))}`;
       count.style.color = ticked ? 'var(--nc-teal,#14B8A6)' : 'var(--nc-text-muted,#64748B)';
     }
+    const doneText = card.querySelector('[data-cp2-donetext]');
+    if (doneText) doneText.textContent = done ? ', done' : '';
     const mark = card.querySelector('[data-cp2-mark]');
     if (mark) {
       mark.innerHTML = done ? _CHECK : String(idx + 1);
@@ -834,7 +837,6 @@
       const secs = _restSeconds(ex.rest);
       if (!allDone && secs && typeof RestTimer !== 'undefined') RestTimer.start(secs, { label: ex.name });
       if (allDone) {
-        _persistEx(idx);
         const next = e.flat.findIndex((_, i) => i > idx && !_isDone(e, i));
         _openCard(next < 0 ? -1 : next, true);
       }
@@ -871,6 +873,7 @@
     const completed = !!card.querySelector('[data-cp2-done]')?.checked;
     if (!sets.length && !notes && !completed) return;   // nothing to save
 
+    e.dirty.delete(idx);
     e.logsByIdx.set(idx, { sets, notes, completed, exercise_index: idx });
     _syncHeader();
     WorkoutSession.logExercise(e.sessionId, {
@@ -878,7 +881,8 @@
       exerciseId: ex.exercise_id || null, sets, notes, completed,
     }).catch((err) => { if (err.message !== 'subscription_inactive') console.warn('[clientProgram] log:', err.message); });
   }
-  function _persistAll() { if (S.exec) S.exec.flat.forEach((_, i) => _persistEx(i)); }
+  // Leaving the screen: only re-send exercises edited since their last save.
+  function _persistAll() { if (S.exec) Array.from(S.exec.dirty).forEach(_persistEx); }
 
   function _renderFinish() {
     _clearStepTimers();

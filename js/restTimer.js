@@ -161,7 +161,7 @@
     pill.innerHTML = `
       <span aria-hidden="true" style="font-size:12px;opacity:.7">Rest</span>
       <span data-rt="time" style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2ch">0:00</span>
-      <span data-rt="live" role="status" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>
+      <span data-rt="live" role="status" class="sr-only"></span>
       <button type="button" data-rt="add" style="min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb, var(--bg-surface) 30%, transparent);background:transparent;color:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">+15 s</button>
       <button type="button" data-rt="skip" style="min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:0;background:var(--bg-surface);color:var(--text-primary);font-size:13px;font-weight:700;cursor:pointer">Skip</button>`;
     document.body.appendChild(pill);
