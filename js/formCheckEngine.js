@@ -1,49 +1,101 @@
 /* ═════════════════════════════════════════════════
    NeuCore — Form Check engine (pure maths, no camera, no DOM)
 
-   Turns MediaPipe pose landmarks into a knee angle and a squat rep count.
+   Turns MediaPipe pose landmarks into joint angles and rep counts.
    Public surface (window.FormCheckEngine):
 
-     isSquat(name)              → true when an exercise name is a squat
-     jointAngle(a, b, c, aspect)→ degrees at point b (2-D, x scaled by the
-                                  video aspect so the angle is not stretched)
-     createSquatCounter()       → { push(landmarks, aspect), summary() }
+     isSquat(name)                → true when an exercise name is a squat
+     profileFor(name)             → which movement rule an exercise gets
+                                    { id, kind: squat|movement|auto|manual, measures, label, setup }
+     jointAngle(a, b, c, aspect)  → degrees at point b (2-D, x scaled by the video aspect)
+     createCounter(name)          → { push(landmarks, aspect), summary() } for that exercise,
+                                    or null when the exercise has no reps to count (kind manual)
 
-   A single phone camera gives APPROXIMATE angles and rep counts. This is a
-   form guide for the client, never a clinical measurement, and the numbers
-   are not stored: only the rep count may fill the set the client is logging.
+   Squats keep a strict depth rule. Every other exercise is matched to the joint that
+   does its work (shoulder lift, elbow bend, knee, hip, thigh, ankle, shoulder rotation,
+   arm spread). Counting only starts after the client holds their starting position
+   still for a moment, so walking back from the phone is never counted. A rep is one
+   full move away from that starting position and back.
+
+   A single phone camera gives APPROXIMATE angles. This is a form guide, never a
+   clinical measurement, and the numbers are not stored: only the rep count may fill
+   the set the client is logging.
 ══════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
 
   // MediaPipe pose landmark indices (left, right).
-  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28] };
+  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28], foot: [31, 32] };
 
-  // The joint angles the general counter can follow: the angle at the middle landmark of each triple.
-  const JOINTS = {
-    knee:     ['hip', 'knee', 'ankle'],
-    hip:      ['shoulder', 'hip', 'knee'],
-    elbow:    ['shoulder', 'elbow', 'wrist'],
-    shoulder: ['hip', 'shoulder', 'elbow'],
+  // kind 'angle': the angle at the middle landmark. kind 'tilt': how far the segment p→q leans from straight down.
+  // kind 'spread': wrist-to-wrist distance as a percentage of shoulder width. delta = smallest move (in the unit) that is a rep.
+  const MEASURES = {
+    knee:     { kind: 'angle',  pts: ['hip', 'knee', 'ankle'],      delta: 40, unit: '°', label: 'Knee' },
+    hip:      { kind: 'angle',  pts: ['shoulder', 'hip', 'knee'],   delta: 30, unit: '°', label: 'Hip' },
+    elbow:    { kind: 'angle',  pts: ['shoulder', 'elbow', 'wrist'], delta: 45, unit: '°', label: 'Elbow' },
+    ankle:    { kind: 'angle',  pts: ['knee', 'ankle', 'foot'],     delta: 15, unit: '°', label: 'Ankle' },
+    shoulder: { kind: 'tilt',   pts: ['shoulder', 'elbow'],         delta: 45, unit: '°', label: 'Shoulder' },
+    thigh:    { kind: 'tilt',   pts: ['hip', 'knee'],               delta: 30, unit: '°', label: 'Thigh' },
+    forearm:  { kind: 'tilt',   pts: ['elbow', 'wrist'],            delta: 30, unit: '°', label: 'Shoulder rotation' },
+    spread:   { kind: 'spread', pts: ['wrist', 'wrist'],            delta: 60, unit: '%', label: 'Arm spread' },
   };
-  const LOCK_RANGE = 40;       // degrees of movement a joint needs before it is chosen as the one to count
-  const HIGH_FRAC  = 0.7;      // upper turn-around point as a share of the joint's range
-  const LOW_FRAC   = 0.3;      // lower turn-around point
 
-  const VISIBLE_MIN   = 0.5;   // a landmark below this is treated as not seen
-  const STAND_ANGLE   = 160;   // knee angle at or above this = standing
-  const START_ANGLE   = 140;   // below this the rep has started
-  const DEPTH_ANGLE   = 110;   // at or below this the squat reached usable depth
-  const SMOOTH        = 0.4;   // EMA weight for the newest angle
-  const MIN_TRACKED   = 0.8;   // below this share of frames the result is flagged unreliable
+  const SETUP = {
+    squat:    'Prop your phone about 2 metres away and stand side-on, so your hips, knees and feet are in view.',
+    shoulder: 'Face the camera for side raises, or turn side-on for front raises. Keep both arms and shoulders in view.',
+    elbow:    'Put the camera where your whole arm is in view. Side-on works best for curls, presses and push-ups.',
+    knee:     'Turn side-on so your hip, knee and foot are in view.',
+    hip:      'Turn side-on so your shoulder, hip and knee are in view.',
+    thigh:    'Put the camera where your moving leg is in clear view, side-on if you can.',
+    ankle:    'Turn side-on so your knee, ankle and foot are in view.',
+    forearm:  'Face the camera with your elbows by your sides and your forearms in view.',
+    spread:   'Face the camera with both arms in view.',
+    auto:     'I do not have a specific rule for this exercise yet, so I will follow whichever joint moves most. Keep your whole body in view.',
+    manual:   'This is a hold, breathing or mobility exercise with no reps to count, so enter it by hand.',
+  };
+
+  // First match wins, so the specific lower-body and rotation rules come before the broad press/row/curl rule.
+  const PROFILE_RULES = [
+    ['ankle',   /calf raise|heel raise|toe raise|ankle/],
+    ['thigh',   /\bmarch\b|abduction|lift[- ]?off|scissor|knee to knee|leg to leg|leg raise|knee raise|hydrant|clamshell|\bkick|adduct/],
+    ['hip',     /bridge|thrust|deadlift|good morning|hinge|back extension|crunch|sit[- ]?up|curl[- ]?up|\brdl\b/],
+    ['knee',    /lunge|split squat|\bsquats?\b|step[- ]?up|leg press|leg extension|leg curl|hamstring curl|wall sit|sit[- ]to[- ]stand/],
+    ['forearm', /tea cup|screw ?driver|shoulder (external|internal) rot/],
+    ['spread',  /\bfly\b|\bflye\b|pec deck|jumping jack/],
+    ['shoulder', /(lateral|side|front|frontal)\s*raise|shoulder\s*(raise|flexion|abduction|elevation|extension)|arm swings?|scaption|\by[- ]?raise/],
+    ['elbow',   /\bpress(es)?\b|push[- ]?ups?|\bdips?\b|tricep|bicep|curl|\brow\b|pull[- ]?down|pull[- ]?ups?|chin[- ]?ups?|pushdown|skull|elbow/],
+  ];
+  // Holds, breathing, mobility and trunk rotation: no single joint cycle a phone camera can count honestly.
+  const MANUAL_RE = /\bhold\b|breath|airway|fogging|relax|stretch|\bplank|stand\b|pelvic tilt|cat cow|crawl|clock|halo|throw|slam|\bpass\b|reach|rotation|spiral|rock|\broll|oscillation|circle|\bhang\b|pogo|stride|\btaps?\b|\bcog\b|superman|dead ?bug|\bshift|transitions|\babs\b|\blifts?\b|down dog|arm bar|\bribs\b|scap|neck|t-spine|crab|bear|copenhagen|nordic|pressures|hip lock|upper body roll/;
 
   const SQUAT_RE = /\bsquats?\b/i;
   // "split squat" and "bulgarian split squat" put one leg behind: the side-camera knee rule does not fit them.
   const NOT_SQUAT_RE = /\b(split|lunge|pistol|single[- ]?leg|one[- ]?leg)\b/i;
 
+  const VISIBLE_MIN  = 0.5;   // a landmark below this is treated as not seen
+  const STAND_ANGLE  = 160;   // squat: knee angle at or above this = standing
+  const START_ANGLE  = 140;   // squat: below this the rep has started
+  const DEPTH_ANGLE  = 110;   // squat: at or below this the squat reached usable depth
+  const SMOOTH       = 0.4;   // EMA weight for the newest value
+  const MIN_TRACKED  = 0.8;   // below this share of frames the result is flagged unreliable
+  const READY_FRAMES = 20;    // frames the starting position must be held (about 0.7 s)
+  const STILL_BAND   = 0.2;   // the starting position is "still" when it moves less than this share of the rep size
+  const RETURN_FRAC  = 0.4;   // a rep ends when the joint is back within this share of the rep size
+  const NEAR_FRAC    = 0.25;  // "back at the start" for judging a rep that was too small
+  const SMALL_FRAC   = 0.5;   // a move this share of the rep size, then back, is reported as too small
+
   function isSquat(name) {
     const n = String(name == null ? '' : name);
     return SQUAT_RE.test(n) && !NOT_SQUAT_RE.test(n);
+  }
+
+  function profileFor(name) {
+    const n = String(name == null ? '' : name).toLowerCase();
+    if (isSquat(n)) return { id: 'squat', kind: 'squat', measures: ['knee'], label: MEASURES.knee.label, setup: SETUP.squat };
+    const rule = PROFILE_RULES.find(([, re]) => re.test(n));
+    if (rule) return { id: rule[0], kind: 'movement', measures: [rule[0]], label: MEASURES[rule[0]].label, setup: SETUP[rule[0]] };
+    if (MANUAL_RE.test(n)) return { id: 'manual', kind: 'manual', measures: [], label: '', setup: SETUP.manual };
+    return { id: 'auto', kind: 'auto', measures: ['knee', 'hip', 'elbow', 'shoulder'], label: '', setup: SETUP.auto };
   }
 
   function jointAngle(a, b, c, aspect) {
@@ -56,8 +108,19 @@
     return Math.acos(cos) * 180 / Math.PI;
   }
 
-  function _vis(p) { return p && typeof p.visibility === 'number' ? p.visibility : 0; }
+  // Angle between the segment p→q and straight down: 0 hanging down, 90 horizontal, 180 straight up.
+  function tiltAngle(p, q, aspect) {
+    const k = aspect > 0 ? aspect : 1;
+    const vx = (q.x - p.x) * k, vy = q.y - p.y;
+    const n = Math.hypot(vx, vy);
+    if (n === 0) return null;
+    return Math.acos(Math.max(-1, Math.min(1, vy / n))) * 180 / Math.PI;
+  }
 
+  function _vis(p) { return p && typeof p.visibility === 'number' ? p.visibility : 0; }
+  const _round = (v) => Math.round(v * 10) / 10;
+
+  // ── squat: strict depth rule ───────────────────────────────────────────────
   // Pick the leg (0 left / 1 right) whose hip, knee and ankle are seen best.
   function _bestSide(lm) {
     const score = (s) => Math.min(_vis(lm[LM.hip[s]]), _vis(lm[LM.knee[s]]), _vis(lm[LM.ankle[s]]));
@@ -74,6 +137,11 @@
     const reps = [];           // minimum knee angle of each counted rep
     let shallow = 0;
     let cue = null;
+    let points = null;
+
+    function _state(angle) {
+      return { angle, phase, reps: reps.length, shallow, cue, points, ready: true, joint: 'knee', label: 'Knee', unit: '°', guides: [STAND_ANGLE, DEPTH_ANGLE], profile: 'squat', channels: {} };
+    }
 
     function push(lm, aspect) {
       frames += 1;
@@ -102,120 +170,158 @@
       return _state(smoothed);
     }
 
-    let points = null;
-    function _state(angle) {
-      return { angle, phase, reps: reps.length, shallow, cue, points };
-    }
-
     function summary() {
       const trackedShare = frames ? tracked / frames : 0;
       const mins = reps.slice();
       return {
         reps: mins.length,
         shallow,
+        joint: 'knee', label: 'Knee', unit: '°',
         deepestAngle: mins.length ? Math.round(Math.min.apply(null, mins)) : null,
         averageDepthAngle: mins.length ? Math.round(mins.reduce((s, v) => s + v, 0) / mins.length) : null,
         trackedShare: Math.round(trackedShare * 100) / 100,
         reliable: frames > 0 && trackedShare >= MIN_TRACKED,
+        started: true,
       };
     }
 
     return { push, summary };
   }
 
-  // General counter for any exercise: follows whichever of the four joints moves the most and counts one rep each time it
-  // completes a full cycle back to where it started. It cannot judge depth or form, only repetition.
-  function createGenericCounter() {
-    const names = Object.keys(JOINTS);
-    const smoothed = {}, first = {}, lo = {}, hi = {};
-    let driver = null, phase = null, startPhase = null, reps = 0;
-    let frames = 0, tracked = 0, cue = null, points = null;
+  // ── every other exercise: one move away from the starting position and back ──
+  function _channels(measureNames) {
+    const out = [];
+    measureNames.forEach((name) => {
+      const m = MEASURES[name];
+      if (m.kind === 'spread') {
+        out.push({ key: name, measure: name, kind: m.kind, delta: m.delta, idx: [LM.wrist[0], LM.wrist[1]], need: [LM.wrist[0], LM.wrist[1], LM.shoulder[0], LM.shoulder[1]] });
+        return;
+      }
+      [0, 1].forEach((side) => {
+        const idx = m.pts.map((p) => LM[p][side]);
+        out.push({ key: `${name}${side ? 'R' : 'L'}`, measure: name, kind: m.kind, delta: m.delta, idx, need: idx });
+      });
+    });
+    return out;
+  }
 
-    function _side(lm, name) {
-      const parts = JOINTS[name];
-      const score = (s) => Math.min.apply(null, parts.map((p) => _vis(lm[LM[p][s]])));
-      const l = score(0), r = score(1);
-      return { side: l >= r ? 0 : 1, vis: Math.max(l, r) };
+  function _value(ch, lm, aspect) {
+    const p = ch.idx.map((i) => lm[i]);
+    if (ch.kind === 'angle') return jointAngle(p[0], p[1], p[2], aspect);
+    if (ch.kind === 'tilt') return tiltAngle(p[0], p[1], aspect);
+    const k = aspect > 0 ? aspect : 1;
+    const width = Math.hypot((lm[LM.shoulder[0]].x - lm[LM.shoulder[1]].x) * k, lm[LM.shoulder[0]].y - lm[LM.shoulder[1]].y);
+    if (width === 0) return null;
+    return 100 * Math.hypot((p[0].x - p[1].x) * k, p[0].y - p[1].y) / width;
+  }
+
+  function createMovementCounter(profile) {
+    const chans = _channels(profile.measures).map((ch) => Object.assign(ch, { smoothed: null, history: [], baseline: null, away: false, excursion: 0 }));
+    let driver = null;
+    let reps = 0, shallow = 0, frames = 0, tracked = 0, cue = 'get_ready', ready = false;
+    let lo = null, hi = null;
+    let tick = 0, lastSmall = -99;   // both sides of a two-sided exercise report the same small rep: count it once
+
+    function _updateStart(ch) {
+      ch.history.push(ch.smoothed);
+      if (ch.history.length > READY_FRAMES) ch.history.shift();
+      if (ch.history.length < READY_FRAMES) return;
+      if (Math.max.apply(null, ch.history) - Math.min.apply(null, ch.history) > STILL_BAND * ch.delta) return;
+      ch.baseline = ch.smoothed; ch.history.length = 0; ready = true;
+    }
+
+    function _count(ch) {
+      if (driver && driver !== ch) return;
+      const dev = Math.abs(ch.smoothed - ch.baseline);
+      if (!ch.away) {
+        ch.excursion = Math.max(ch.excursion, dev);
+        if (dev >= ch.delta) { ch.away = true; driver = ch; return; }
+        if (dev <= ch.delta * NEAR_FRAC) {
+          if (ch.excursion >= ch.delta * SMALL_FRAC && tick - lastSmall > READY_FRAMES / 2) { shallow += 1; cue = 'small_rep'; lastSmall = tick; }
+          ch.excursion = 0;
+        }
+        return;
+      }
+      if (dev <= ch.delta * RETURN_FRAC) {
+        reps += 1; ch.away = false; ch.excursion = 0;
+        ch.baseline += 0.3 * (ch.smoothed - ch.baseline);   // follow slow drift in the starting position
+      }
     }
 
     function _observe(lm, aspect) {
-      const seen = {};
-      names.forEach((name) => {
-        const { side, vis } = _side(lm, name);
-        if (vis < VISIBLE_MIN) return;
-        const idx = JOINTS[name].map((p) => LM[p][side]);
-        const raw = jointAngle(lm[idx[0]], lm[idx[1]], lm[idx[2]], aspect);
+      const channels = {};
+      let seen = false;
+      chans.forEach((ch) => {
+        if (Math.min.apply(null, ch.need.map((i) => _vis(lm[i]))) < VISIBLE_MIN) { ch.smoothed = null; ch.history.length = 0; return; }
+        const raw = _value(ch, lm, aspect);
         if (raw == null) return;
-        smoothed[name] = smoothed[name] == null ? raw : smoothed[name] + SMOOTH * (raw - smoothed[name]);
-        if (first[name] == null) { first[name] = smoothed[name]; lo[name] = hi[name] = smoothed[name]; }
-        lo[name] = Math.min(lo[name], smoothed[name]);
-        hi[name] = Math.max(hi[name], smoothed[name]);
-        seen[name] = idx;
+        seen = true;
+        ch.smoothed = ch.smoothed == null ? raw : ch.smoothed + SMOOTH * (raw - ch.smoothed);
+        channels[ch.key] = _round(ch.smoothed);
+        if (ch.baseline == null) _updateStart(ch); else _count(ch);
       });
-      return seen;
+      return { seen, channels };
     }
 
-    function _lockDriver(seen) {
-      let best = null, bestRange = LOCK_RANGE;
-      Object.keys(seen).forEach((name) => {
-        const range = hi[name] - lo[name];
-        if (range >= bestRange) { best = name; bestRange = range; }
-      });
-      if (!best) return;
-      driver = best;
-      const mid = (lo[best] + hi[best]) / 2;
-      phase = smoothed[best] > mid ? 'high' : 'low';
-      startPhase = first[best] > mid ? 'high' : 'low';
+    function _shown() {
+      return driver || chans.find((ch) => ch.baseline != null && ch.smoothed != null) || chans.find((ch) => ch.smoothed != null) || null;
     }
 
-    function _advance(angle) {
-      const range = hi[driver] - lo[driver];
-      const upper = lo[driver] + HIGH_FRAC * range, lower = lo[driver] + LOW_FRAC * range;
-      if (phase === 'high' && angle < lower) { phase = 'low'; if (startPhase === 'low') reps += 1; }
-      else if (phase === 'low' && angle > upper) { phase = 'high'; if (startPhase === 'high') reps += 1; }
+    function _state(angle, channels) {
+      const ch = _shown();
+      const m = ch ? MEASURES[ch.measure] : null;
+      const live = ch && ch.baseline != null;
+      return {
+        angle, phase: ch && ch.away ? 'away' : 'rest', reps, shallow, cue,
+        points: ch ? ch.idx : null, ready, joint: ch ? ch.measure : null,
+        label: m ? m.label : '', unit: m ? m.unit : '°',
+        guides: live ? [ch.baseline - ch.delta, ch.baseline, ch.baseline + ch.delta] : [],
+        profile: profile.id, channels: channels || {},
+      };
     }
 
     function push(lm, aspect) {
-      frames += 1;
-      if (!lm || lm.length < 29) { cue = 'no_body'; return _state(null); }
-      const seen = _observe(lm, aspect);
-      if (!Object.keys(seen).length) { cue = 'step_back'; return _state(null); }
-      tracked += 1; cue = null;
-      if (!driver) {
-        _lockDriver(seen);
-        if (driver) points = seen[driver];
-        return _state(driver ? smoothed[driver] : null);
+      tick += 1;
+      frames += ready ? 1 : 0;
+      if (!lm || lm.length < 33) { cue = 'no_body'; return _state(null); }
+      cue = ready ? null : 'get_ready';
+      const { seen, channels } = _observe(lm, aspect);
+      if (!seen) { cue = 'step_back'; return _state(null, channels); }
+      if (ready) {
+        tracked += 1;
+        const ch = _shown();
+        if (driver && ch === driver) { lo = lo == null ? ch.smoothed : Math.min(lo, ch.smoothed); hi = hi == null ? ch.smoothed : Math.max(hi, ch.smoothed); }
       }
-      if (!seen[driver]) return _state(null);
-      points = seen[driver];
-      _advance(smoothed[driver]);
-      return _state(smoothed[driver]);
-    }
-
-    function _state(angle) {
-      return { angle, phase, reps, shallow: 0, cue, points: driver ? points : null, joint: driver };
+      const ch = _shown();
+      return _state(ch && ch.smoothed != null ? ch.smoothed : null, channels);
     }
 
     function summary() {
       const share = frames ? tracked / frames : 0;
+      const m = driver ? MEASURES[driver.measure] : (profile.measures.length === 1 ? MEASURES[profile.measures[0]] : null);
       return {
-        reps, shallow: 0, joint: driver,
-        deepestAngle: driver ? Math.round(lo[driver]) : null,
-        highestAngle: driver ? Math.round(hi[driver]) : null,
+        reps, shallow,
+        joint: driver ? driver.measure : (profile.measures.length === 1 ? profile.measures[0] : null),
+        label: m ? m.label : '', unit: m ? m.unit : '°',
+        deepestAngle: lo == null ? null : Math.round(lo),
+        highestAngle: hi == null ? null : Math.round(hi),
         averageDepthAngle: null,
         trackedShare: Math.round(share * 100) / 100,
         reliable: frames > 0 && share >= MIN_TRACKED,
+        started: ready,
       };
     }
 
     return { push, summary };
   }
 
-  // Squats get the strict depth rule; every other exercise gets the general repetition counter.
   function createCounter(exerciseName) {
-    return isSquat(exerciseName) ? createSquatCounter() : createGenericCounter();
+    const profile = profileFor(exerciseName);
+    if (profile.kind === 'squat') return createSquatCounter();
+    if (profile.kind === 'manual') return null;
+    return createMovementCounter(profile);
   }
 
-  const api = { LM, isSquat, jointAngle, createSquatCounter, createGenericCounter, createCounter };
+  const api = { LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createCounter };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

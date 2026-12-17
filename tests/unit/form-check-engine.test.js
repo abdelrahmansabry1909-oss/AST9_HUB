@@ -102,89 +102,144 @@ test('jitter around the standing threshold does not invent reps', () => {
   assert.equal(c.summary().reps, 0);
 });
 
-// ── general counter (any exercise) ──────────────────────────────────────────
-const TRIPLES = { elbow: [11, 13, 15], knee: [23, 25, 27], hip: [11, 23, 25], shoulder: [23, 11, 13] };
-
-// One joint bent to `deg`; every other landmark stays unseen (visibility 0), so only this joint can drive the count.
-function jointPose(name, deg, vis = 0.9) {
-  const lm = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0 }));
-  const [a, b, c] = TRIPLES[name];
-  const rad = (deg * Math.PI) / 180;
-  lm[b] = { x: 0.5, y: 0.5, visibility: vis };
-  lm[c] = { x: 0.5, y: 0.7, visibility: vis };
-  lm[a] = { x: 0.5 + 0.2 * Math.sin(rad), y: 0.5 + 0.2 * Math.cos(rad), visibility: vis };
+// ── movement counter (every exercise except squats) ─────────────────────────
+// A front-facing standing figure, all landmarks seen. Tests move one landmark at a time.
+function body(over = {}) {
+  const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
+  const set = (i, x, y) => { lm[i] = { x, y, visibility: 0.9 }; };
+  set(11, 0.4, 0.3); set(12, 0.6, 0.3); set(13, 0.4, 0.45); set(14, 0.6, 0.45); set(15, 0.4, 0.58); set(16, 0.6, 0.58);
+  set(23, 0.45, 0.55); set(24, 0.55, 0.55); set(25, 0.45, 0.75); set(26, 0.55, 0.75); set(27, 0.45, 0.92); set(28, 0.55, 0.92);
+  set(31, 0.5, 0.96); set(32, 0.6, 0.96);
+  Object.entries(over).forEach(([i, [x, y]]) => set(Number(i), x, y));
   return lm;
 }
-const runJoint = (counter, name, degrees) => degrees.forEach((d) => counter.push(jointPose(name, d), 1));
-const cycle = (hi, lo) => [...ramp(hi, lo, 10), ...ramp(lo, hi, 10)];
+const rad = (deg) => (deg * Math.PI) / 180;
+// Both arms swung `deg` away from hanging straight down (0 = at the side, 90 = level with the shoulder).
+const armLift = (deg) => body({
+  13: [0.4 - 0.15 * Math.sin(rad(deg)), 0.3 + 0.15 * Math.cos(rad(deg))],
+  14: [0.6 + 0.15 * Math.sin(rad(deg)), 0.3 + 0.15 * Math.cos(rad(deg))],
+});
+// Left elbow bent to `deg` (180 = straight arm), the upper arm hanging still.
+const elbowBend = (deg) => body({ 15: [0.4 + 0.13 * Math.sin(rad(deg)), 0.45 - 0.13 * Math.cos(rad(deg))] });
+// Left knee bent to `deg` with the rest of the body still.
+const kneeBend = (deg) => body({ 27: [0.45 + 0.2 * Math.sin(rad(180 - deg)) * -1, 0.75 + 0.2 * Math.cos(rad(180 - deg)) * -1] });
 
-test('counts biceps curls from the elbow angle, starting extended', () => {
-  const c = E.createGenericCounter();
-  runJoint(c, 'elbow', [165, 165, ...cycle(165, 50), ...cycle(165, 50), ...cycle(165, 50)]);
+const hold = (frame, n) => Array.from({ length: n }, () => frame);
+const cycle = (build, from, to, steps = 12) => [...ramp(from, to, steps), ...ramp(to, from, steps)].map(build);
+const feed = (counter, frames) => { let last; frames.forEach((f) => { last = counter.push(f, 1); }); return last; };
+
+test('counts side raises from the shoulder after a still start', () => {
+  const c = E.createCounter('Lateral raise');
+  feed(c, [...hold(armLift(10), 30), ...cycle(armLift, 10, 90), ...cycle(armLift, 10, 90), ...cycle(armLift, 10, 90)]);
   const s = c.summary();
-  assert.equal(s.joint, 'elbow');
+  assert.equal(s.joint, 'shoulder');
   assert.equal(s.reps, 3);
-  assert.ok(s.deepestAngle <= 70, `low ${s.deepestAngle}`);   // smoothing lags the ramp, so it does not quite reach 50
+  assert.ok(s.highestAngle >= 70, `top ${s.highestAngle}`);
 });
 
-test('counts reps for an exercise that starts at the bottom (cycle completes back at the start)', () => {
-  const c = E.createGenericCounter();
-  runJoint(c, 'elbow', [50, 50, ...cycle(50, 165), ...cycle(50, 165)]);
+test('walking back from the phone is never counted, only the reps after holding still', () => {
+  const c = E.createCounter('Lateral raise');
+  const walk = [...cycle(armLift, 10, 90, 6), ...cycle(armLift, 10, 90, 6), ...cycle(armLift, 10, 90, 6)];   // restless setup, never still
+  const afterWalk = feed(c, walk);
+  assert.equal(afterWalk.reps, 0);
+  assert.equal(afterWalk.ready, false);
+  assert.equal(afterWalk.cue, 'get_ready');
+  feed(c, [...hold(armLift(10), 30), ...cycle(armLift, 10, 90), ...cycle(armLift, 10, 90)]);
   assert.equal(c.summary().reps, 2);
 });
 
-test('picks the joint that moves, not the one that stays still', () => {
-  const c = E.createGenericCounter();
-  const lm = (deg) => {
-    const a = jointPose('elbow', deg), b = jointPose('knee', 170);
-    return a.map((p, i) => (b[i].visibility > 0 ? b[i] : p));   // elbow moves, knee holds still
-  };
-  [170, 170, ...cycle(170, 60), ...cycle(170, 60)].forEach((d) => c.push(lm(d), 1));
-  const s = c.summary();
-  assert.equal(s.joint, 'elbow');
-  assert.equal(s.reps, 2);
+test('counting waits for a still start and then says it is ready', () => {
+  const c = E.createCounter('Lateral raise');
+  assert.equal(feed(c, hold(armLift(10), 10)).ready, false);
+  assert.equal(feed(c, hold(armLift(10), 30)).ready, true);
 });
 
-test('works for other joints (lateral raise at the shoulder, hip hinge at the hip)', () => {
-  const raise = E.createGenericCounter();
-  runJoint(raise, 'shoulder', [15, 15, ...cycle(15, 90), ...cycle(15, 90)]);
-  assert.equal(raise.summary().joint, 'shoulder');
-  assert.equal(raise.summary().reps, 2);
-  const hinge = E.createGenericCounter();
-  runJoint(hinge, 'hip', [170, 170, ...cycle(170, 100), ...cycle(170, 100), ...cycle(170, 100)]);
-  assert.equal(hinge.summary().joint, 'hip');
-  assert.equal(hinge.summary().reps, 3);
+test('a lift that stays small is not counted and raises the small-rep cue', () => {
+  const c = E.createCounter('Lateral raise');
+  feed(c, hold(armLift(10), 30));
+  const cues = [];
+  [...ramp(10, 40, 10), ...ramp(40, 10, 10)].forEach((d) => cues.push(c.push(armLift(d), 1).cue));
+  assert.equal(c.summary().reps, 0);
+  assert.equal(c.summary().shallow, 1);
+  assert.ok(cues.includes('small_rep'));
 });
 
-test('a hold or tiny movement counts nothing and never picks a joint', () => {
-  const c = E.createGenericCounter();
-  runJoint(c, 'elbow', Array.from({ length: 60 }, (_, i) => 120 + (i % 2) * 8));
-  const s = c.summary();
-  assert.equal(s.reps, 0);
-  assert.equal(s.joint, null);
+test('counts curls and presses from the elbow, starting extended or at the bottom', () => {
+  const curl = E.createCounter('Dumbbell biceps curl');
+  feed(curl, [...hold(elbowBend(165), 30), ...cycle(elbowBend, 165, 50), ...cycle(elbowBend, 165, 50), ...cycle(elbowBend, 165, 50)]);
+  assert.equal(curl.summary().joint, 'elbow');
+  assert.equal(curl.summary().reps, 3);
+  const press = E.createCounter('Seated Shoulder Press');
+  feed(press, [...hold(elbowBend(70), 30), ...cycle(elbowBend, 70, 165), ...cycle(elbowBend, 70, 165)]);
+  assert.equal(press.summary().reps, 2);
+});
+
+test('counts lunges from the knee', () => {
+  const c = E.createCounter('Walking lunge');
+  feed(c, [...hold(kneeBend(170), 30), ...cycle(kneeBend, 170, 90), ...cycle(kneeBend, 170, 90)]);
+  assert.equal(c.summary().joint, 'knee');
+  assert.equal(c.summary().reps, 2);
+});
+
+test('an unknown exercise follows the joint that moves and ignores the one that stays still', () => {
+  const c = E.createCounter('Mystery move');
+  const mixed = (deg) => { const e = elbowBend(deg); const k = kneeBend(170); return e.map((p, i) => (i === 27 ? k[i] : p)); };
+  feed(c, [...hold(mixed(165), 30), ...cycle(mixed, 165, 60), ...cycle(mixed, 165, 60)]);
+  assert.equal(c.summary().joint, 'elbow');
+  assert.equal(c.summary().reps, 2);
+});
+
+test('a still hold and small tremor count nothing', () => {
+  const c = E.createCounter('Lateral raise');
+  feed(c, Array.from({ length: 80 }, (_, i) => armLift(10 + (i % 2) * 6)));
+  assert.equal(c.summary().reps, 0);
 });
 
 test('jitter on a real movement does not add reps', () => {
-  const c = E.createGenericCounter();
-  const noisy = [...cycle(165, 50), ...cycle(165, 50)].map((d, i) => d + (i % 2 ? 4 : -4));
-  runJoint(c, 'elbow', [165, 165, ...noisy]);
+  const c = E.createCounter('Lateral raise');
+  const noisy = [...ramp(10, 90, 14), ...ramp(90, 10, 14), ...ramp(10, 90, 14), ...ramp(90, 10, 14)].map((d, i) => d + (i % 2 ? 4 : -4));
+  feed(c, [...hold(armLift(10), 30), ...noisy.map(armLift)]);
   assert.equal(c.summary().reps, 2);
 });
 
-test('general counter reports step-back and unreliable tracking like the squat one', () => {
-  const c = E.createGenericCounter();
-  let last;
-  for (let i = 0; i < 20; i += 1) last = c.push(jointPose('elbow', 100, 0.2), 1);
-  assert.equal(last.cue, 'step_back');
-  assert.equal(c.summary().reliable, false);
+test('losing the body gives cues and an unreliable summary', () => {
+  const c = E.createCounter('Lateral raise');
+  feed(c, hold(armLift(10), 30));
+  const unseen = armLift(10).map((p) => ({ ...p, visibility: 0.1 }));
+  assert.equal(feed(c, hold(unseen, 20)).cue, 'step_back');
   assert.equal(c.push(null, 1).cue, 'no_body');
+  assert.equal(c.summary().reliable, false);
 });
 
-test('createCounter gives squats the depth rule and everything else the general counter', () => {
-  const squat = E.createCounter('Back Squat');
-  const curl = E.createCounter('Dumbbell curl');
-  squat.push(jointPose('knee', 170), 1);
-  curl.push(jointPose('elbow', 170), 1);
-  assert.equal(squat.summary().joint, undefined);   // squat summary has no joint field
-  assert.equal(curl.summary().joint, null);          // general counter has not locked yet
+test('the squat keeps its depth rule and exposes the same fields the dialog draws', () => {
+  const c = E.createCounter('Back Squat');
+  const st = c.push(pose(170), 1);
+  assert.equal(st.joint, 'knee');
+  assert.equal(st.guides.join(), '160,110');
+  assert.equal(E.createCounter('Low Crab Hold'), null);
+});
+
+// ── which movement rule each exercise gets ──────────────────────────────────
+const LIBRARY_SQL = readFileSync(new URL('../../supabase/migrations/20260619000000_system_exercise_library.sql', import.meta.url), 'utf8');
+const LIBRARY_NAMES = [...LIBRARY_SQL.matchAll(/^\s*\('((?:[^']|'')+)'\s*,/gm)].map((m) => m[1].replace(/''/g, "'"));
+
+test('the matcher reads all 152 library exercises without failing', () => {
+  assert.equal(LIBRARY_NAMES.length, 152);
+  LIBRARY_NAMES.forEach((name) => assert.ok(['squat', 'movement', 'auto', 'manual'].includes(E.profileFor(name).kind), name));
+});
+
+test('exercises map to the joint that does the work', () => {
+  const cases = {
+    'Back Squat': 'squat', 'Lateral raise': 'shoulder', 'Front raise': 'shoulder', 'Incline Frontal Raise': 'shoulder', 'Arm Swings': 'shoulder',
+    'Dumbbell biceps curl': 'elbow', 'Wall Push Up': 'elbow', 'Seated Shoulder Press': 'elbow', 'Single Arm Row': 'elbow', 'Rockback Tricep Extn Bent Arm': 'elbow',
+    'Seated Alternating Pull down': 'elbow', 'Bench press': 'elbow', 'Bicep Curl w Neck Turn': 'elbow',
+    'Reverse Lunge Into Cross Connect': 'knee', 'Split Squat w/ Goblet AFIR': 'knee', 'Leg press': 'knee', 'Leg extension': 'knee',
+    'High Glute Bridge w/ Reaches': 'hip', 'Hamstring Bridge': 'hip', 'Romanian deadlift': 'hip', 'McGill Curl up': 'hip',
+    'Side lying ABduction Lift-off': 'thigh', 'Wall Deadbug March (Beginner)': 'thigh', 'Side Plank w/ Hip Abduction (Straight Leg)': 'thigh', 'Hip abduction': 'thigh',
+    '3D Calf Raise': 'ankle', 'Single Leg Stand w/ Calf Raise': 'ankle',
+    'Double Arm Tea Cup': 'forearm', 'Screwdriver': 'forearm', 'Chest fly': 'spread',
+    'Low Crab Hold': 'manual', 'Plank': 'manual', 'Breathing - Learning to Exhale and Closing Front Ribs': 'manual', 'Standing Med Ball Slam': 'manual', 'Seated Neck Rotation': 'manual',
+    'Mystery move': 'auto',
+  };
+  Object.entries(cases).forEach(([name, id]) => assert.equal(E.profileFor(name).id, id, name));
 });

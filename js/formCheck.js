@@ -6,7 +6,7 @@
      open({ exerciseName, onUse(reps) })     → opens the camera dialog
 
    The phone camera is read in the browser with MediaPipe Pose Landmarker; the
-   maths lives in FormCheckEngine. Nothing is recorded, uploaded or stored: the
+   maths (which joint each exercise follows, rep counting) lives in FormCheckEngine. Nothing is recorded, uploaded or stored: the
    video never leaves the phone and the dialog only hands a rep count back to
    the set the client is already logging (which saves through WorkoutSession and
    its subscription write-gate as before).
@@ -26,7 +26,37 @@
     step_back: 'Step back so your whole body is in view.',
     no_body:   'Cannot see you yet. Stand where the whole of you is in view.',
     go_deeper: 'That one was above the depth target. Only go as deep as feels comfortable for you.',
+    small_rep: 'That rep stayed small, so it was not counted. Move through your range, only as far as feels comfortable.',
+    get_ready: 'Get into your starting position and hold still for a second.',
   };
+  const TRANSIENT_CUES = new Set(['small_rep', 'go_deeper']);   // shown at once for a few seconds
+  const CUE_APPEAR_FRAMES = 8, CUE_CLEAR_FRAMES = 12;           // the others must hold for a moment, so the text does not flicker
+  const GRAPH_SECONDS = 10, GRAPH_HEIGHT = 72;
+  const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
+
+  // One steady piece of text from a flickering per-frame cue.
+  function createCueFilter() {
+    let current = null, run = 0, shown = null, until = 0;
+    return (cue, now) => {
+      if (cue && TRANSIENT_CUES.has(cue)) { shown = cue; until = now + 3000; current = cue; run = 0; return shown; }
+      if (now < until) return shown;
+      if (cue === current) run += 1; else { current = cue; run = 1; }
+      if (run >= (cue ? CUE_APPEAR_FRAMES : CUE_CLEAR_FRAMES)) shown = cue;
+      return shown;
+    };
+  }
+
+  // Colours come from the live theme tokens so the overlay matches the app on any theme.
+  function readColors() {
+    const css = getComputedStyle(document.body);
+    const tok = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+    return {
+      accent: tok('--nc-teal', tok('--primary', 'currentColor')),
+      ink: tok('--text-primary', 'currentColor'),
+      paper: tok('--bg-surface', 'currentColor'),
+      guide: tok('--border-strong', 'currentColor'),
+    };
+  }
 
   // A module script is used instead of import() so the plain-script build and the dev server both load it unchanged.
   function loadVision() {
@@ -60,7 +90,8 @@
     return typeof FormCheckEngine !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
 
-  function _build(exerciseName) {
+  function _build(exerciseName, profile) {
+    const manual = profile.kind === 'manual';
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
     modal.id = 'modal-form-check';
@@ -73,46 +104,44 @@
         <div class="modal-body">
           <p data-fc="name" style="margin:0 0 8px;font-weight:600"></p>
           <p data-fc="intro" style="margin:0 0 10px;font-size:13px;color:var(--text-secondary)">
-            ${FormCheckEngine.isSquat(exerciseName) ? 'Prop your phone about 2 metres away and stand side-on, so your hips, knees and feet are in view.' : 'Prop your phone about 2 metres away so your whole body is in view, side-on if you can.'}
-            Stop if anything hurts.
+            ${profile.setup}${manual ? '' : ' Get into your starting position and hold still for a second before your first rep. Stop if anything hurts.'}
           </p>
-          <p data-fc="privacy" style="margin:0 0 10px;font-size:12px;color:var(--text-secondary)">
+          <p data-fc="privacy" class="${manual ? 'hidden' : ''}" style="margin:0 0 10px;font-size:12px;color:var(--text-secondary)">
             The camera is read on this phone only. Nothing is recorded, uploaded or saved.
             This counts your reps and shows a joint angle as a guide. It is not a medical measurement.
           </p>
-          <div data-fc="stage" class="hidden" style="position:relative;border-radius:8px;overflow:hidden;aspect-ratio:4/3">
+          <div data-fc="stage" class="hidden" style="position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3;margin:0 auto">
             <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)"></video>
-            <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);color:var(--nc-teal,currentColor)"></canvas>
+            <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)"></canvas>
           </div>
           <div data-fc="stats" class="hidden" style="display:flex;gap:14px;margin-top:10px;align-items:baseline">
             <span style="font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums" data-fc="reps">0</span><span style="font-size:14px">reps</span>
             <span style="font-size:13px;margin-left:auto" data-fc="angle"></span>
           </div>
           <p data-fc="status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.4;min-height:2.8em"></p>
+          <canvas data-fc="graph" class="hidden" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px;margin-top:4px;border:1px solid var(--border-default);border-radius:12px;background:var(--bg-sunken)"></canvas>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-ghost" data-fc="close">Cancel</button>
-          <button class="btn btn-primary" data-fc="start">Start camera</button>
+          <button class="btn btn-ghost" data-fc="close">${manual ? 'Close' : 'Cancel'}</button>
+          ${manual ? '' : `<button class="btn btn-primary" data-fc="start">Start camera</button>
           <button class="btn btn-primary hidden" data-fc="stop">Stop</button>
-          <button class="btn btn-primary hidden" data-fc="use">Use reps</button>
+          <button class="btn btn-primary hidden" data-fc="use">Use reps</button>`}
         </div>
       </div>`;
-    modal.querySelector('[data-fc="name"]').textContent = exerciseName || 'Squat';
+    modal.querySelector('[data-fc="name"]').textContent = exerciseName || 'Exercise';
     return modal;
   }
 
-  const _jointLabel = (joint) => { const j = joint || 'knee'; return j.charAt(0).toUpperCase() + j.slice(1); };
-
   function _resultMessage(s) {
+    const byHand = 'Enter your reps by hand if you did them.';
+    if (!s.started) return `I never saw you hold a starting position, so nothing was counted. ${byHand}`;
     if (s.reps === 0) {
-      if (s.shallow > 0) return 'No reps reached the depth target, so none were counted. Enter your reps by hand if you did them.';
-      return s.joint === null
-        ? 'I did not see enough movement to count. Enter your reps by hand if you did them.'
-        : 'No reps counted. Enter your reps by hand if you did them.';
+      if (s.shallow > 0) return `No rep reached the full range, so none were counted. ${byHand}`;
+      return s.joint === null ? `I did not see enough movement to count. ${byHand}` : `No reps counted. ${byHand}`;
     }
-    const detail = s.highestAngle != null
-      ? `, ${(s.joint || 'joint')} moving between about ${s.deepestAngle}° and ${s.highestAngle}°`
-      : (s.deepestAngle != null ? `, deepest knee angle about ${s.deepestAngle}°` : '');
+    let detail = '';
+    if (s.highestAngle != null) detail = `, ${String(s.label || 'joint').toLowerCase()} moving between about ${s.deepestAngle}${s.unit} and ${s.highestAngle}${s.unit}`;
+    else if (s.deepestAngle != null) detail = `, deepest knee angle about ${s.deepestAngle}°`;
     return s.reliable
       ? `${s.reps} reps counted${detail}.`
       : `${s.reps} reps counted${detail}. I lost sight of you for part of the set, so check the count before using it.`;
@@ -120,13 +149,15 @@
 
   function open({ exerciseName, onUse } = {}) {
     if (!supports()) return;
-    const modal = _build(exerciseName);
+    const profile = FormCheckEngine.profileFor(exerciseName);
+    const modal = _build(exerciseName, profile);
     const opener = document.activeElement;
     document.body.appendChild(modal);
     const q = (k) => modal.querySelector(`[data-fc="${k}"]`);
-    const video = q('video'), canvas = q('canvas');
+    const video = q('video'), canvas = q('canvas'), graph = q('graph');
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
     let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1;
+    let colors = null, cueFilter = null, history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0;
 
     const stopCamera = () => {
       running = false;
@@ -145,37 +176,98 @@
     const onHide = () => { if (document.hidden && running) finishRun(); };
     document.addEventListener('visibilitychange', onHide);
 
-    function draw(lm, points) {
+    // Soft bones for the whole body, with the joint being counted lit in the accent colour.
+    function drawBody(lm, points) {
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!lm || !points) return;
-      const pts = points.map((i) => lm[i]);
-      ctx.strokeStyle = 'currentColor'; ctx.fillStyle = 'currentColor'; ctx.lineWidth = 4;
-      ctx.beginPath();
-      pts.forEach((p, i) => { const x = p.x * canvas.width, y = p.y * canvas.height; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-      ctx.stroke();
-      pts.forEach((p) => { ctx.beginPath(); ctx.arc(p.x * canvas.width, p.y * canvas.height, 6, 0, Math.PI * 2); ctx.fill(); });
+      if (!lm) return;
+      const u = canvas.width / 320;
+      const px = (p) => [p.x * canvas.width, p.y * canvas.height];
+      const seen = (i) => lm[i] && (lm[i].visibility || 0) >= 0.5;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const path = (idx) => { ctx.beginPath(); idx.forEach((i, n) => { const [x, y] = px(lm[i]); if (n) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); };
+      ctx.shadowColor = colors.ink; ctx.shadowBlur = 6 * u;                 // a soft shadow keeps the bones readable on any background
+      ctx.strokeStyle = colors.paper; ctx.lineWidth = 3 * u; ctx.globalAlpha = 0.9;
+      BONES.forEach((b) => { if (seen(b[0]) && seen(b[1])) path(b); });
+      ctx.fillStyle = colors.paper;
+      [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((i) => { if (seen(i)) { const [x, y] = px(lm[i]); ctx.beginPath(); ctx.arc(x, y, 3.2 * u, 0, Math.PI * 2); ctx.fill(); } });
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      if (!points || !points.every(seen)) return;
+      ctx.shadowColor = colors.accent; ctx.shadowBlur = 14 * u;             // the counted joint glows
+      ctx.strokeStyle = colors.accent; ctx.lineWidth = 5.5 * u; path(points);
+      ctx.fillStyle = colors.paper;
+      points.forEach((i) => { const [x, y] = px(lm[i]); ctx.beginPath(); ctx.arc(x, y, 6 * u, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 2.5 * u; ctx.strokeStyle = colors.accent; ctx.stroke(); });
+      ctx.shadowBlur = 0;
+    }
+
+    // The counted angle over the last few seconds: a smooth line over a shaded "starting zone", a ring for every rep.
+    function drawGraph(now, guides) {
+      const ctx = graph.getContext('2d');
+      const w = graph.width, h = graph.height, dpr = h / GRAPH_HEIGHT;
+      ctx.clearRect(0, 0, w, h);
+      if (history.length < 2) return;
+      const values = history.map((p) => p.v).concat(guides || []);
+      let lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
+      const pad = (hi - lo) * 0.15 || 5; lo -= pad; hi += pad;
+      const X = (t) => w - ((now - t) / (GRAPH_SECONDS * 1000)) * w;
+      const Y = (v) => h - 8 * dpr - ((v - lo) / (hi - lo)) * (h - 16 * dpr);
+      if (guides && guides.length === 3) {                                  // the band around the starting position; leaving it and coming back is a rep
+        ctx.globalAlpha = 0.1; ctx.fillStyle = colors.accent;
+        ctx.fillRect(0, Y(guides[2]), w, Y(guides[0]) - Y(guides[2]));
+        ctx.globalAlpha = 1;
+      } else (guides || []).forEach((g) => { ctx.globalAlpha = 0.5; ctx.strokeStyle = colors.guide; ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(0, Y(g)); ctx.lineTo(w, Y(g)); ctx.stroke(); ctx.globalAlpha = 1; });
+      const pts = history.map((p) => [X(p.t), Y(p.v)]);
+      const curve = () => {
+        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let n = 1; n < pts.length - 1; n += 1) ctx.quadraticCurveTo(pts[n][0], pts[n][1], (pts[n][0] + pts[n + 1][0]) / 2, (pts[n][1] + pts[n + 1][1]) / 2);
+        ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      };
+      curve(); ctx.lineTo(pts[pts.length - 1][0], h); ctx.lineTo(pts[0][0], h); ctx.closePath();
+      ctx.globalAlpha = 0.14; ctx.fillStyle = colors.accent; ctx.fill(); ctx.globalAlpha = 1;
+      curve(); ctx.strokeStyle = colors.accent; ctx.lineWidth = 2.5 * dpr; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.fillStyle = colors.paper; ctx.lineWidth = 2 * dpr;
+      marks.forEach((m) => { ctx.beginPath(); ctx.arc(X(m.t), Y(m.v), 4.5 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      const last = pts[pts.length - 1];
+      ctx.fillStyle = colors.accent; ctx.beginPath(); ctx.arc(last[0] - 3 * dpr, last[1], 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function track(st, now) {
+      if (st.angle != null && st.ready) history.push({ t: now, v: st.angle });
+      while (history.length && now - history[0].t > GRAPH_SECONDS * 1000) history.shift();
+      while (marks.length && now - marks[0].t > GRAPH_SECONDS * 1000) marks.shift();
+      if (st.reps > lastReps && st.angle != null) marks.push({ t: now, v: st.angle });
+      lastReps = st.reps;
     }
 
     function tick(landmarker) {
       if (!running) return;
       if (video.readyState >= 2 && video.currentTime !== lastTs) {
         lastTs = video.currentTime;
-        const res = landmarker.detectForVideo(video, performance.now());
+        const now = performance.now();
+        const res = landmarker.detectForVideo(video, now);
         const lm = res && res.landmarks && res.landmarks[0];
         const st = counter.push(lm, aspect);
+        if (typeof window.FormCheckTrace === 'function') window.FormCheckTrace(st);   // numbers only; the local test page uses it
         q('reps').textContent = String(st.reps);
-        q('angle').textContent = st.angle == null ? '' : `${_jointLabel(st.joint)} ${Math.round(st.angle)}°`;
-        setStatus(st.cue ? CUES[st.cue] : '');
-        draw(lm, st.angle == null ? null : st.points);
+        q('angle').textContent = st.angle == null || !st.label ? '' : `${st.label} ${Math.round(st.angle)}${st.unit}`;
+        if (st.ready && !wasReady) readyUntil = now + 2500;
+        wasReady = st.ready;
+        const cue = cueFilter(st.cue, now);
+        setStatus(cue ? CUES[cue] : (now < readyUntil ? 'Ready. Start your first rep.' : ''));
+        track(st, now);
+        if (lm) { lastDrawn = { lm, points: st.angle == null ? null : st.points }; lastSeen = now; }
+        else if (now - lastSeen > 300) lastDrawn = null;   // keep the last pose for a moment so the overlay does not blink
+        drawBody(lastDrawn && lastDrawn.lm, lastDrawn && lastDrawn.points);
+        drawGraph(now, st.guides);
       }
       raf = requestAnimationFrame(() => tick(landmarker));
     }
 
     function finishRun() {
       stopCamera();
-      draw(null, 0);
+      drawBody(null);
       q('stage').classList.add('hidden');   // the preview is blank once the camera stops; give the result the room
+      graph.classList.add('hidden'); q('name').classList.remove('hidden');
       const s = counter.summary();
       q('stop').classList.add('hidden');
       q('start').classList.remove('hidden');
@@ -196,13 +288,21 @@
         await video.play();
         const landmarker = await loadLandmarker();
         if (closed) { stopCamera(); return; }   // closed while the pose model was downloading
-        aspect = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 1;
-        canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
-        q('intro').classList.add('hidden'); q('privacy').classList.add('hidden');
-        q('stage').classList.remove('hidden'); q('stats').classList.remove('hidden');
+        const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+        aspect = vw / vh;
+        canvas.width = vw; canvas.height = vh;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        q('intro').classList.add('hidden'); q('privacy').classList.add('hidden'); q('name').classList.add('hidden');
+        const stage = q('stage');
+        stage.style.aspectRatio = `${vw} / ${vh}`;                       // match the real camera so the overlay lines up
+        stage.style.width = `min(100%, ${Math.round(30 * aspect)}vh)`;   // never taller than about 30% of the screen, so the count, cues and graph stay in view
+        stage.classList.remove('hidden'); q('stats').classList.remove('hidden'); graph.classList.remove('hidden');
+        graph.width = Math.max(1, Math.round(graph.clientWidth * dpr)); graph.height = GRAPH_HEIGHT * dpr;
+        colors = readColors(); cueFilter = createCueFilter();
+        history = []; marks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0;
         counter = FormCheckEngine.createCounter(exerciseName);
         q('reps').textContent = '0'; q('angle').textContent = '';
-        setStatus(FormCheckEngine.isSquat(exerciseName) ? 'Squat when you are ready.' : 'Start your first rep when you are ready.');
+        setStatus(CUES.get_ready);
         q('start').classList.add('hidden'); q('stop').classList.remove('hidden');
         running = true; lastTs = -1;
         tick(landmarker);
@@ -225,6 +325,7 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     modal.querySelectorAll('[data-fc="close"]').forEach((b) => b.addEventListener('click', close));
+    if (profile.kind === 'manual') { modal.querySelector('.modal-footer [data-fc="close"]').focus(); return; }
     q('start').addEventListener('click', start);
     q('start').focus();
     q('stop').addEventListener('click', finishRun);
