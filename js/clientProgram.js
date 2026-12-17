@@ -75,8 +75,10 @@
 
   // Stop a running rest countdown only. Used by the rest button itself, which
   // must NOT touch the session elapsed ticker.
+  // The rest itself lives in RestTimer (it keeps running when the client leaves this screen or the
+  // phone sleeps); this only detaches the on-screen readout so a re-render never leaks a listener.
   function _clearRest() {
-    if (S && S.exec && S.exec._restInt) { clearInterval(S.exec._restInt); S.exec._restInt = null; }
+    if (S && S.exec && S.exec._restUnsub) { S.exec._restUnsub(); S.exec._restUnsub = null; }
   }
 
   // Stop every per-step interval (rest + elapsed). Called at the top of each
@@ -618,6 +620,8 @@
 
         ${e.readOnly ? _readOnlyNote() : _setLogger(log)}
 
+        ${e.readOnly ? '' : _formCheckControl()}
+
         ${e.readOnly ? '' : _restControl(ex)}
 
         <div style="margin-top:12px">${_altButton()}</div>
@@ -646,7 +650,7 @@
 
     _wireMedia(S.host, m);
     _wireAlt(S.host, ex, e.step, e.workoutId);
-    if (!e.readOnly) { _wireSetLogger(); _wireRest(); }
+    if (!e.readOnly) { _wireSetLogger(); _wireRest(); _wireFormCheck(ex); }
     _wireElapsed();
 
     S.host.querySelector('[data-cp2-exit]')?.addEventListener('click', () => { _persistStep(); _openDay(e.dayIndex); });
@@ -717,31 +721,43 @@
   function _wireRest() {
     const btn  = S.host.querySelector('[data-cp2-rest-btn]');
     const disp = S.host.querySelector('[data-cp2-rest-display]');
-    if (!btn || !disp) return;
+    if (!btn || !disp || typeof RestTimer === 'undefined') return;
     const total = parseInt(btn.dataset.secs, 10) || 0;
-    btn.addEventListener('click', () => {
-      if (S.exec && S.exec._restInt) {            // running → skip/stop
-        _clearRest();
-        disp.textContent = `${_fmtClock(total)} suggested`;
-        btn.textContent = 'Start rest';
-        return;
-      }
-      let left = total;                            // idle → start countdown
-      disp.textContent = `${_fmtClock(left)} left`;
-      btn.textContent = 'Skip';
-      _clearRest();
-      S.exec._restInt = setInterval(() => {
-        left -= 1;
-        if (left <= 0) {
-          _clearRest();
-          disp.textContent = 'Rest done — go!';
-          btn.textContent = 'Start rest';
-          _toast('Rest over — next set.', 'info');
-          return;
-        }
-        disp.textContent = `${_fmtClock(left)} left`;
-      }, 1000);
+    const ex = S.exec.flat[S.exec.step].ex;
+    S.exec._restUnsub = RestTimer.subscribe((s) => {
+      if (s.running) { disp.textContent = `${_fmtClock(s.remaining)} left`; btn.textContent = 'Skip'; return; }
+      disp.textContent = s.finished ? 'Rest done, go!' : `${_fmtClock(total)} suggested`;
+      btn.textContent = 'Start rest';
     });
+    btn.addEventListener('click', () => {
+      if (RestTimer.snapshot().running) RestTimer.skip();
+      else RestTimer.start(total, { label: ex.name });
+    });
+  }
+
+  // Form check: the camera counts the reps and fills the set the client is logging.
+  function _formCheckControl() {
+    if (typeof FormCheck === 'undefined' || !FormCheck.supports()) return '';
+    return `<button type="button" data-cp2-form-check
+      style="margin-top:12px;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--nc-r-lg,16px);
+             border:1px solid rgba(20,184,166,.4);background:rgba(20,184,166,.08);color:var(--nc-teal,#14B8A6);font-size:14px;font-weight:700;cursor:pointer">Form check with camera</button>`;
+  }
+  function _wireFormCheck(ex) {
+    const btn = S.host.querySelector('[data-cp2-form-check]');
+    if (!btn) return;
+    btn.addEventListener('click', () => FormCheck.open({
+      exerciseName: ex.name,
+      onUse: (reps) => {
+        const empty = Array.from(S.host.querySelectorAll('[data-cp2-reps]')).find((i) => i.value === '');
+        let input = empty;
+        if (!input) {                                    // every set already has reps: add a new one, never overwrite
+          S.host.querySelector('[data-cp2-add-set]')?.click();
+          const all = S.host.querySelectorAll('[data-cp2-reps]');
+          input = all[all.length - 1];
+        }
+        if (input) { input.value = String(reps); input.dispatchEvent(new Event('input', { bubbles: true })); }
+      },
+    }));
   }
 
   function _setLogger(log) {
