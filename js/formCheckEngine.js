@@ -119,6 +119,7 @@
 
   function _vis(p) { return p && typeof p.visibility === 'number' ? p.visibility : 0; }
   const _round = (v) => Math.round(v * 10) / 10;
+const _clamp01 = (v) => Math.max(0, Math.min(1, v));
 
   // ── squat: strict depth rule ───────────────────────────────────────────────
   // Pick the leg (0 left / 1 right) whose hip, knee and ankle are seen best.
@@ -140,7 +141,7 @@
     let points = null;
 
     function _state(angle) {
-      return { angle, phase, reps: reps.length, shallow, cue, points, ready: true, joint: 'knee', label: 'Knee', unit: '°', guides: [STAND_ANGLE, DEPTH_ANGLE], profile: 'squat', channels: {} };
+      return { angle, phase, reps: reps.length, shallow, cue, points, progress: angle == null ? 0 : _clamp01((STAND_ANGLE - angle) / (STAND_ANGLE - DEPTH_ANGLE)), ready: true, joint: 'knee', label: 'Knee', unit: '°', guides: [STAND_ANGLE, DEPTH_ANGLE], profile: 'squat', channels: {} };
     }
 
     function push(lm, aspect) {
@@ -276,6 +277,7 @@
         points: ch ? ch.idx : null, ready, joint: ch ? ch.measure : null,
         label: m ? m.label : '', unit: m ? m.unit : '°',
         guides: live ? [ch.baseline - ch.delta, ch.baseline, ch.baseline + ch.delta] : [],
+        progress: live && angle != null ? _clamp01(Math.abs(angle - ch.baseline) / ch.delta) : 0,
         profile: profile.id, channels: channels || {},
       };
     }

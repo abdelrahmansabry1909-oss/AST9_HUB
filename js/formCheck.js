@@ -31,7 +31,7 @@
   };
   const TRANSIENT_CUES = new Set(['small_rep', 'go_deeper']);   // shown at once for a few seconds
   const CUE_APPEAR_FRAMES = 8, CUE_CLEAR_FRAMES = 12;           // the others must hold for a moment, so the text does not flicker
-  const GRAPH_SECONDS = 10, GRAPH_HEIGHT = 72;
+  const GRAPH_SECONDS = 10, GRAPH_HEIGHT = 64;
   const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
 
   // One steady piece of text from a flickering per-frame cue.
@@ -50,11 +50,11 @@
   function readColors() {
     const css = getComputedStyle(document.body);
     const tok = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+    const paper = tok('--bg-surface', 'currentColor');
     return {
-      accent: tok('--nc-teal', tok('--primary', 'currentColor')),
+      accent: `color-mix(in srgb, ${tok('--teal', 'currentColor')} 48%, ${paper})`,   // the theme's green, lifted so it reads on the dark camera view
       ink: tok('--text-primary', 'currentColor'),
-      paper: tok('--bg-surface', 'currentColor'),
-      guide: tok('--border-strong', 'currentColor'),
+      paper,
     };
   }
 
@@ -90,59 +90,77 @@
     return typeof FormCheckEngine !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
 
+  const GLASS = 'background:color-mix(in srgb, var(--text-primary) 62%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent)';
+  const BADGE_OK = 'background:color-mix(in srgb, var(--teal) 30%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--teal) 55%, var(--bg-surface))';
+  const BADGE_WAIT = 'background:color-mix(in srgb, var(--amber) 22%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--amber) 55%, transparent)';
+  const SOFT = 'color:color-mix(in srgb, var(--bg-surface) 72%, transparent)';
+  const trackLine = (profile) => (profile.kind === 'squat' ? 'Tracks your knee angle and the depth of each squat.'
+    : profile.kind === 'movement' ? `Tracks your ${profile.label.toLowerCase()} movement.`
+    : profile.kind === 'auto' ? 'Follows whichever joint moves most.' : '');
+
+  // A full-screen camera view: video edge to edge, a frosted HUD at the bottom, controls in the corners.
   function _build(exerciseName, profile) {
     const manual = profile.kind === 'manual';
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
     modal.id = 'modal-form-check';
+    modal.style.cssText = 'padding:0;align-items:stretch;background:var(--text-primary);-webkit-backdrop-filter:none;backdrop-filter:none';
     modal.innerHTML = `
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fc-title" style="max-width:480px">
-        <div class="modal-header">
-          <div style="min-width:0">
-            <h3 id="fc-title" data-fc="name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h3>
-            <p style="margin:2px 0 0;font-size:12px;color:var(--text-secondary)">Form check</p>
-          </div>
-          <button class="btn-icon" data-fc="close" aria-label="Close">✕</button>
+      <div role="dialog" aria-modal="true" aria-labelledby="fc-title" style="position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;color:var(--bg-surface)">
+        <div data-fc="stage" style="position:absolute;inset:0;transform:scaleX(-1);opacity:0;transition:opacity .4s var(--ease-out)">
+          <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block"></video>
+          <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
         </div>
-        <div class="modal-body">
+        <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 55%, transparent), transparent 28%, transparent 52%, color-mix(in srgb, var(--text-primary) 70%, transparent))"></div>
+
+        <div style="position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 12px 0">
+          <div style="${GLASS};border-radius:999px;padding:8px 16px;min-width:0">
+            <h2 id="fc-title" data-fc="name" style="margin:0;font-size:15px;line-height:1.2;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bg-surface) !important"></h2>
+            <p style="margin:0;font-size:11px;${SOFT}">Form check</p>
+          </div>
+          <div style="display:flex;gap:8px;flex:none">
+            <button class="btn btn-ghost ${manual ? 'hidden' : ''}" data-fc="voice" aria-pressed="true" style="${GLASS};color:var(--bg-surface) !important;border-radius:999px;min-height:44px;padding:0 16px">Voice on</button>
+            <button class="btn btn-ghost" data-fc="close" aria-label="Close" style="${GLASS};color:var(--bg-surface) !important;border-radius:999px;min-height:44px;min-width:44px;padding:0">✕</button>
+          </div>
+        </div>
+
+        <div data-fc="hero" style="position:absolute;left:0;right:0;top:22%;padding:0 28px;text-align:center">
+          <p style="margin:0 0 10px;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-0.02em;text-wrap:balance">${manual ? 'Count this by hand' : 'Ready when you are'}</p>
+          <p style="margin:0;font-size:15px;line-height:1.5;${SOFT};text-wrap:balance">${trackLine(profile)}</p>
+        </div>
+
+        <div style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;${GLASS};border-radius:28px;padding:16px;box-shadow:var(--shadow-xl)">
           <div data-fc="intro">
-            <p style="margin:0 0 10px;font-size:14px;line-height:1.5">${profile.setup}</p>
-            ${manual ? '' : `<ol style="margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.6;color:var(--text-secondary)">
+            <p style="margin:0 0 10px;font-size:15px;line-height:1.5">${profile.setup}</p>
+            ${manual ? '' : `<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.6;${SOFT}">
               <li>Hold your starting position still for a second.</li>
               <li>Do your reps at your own pace. Stop if anything hurts.</li>
-            </ol>`}
+            </ol>
+            <p style="margin:0 0 14px;font-size:12px;line-height:1.5;${SOFT}">The camera is read on this phone only. Nothing is recorded, uploaded or saved. This is a guide, not a medical measurement.</p>`}
           </div>
-          <p data-fc="privacy" class="${manual ? 'hidden' : ''}" style="margin:0;font-size:12px;line-height:1.5;color:var(--text-secondary)">
-            The camera is read on this phone only. Nothing is recorded, uploaded or saved. This is a guide, not a medical measurement.
-          </p>
-          <div data-fc="stage" class="hidden" style="position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3;margin:0 auto">
-            <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)"></video>
-            <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)"></canvas>
-          </div>
-          <div data-fc="stats" class="hidden" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px">
-            <div style="display:flex;align-items:baseline;gap:8px">
-              <span data-fc="reps" style="font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;display:inline-block">0</span>
-              <span style="font-size:14px;color:var(--text-secondary)">reps</span>
+          <div data-fc="live" class="hidden" style="display:flex;align-items:center;gap:14px">
+            <div style="position:relative;width:104px;height:104px;flex:none">
+              <canvas data-fc="ring" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                <span data-fc="reps" aria-label="Reps counted" style="font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums">0</span>
+                <span style="font-size:11px;${SOFT}">reps</span>
+              </div>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-              <span data-fc="badge" class="badge badge-dot badge-pending">Get in position</span>
-              <span data-fc="angle" style="font-size:13px;font-variant-numeric:tabular-nums;color:var(--text-secondary)"></span>
+            <div data-fc="meta" style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                <span data-fc="badge" class="badge badge-dot" style="${BADGE_WAIT}">Get in position</span>
+                <span data-fc="angle" style="font-size:13px;font-variant-numeric:tabular-nums;${SOFT}"></span>
+              </div>
+              <canvas data-fc="graph" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px"></canvas>
             </div>
           </div>
-          <div data-fc="graphwrap" class="hidden" style="margin-top:12px;border:1px solid var(--border-default);border-radius:12px;background:var(--bg-sunken);overflow:hidden">
-            <div style="display:flex;justify-content:space-between;gap:8px;padding:8px 12px 0;font-size:12px;color:var(--text-secondary)">
-              <span data-fc="graphlabel">Movement, last ${GRAPH_SECONDS} seconds</span>
-              <span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:10px;height:10px;border-radius:3px;background:var(--nc-teal);opacity:.3"></span>start position</span>
-            </div>
-            <canvas data-fc="graph" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px"></canvas>
+          <p data-fc="status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.45;min-height:1.45em"></p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+            ${manual ? '' : `<button class="btn btn-primary hidden" data-fc="use" style="flex:1 1 100%;min-height:48px;border-radius:999px">Use reps</button>`}
+            <button class="btn btn-ghost" data-fc="close" data-dismiss style="flex:1 1 120px;min-height:48px;border-radius:999px;color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--bg-surface) 30%, transparent)">${manual ? 'Close' : 'Cancel'}</button>
+            ${manual ? '' : `<button class="btn btn-primary" data-fc="start" style="flex:1 1 160px;min-height:48px;border-radius:999px">Start camera</button>
+            <button class="btn btn-primary hidden" data-fc="stop" style="flex:1 1 160px;min-height:48px;border-radius:999px">Stop</button>`}
           </div>
-          <p data-fc="status" role="status" aria-live="polite" style="margin:12px 0 0;font-size:15px;line-height:1.45;min-height:2.9em"></p>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-ghost" data-fc="close" data-dismiss>${manual ? 'Close' : 'Cancel'}</button>
-          ${manual ? '' : `<button class="btn btn-primary" data-fc="start">Start camera</button>
-          <button class="btn btn-primary hidden" data-fc="stop">Stop</button>
-          <button class="btn btn-primary hidden" data-fc="use">Use reps</button>`}
         </div>
       </div>`;
     modal.querySelector('[data-fc="name"]').textContent = exerciseName || 'Exercise';
@@ -171,12 +189,14 @@
     const opener = document.activeElement;
     document.body.appendChild(modal);
     const q = (k) => modal.querySelector(`[data-fc="${k}"]`);
-    const video = q('video'), canvas = q('canvas'), graph = q('graph'), graphWrap = q('graphwrap');
+    const video = q('video'), canvas = q('canvas'), graph = q('graph'), ring = q('ring'), stage = q('stage');
     const dismiss = modal.querySelector('[data-dismiss]');
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
-    let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1;
-    let colors = null, cueFilter = null, history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0;
+    let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1, voiceOn = true;
+    let colors = null, cueFilter = null, history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0, shownProgress = 0, pulseUntil = 0;
+    const hasVoice = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    if (!hasVoice) q('voice').classList.add('hidden');
 
     const stopCamera = () => {
       running = false;
@@ -187,7 +207,9 @@
     const close = () => {
       closed = true;
       stopCamera();
+      if (hasVoice) window.speechSynthesis.cancel();
       document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('resize', fitAll);
       modal.remove();
       if (opener && document.contains(opener)) opener.focus();   // hand focus back to the button that opened the dialog
     };
@@ -195,46 +217,78 @@
     const onHide = () => { if (document.hidden && running) finishRun(); };
     document.addEventListener('visibilitychange', onHide);
 
+    // Canvases draw in CSS pixels; this keeps them sharp on high-density screens.
+    function prep(cv) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+    const fitAll = () => { [canvas, graph, ring].forEach((cv) => { if (cv.clientWidth) prep(cv); }); };
+    window.addEventListener('resize', fitAll);
+
+    // Landmarks are 0..1 over the whole camera frame; the video is cropped to fill the screen, so map them the same way.
+    function frameToScreen(w, h) {
+      const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+      const scale = Math.max(w / vw, h / vh), dw = vw * scale, dh = vh * scale;
+      const ox = (w - dw) / 2, oy = (h - dh) / 2;
+      return (p) => [ox + p.x * dw, oy + p.y * dh];
+    }
+
     // Soft bones for the whole body, with the joint being counted lit in the accent colour.
     function drawBody(lm, points) {
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const { ctx, w, h } = prep(canvas);
       if (!lm) return;
-      const u = canvas.width / 320;
-      const px = (p) => [p.x * canvas.width, p.y * canvas.height];
+      const px = frameToScreen(w, h);
       const seen = (i) => lm[i] && (lm[i].visibility || 0) >= 0.5;
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       const path = (idx) => { ctx.beginPath(); idx.forEach((i, n) => { const [x, y] = px(lm[i]); if (n) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); };
-      ctx.shadowColor = colors.ink; ctx.shadowBlur = 6 * u;                 // a soft shadow keeps the bones readable on any background
-      ctx.strokeStyle = colors.paper; ctx.lineWidth = 3 * u; ctx.globalAlpha = 0.9;
+      ctx.shadowColor = colors.ink; ctx.shadowBlur = 6;                      // a soft shadow keeps the bones readable on any background
+      ctx.strokeStyle = colors.paper; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
       BONES.forEach((b) => { if (seen(b[0]) && seen(b[1])) path(b); });
       ctx.fillStyle = colors.paper;
-      [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((i) => { if (seen(i)) { const [x, y] = px(lm[i]); ctx.beginPath(); ctx.arc(x, y, 3.2 * u, 0, Math.PI * 2); ctx.fill(); } });
+      [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((i) => { if (seen(i)) { const [x, y] = px(lm[i]); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); } });
       ctx.globalAlpha = 1; ctx.shadowBlur = 0;
       if (!points || !points.every(seen)) return;
-      ctx.shadowColor = colors.accent; ctx.shadowBlur = 14 * u;             // the counted joint glows
-      ctx.strokeStyle = colors.accent; ctx.lineWidth = 5.5 * u; path(points);
-      ctx.fillStyle = colors.paper;
-      points.forEach((i) => { const [x, y] = px(lm[i]); ctx.beginPath(); ctx.arc(x, y, 6 * u, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 2.5 * u; ctx.strokeStyle = colors.accent; ctx.stroke(); });
+      ctx.shadowColor = colors.accent; ctx.shadowBlur = 16;                  // the counted joint glows
+      ctx.strokeStyle = colors.accent; ctx.lineWidth = 6; path(points);
+      points.forEach((i) => { const [x, y] = px(lm[i]); ctx.fillStyle = colors.paper; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = colors.accent; ctx.stroke(); });
       ctx.shadowBlur = 0;
     }
 
-    // The counted angle over the last few seconds: a smooth line over a shaded "starting zone", a ring for every rep.
+    // A ring around the rep count that fills as you move away from the start and empties as you return.
+    function drawRing(now, progress) {
+      const { ctx, w, h } = prep(ring);
+      if (!w) return;
+      const cx = w / 2, cy = h / 2, r = w / 2 - 7, start = -Math.PI / 2;
+      ctx.lineCap = 'round'; ctx.lineWidth = 8;
+      ctx.globalAlpha = now < pulseUntil ? 0.5 : 0.22; ctx.strokeStyle = now < pulseUntil ? colors.accent : colors.paper;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      shownProgress += (progress - shownProgress) * (reduceMotion ? 1 : 0.3);
+      if (shownProgress < 0.01) return;
+      ctx.strokeStyle = colors.accent; ctx.shadowColor = colors.accent; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(cx, cy, r, start, start + shownProgress * Math.PI * 2); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // The counted angle over the last few seconds: a smooth line over a shaded start zone, a ring for every rep.
     function drawGraph(now, guides) {
-      const ctx = graph.getContext('2d');
-      const w = graph.width, h = graph.height, dpr = h / GRAPH_HEIGHT;
-      ctx.clearRect(0, 0, w, h);
-      if (history.length < 2) return;
+      const { ctx, w, h } = prep(graph);
+      if (!w || history.length < 2) return;
       const values = history.map((p) => p.v).concat(guides || []);
       let lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
       const pad = (hi - lo) * 0.15 || 5; lo -= pad; hi += pad;
       const X = (t) => w - ((now - t) / (GRAPH_SECONDS * 1000)) * w;
-      const Y = (v) => h - 8 * dpr - ((v - lo) / (hi - lo)) * (h - 16 * dpr);
+      const Y = (v) => h - 6 - ((v - lo) / (hi - lo)) * (h - 12);
       if (guides && guides.length === 3) {                                  // the band around the starting position; leaving it and coming back is a rep
-        ctx.globalAlpha = 0.1; ctx.fillStyle = colors.accent;
+        ctx.globalAlpha = 0.18; ctx.fillStyle = colors.accent;
         ctx.fillRect(0, Y(guides[2]), w, Y(guides[0]) - Y(guides[2]));
         ctx.globalAlpha = 1;
-      } else (guides || []).forEach((g) => { ctx.globalAlpha = 0.5; ctx.strokeStyle = colors.guide; ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(0, Y(g)); ctx.lineTo(w, Y(g)); ctx.stroke(); ctx.globalAlpha = 1; });
+      }
       const pts = history.map((p) => [X(p.t), Y(p.v)]);
       const curve = () => {
         ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
@@ -242,27 +296,29 @@
         ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
       };
       curve(); ctx.lineTo(pts[pts.length - 1][0], h); ctx.lineTo(pts[0][0], h); ctx.closePath();
-      ctx.globalAlpha = 0.14; ctx.fillStyle = colors.accent; ctx.fill(); ctx.globalAlpha = 1;
-      curve(); ctx.strokeStyle = colors.accent; ctx.lineWidth = 2.5 * dpr; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
-      ctx.fillStyle = colors.paper; ctx.lineWidth = 2 * dpr;
-      marks.forEach((m) => { ctx.beginPath(); ctx.arc(X(m.t), Y(m.v), 4.5 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
-      const last = pts[pts.length - 1];
-      ctx.fillStyle = colors.accent; ctx.beginPath(); ctx.arc(last[0] - 3 * dpr, last[1], 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.16; ctx.fillStyle = colors.accent; ctx.fill(); ctx.globalAlpha = 1;
+      curve(); ctx.strokeStyle = colors.accent; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.fillStyle = colors.paper; ctx.lineWidth = 2;
+      marks.forEach((m) => { ctx.beginPath(); ctx.arc(X(m.t), Y(m.v), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
     }
 
-    // The count nudges up when it changes; skipped for people who prefer reduced motion.
-    function showReps(n) {
+    // The count nudges up when it changes (skipped for reduced motion); a short buzz and a spoken number confirm each rep.
+    function showReps(n, now) {
       const el = q('reps');
       if (el.textContent === String(n)) return;
       el.textContent = String(n);
-      if (n > 0 && !reduceMotion && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      if (n <= 0) return;
+      pulseUntil = now + 450;
+      if (!reduceMotion && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      if (navigator.vibrate) navigator.vibrate(30);
+      if (voiceOn && hasVoice) { window.speechSynthesis.cancel(); const u = new window.SpeechSynthesisUtterance(String(n)); u.rate = 1.1; window.speechSynthesis.speak(u); }
     }
 
     function showBadge(st) {
       const lost = st.cue === 'step_back' || st.cue === 'no_body';
-      const [text, tone] = lost ? ['Cannot see you', 'badge-pending'] : (st.ready ? ['Counting', 'badge-active'] : ['Get in position', 'badge-pending']);
+      const [text, tone] = lost ? ['Cannot see you', BADGE_WAIT] : (st.ready ? ['Counting', BADGE_OK] : ['Get in position', BADGE_WAIT]);
       const el = q('badge');
-      if (el.textContent !== text) { el.textContent = text; el.className = `badge badge-dot ${tone}`; }
+      if (el.textContent !== text) { el.textContent = text; el.style.cssText = tone; }
     }
 
     function track(st, now) {
@@ -282,10 +338,9 @@
         const lm = res && res.landmarks && res.landmarks[0];
         const st = counter.push(lm, aspect);
         if (typeof window.FormCheckTrace === 'function') window.FormCheckTrace(st);   // numbers only; the local test page uses it
-        showReps(st.reps);
+        showReps(st.reps, now);
         showBadge(st);
         q('angle').textContent = st.angle == null || !st.label ? '' : `${st.label} ${Math.round(st.angle)}${st.unit}`;
-        if (st.label) q('graphlabel').textContent = `${st.label}, last ${GRAPH_SECONDS} seconds`;
         if (st.ready && !wasReady) readyUntil = now + 2500;
         wasReady = st.ready;
         const cue = cueFilter(st.cue, now);
@@ -294,29 +349,33 @@
         if (lm) { lastDrawn = { lm, points: st.angle == null ? null : st.points }; lastSeen = now; }
         else if (now - lastSeen > 300) lastDrawn = null;   // keep the last pose for a moment so the overlay does not blink
         drawBody(lastDrawn && lastDrawn.lm, lastDrawn && lastDrawn.points);
+        drawRing(now, st.progress || 0);
         drawGraph(now, st.guides);
       }
       raf = requestAnimationFrame(() => tick(landmarker));
     }
 
+    const show = (k, on) => q(k).classList.toggle('hidden', !on);
+
     function finishRun() {
       stopCamera();
+      if (hasVoice) window.speechSynthesis.cancel();
+      stage.style.opacity = '0';
       drawBody(null);
-      q('stage').classList.add('hidden');   // the preview is blank once the camera stops; give the result the room
-      graphWrap.classList.add('hidden'); dismiss.classList.remove('hidden'); dismiss.textContent = 'Close';
       const s = counter.summary();
-      q('stop').classList.add('hidden');
-      q('start').classList.remove('hidden');
-      q('start').textContent = 'Try again';
+      show('stop', false); show('start', true); q('start').textContent = 'Try again'; q('start').style.flexBasis = '120px';
+      dismiss.classList.remove('hidden'); dismiss.textContent = 'Close';
+      show('meta', false); q('live').style.justifyContent = 'center';
       setStatus(_resultMessage(s));
-      if (s.reps > 0) { q('use').classList.remove('hidden'); q('use').textContent = `Use ${s.reps} reps`; q('use').dataset.reps = String(s.reps); }
-      else q('use').classList.add('hidden');
+      const use = q('use');
+      show('use', s.reps > 0);
+      if (s.reps > 0) { use.textContent = `Use ${s.reps} reps`; use.dataset.reps = String(s.reps); }
     }
 
     async function start() {
-      q('use').classList.add('hidden');
+      show('use', false);
       q('start').disabled = true;
-      setStatus('Starting the camera…');
+      setStatus('Starting the camera. The first time can take a few seconds…');
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         if (closed) { stopCamera(); return; }   // dialog was closed while the permission prompt was open
@@ -324,23 +383,18 @@
         await video.play();
         const landmarker = await loadLandmarker();
         if (closed) { stopCamera(); return; }   // closed while the pose model was downloading
-        const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
-        aspect = vw / vh;
-        canvas.width = vw; canvas.height = vh;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        q('intro').classList.add('hidden'); q('privacy').classList.add('hidden'); dismiss.classList.add('hidden');
-        const stage = q('stage');
-        stage.style.aspectRatio = `${vw} / ${vh}`;                       // match the real camera so the overlay lines up
-        stage.style.width = `min(100%, ${Math.round(30 * aspect)}vh)`;   // never taller than about 30% of the screen, so the count, cues and graph stay in view
-        stage.classList.remove('hidden'); q('stats').classList.remove('hidden'); graphWrap.classList.remove('hidden');
-        graph.width = Math.max(1, Math.round(graph.clientWidth * dpr)); graph.height = GRAPH_HEIGHT * dpr;
+        aspect = (video.videoWidth || 640) / (video.videoHeight || 480);
+        show('intro', false); show('hero', false); show('live', true); show('start', false); show('stop', true);
+        dismiss.classList.add('hidden'); show('meta', true); q('live').style.justifyContent = '';
+        stage.style.opacity = '1';
+        q('live').style.display = 'flex';
+        fitAll();
         colors = readColors(); cueFilter = createCueFilter();
-        history = []; marks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0;
+        history = []; marks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0; shownProgress = 0; pulseUntil = 0;
         counter = FormCheckEngine.createCounter(exerciseName);
         q('reps').textContent = '0'; q('angle').textContent = '';
-        q('badge').textContent = 'Get in position'; q('badge').className = 'badge badge-dot badge-pending';
+        q('badge').textContent = 'Get in position'; q('badge').style.cssText = BADGE_WAIT;
         setStatus(CUES.get_ready);
-        q('start').classList.add('hidden'); q('stop').classList.remove('hidden');
         running = true; lastTs = -1;
         tick(landmarker);
       } catch (e) {
@@ -363,6 +417,12 @@
     });
     modal.querySelectorAll('[data-fc="close"]').forEach((b) => b.addEventListener('click', close));
     if (profile.kind === 'manual') { dismiss.focus(); return; }
+    q('voice').addEventListener('click', () => {
+      voiceOn = !voiceOn;
+      q('voice').textContent = voiceOn ? 'Voice on' : 'Voice off';
+      q('voice').setAttribute('aria-pressed', String(voiceOn));
+      if (!voiceOn && hasVoice) window.speechSynthesis.cancel();
+    });
     q('start').addEventListener('click', start);
     q('start').focus();
     q('stop').addEventListener('click', finishRun);

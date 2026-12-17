@@ -216,6 +216,9 @@ test('the squat keeps its depth rule and exposes the same fields the dialog draw
   const st = c.push(pose(170), 1);
   assert.equal(st.joint, 'knee');
   assert.equal(st.guides.join(), '160,110');
+  assert.equal(st.progress, 0);                                  // standing tall: nothing to fill yet
+  const deep = run(c, Array(8).fill(105));
+  assert.ok(deep.progress > 0.9, `progress ${deep.progress}`);   // bending to depth fills the ring
   assert.equal(E.createCounter('Low Crab Hold'), null);
 });
 
