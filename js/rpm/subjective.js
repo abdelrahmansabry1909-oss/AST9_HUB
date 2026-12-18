@@ -25,7 +25,7 @@
       aim: 'Establish rapport, set expectations.',
       sub: 'Before clinical questions: make the patient feel safe, understood, and in control. Use eye contact, tonality, and empathy while keeping expert authority.',
       cite: 'NeuCore §2.1 · Aims 1–2',
-      fields: [{ kind: 'check', col: '_rapport_done', label: 'Rapport established — patient feels safe and in control.' }],
+      fields: [{ kind: 'check', col: '_rapport_done', label: 'Rapport established — patient feels safe and in control.', helper: 'A reminder for you. It is not saved with the assessment.' }],
     },
     {
       n: 2, key: 'internal',
@@ -177,7 +177,11 @@
     record:    {},          // local cache of the row
     saveTimer: null,
     saveStatus: 'idle',     // idle | saving | saved | error
+    retryTimer: null,
+    retryCount: 0,
   };
+  const MAX_SAVE_RETRIES = 3;
+  const RETRY_DELAY_MS = 5000;
 
   const SAVE_DEBOUNCE_MS = 600;
 
@@ -214,7 +218,7 @@
       text.textContent =
         s === 'saving' ? 'Saving…' :
         s === 'saved'  ? 'All changes saved' :
-        s === 'error'  ? 'Save failed — retrying' : 'Auto-save on';
+        s === 'error'  ? (state.retryCount < MAX_SAVE_RETRIES ? 'Not saved. Retrying…' : 'Not saved. Check your connection.') : 'Auto-save on';
     }
   }
 
@@ -295,9 +299,16 @@
 
     if (error) {
       console.error('[RPMSubjective] save failed:', error);
+      // Say "retrying" only when a retry is actually scheduled.
+      if (state.retryCount < MAX_SAVE_RETRIES) {
+        state.retryCount += 1;
+        clearTimeout(state.retryTimer);
+        state.retryTimer = setTimeout(_flushSave, RETRY_DELAY_MS);
+      }
       _setSaveStatus('error');
       return;
     }
+    state.retryCount = 0;
     _setSaveStatus('saved');
   }
 
@@ -316,7 +327,10 @@
       return `
         <label class="nc-w-check">
           <input type="checkbox" data-field="${f.col}" ${v ? 'checked' : ''}/>
-          <span class="nc-w-check-label">${escHtml(f.label)}</span>
+          <span>
+            <span class="nc-w-check-label">${escHtml(f.label)}</span>
+            ${f.helper ? `<span class="nc-w-check-helper">${escHtml(f.helper)}</span>` : ''}
+          </span>
         </label>`;
     }
 
@@ -355,15 +369,16 @@
     }
 
     if (f.kind === 'slider') {
-      const val = (typeof v === 'number') ? v : 5;
+      const isSet = typeof v === 'number';
+      const val = isSet ? v : 5;   // the thumb rests mid-scale, but nothing is saved until it is moved
       const ticks = f.ticks || [String(f.min), '', String(f.max)];
       return `
         <div class="nc-w-field nc-w-slider-wrap">
           <div class="nc-w-slider-head">
             <label class="nc-w-label" style="margin-bottom:0">${escHtml(f.label)}</label>
-            <span class="nc-w-slider-val" data-slider-val="${f.col}">${val}</span>
+            <span class="nc-w-slider-val" data-slider-val="${f.col}">${isSet ? val : 'Not set'}</span>
           </div>
-          <input class="nc-w-slider" type="range" min="${f.min}" max="${f.max}" value="${val}" data-slider="${f.col}"/>
+          <input class="nc-w-slider" type="range" min="${f.min}" max="${f.max}" value="${val}" data-slider="${f.col}"${isSet ? '' : ' aria-valuetext="Not set"'}/>
           <div class="nc-w-slider-ticks"><span>${escHtml(ticks[0])}</span><span>${escHtml(ticks[1])}</span><span>${escHtml(ticks[2])}</span></div>
         </div>`;
     }
@@ -459,9 +474,10 @@
             <span class="nc-wizard-step-num">Step ${state.step} <span class="nc-wizard-step-of">of ${total}</span></span>
             <span class="nc-wizard-cite">${escHtml(stepDef.cite)}</span>
           </div>
-          <div class="nc-wizard-save" id="nc-wizard-save"><span class="nc-wizard-save-dot"></span><span id="nc-wizard-save-text">Auto-save on</span></div>
+          <div class="nc-wizard-save" id="nc-wizard-save" role="status" aria-live="polite"><span class="nc-wizard-save-dot"></span><span id="nc-wizard-save-text">Auto-save on</span></div>
         </div>
-        <div class="nc-wizard-progress"><div class="nc-wizard-progress-fill" style="width:${pct}%"></div></div>
+        <ol class="nc-wizard-dots" aria-label="Steps">${STEPS.map((s, i) => `<li><button type="button" class="nc-wizard-dot${i + 1 === state.step ? ' is-current' : i + 1 < state.step ? ' is-past' : ''}" data-step="${i + 1}" aria-label="Step ${i + 1} of ${total}: ${escHtml(s.aim)}"${i + 1 === state.step ? ' aria-current="step"' : ''}></button></li>`).join('')}</ol>
+        <div class="nc-wizard-progress" role="progressbar" aria-label="Subjective assessment progress" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${state.step}"><div class="nc-wizard-progress-fill" style="width:${pct}%"></div></div>
 
         <div class="nc-wizard-step active">
           <h3 class="nc-wizard-aim">${escHtml(stepDef.aim)}</h3>
@@ -582,6 +598,7 @@
       el.addEventListener('input', () => {
         const v = parseInt(el.value, 10);
         state.record[col] = v;
+        el.removeAttribute('aria-valuetext');
         const out = $(`[data-slider-val="${col}"]`);
         if (out) out.textContent = v;
         _scheduleSave();
@@ -600,16 +617,37 @@
     });
 
     // Nav
+    document.querySelectorAll('.nc-wizard-dot').forEach((b) => b.addEventListener('click', () => goToStep(Number(b.dataset.step))));
     $('#nc-w-prev')?.addEventListener('click', () => goToStep(state.step - 1));
     $('#nc-w-next')?.addEventListener('click', () => goToStep(state.step + 1));
     $('#nc-w-finalize')?.addEventListener('click', () => finalize());
   }
 
+  // Text typed into a chip box but not yet confirmed with Enter or a comma belongs to the answer; move it into the
+  // record before the screen changes, or it is lost.
+  function _commitPendingChips() {
+    $$('[data-chips]').forEach((box) => {
+      const input = box.querySelector('.nc-w-chip-input');
+      const v = input && input.value.trim();
+      if (!v) return;
+      const col = box.dataset.chips;
+      state.record[col] = _mergeValue(Array.isArray(state.record[col]) ? state.record[col] : [], [v]);
+      input.value = '';
+      _scheduleSave();
+    });
+  }
   function goToStep(n) {
+    _commitPendingChips();
     const total = STEPS.length;
     state.step = Math.max(1, Math.min(n, total));
     _render();
     _flushSave();
+    // A new step opens at its heading, with focus there: keyboard and screen-reader users are not dropped on the page
+    // body, and a phone is not left scrolled past the top of the step. (Chip and row edits re-render without this.)
+    const aim = $('.nc-wizard-aim');
+    if (aim) { aim.setAttribute('tabindex', '-1'); aim.focus({ preventScroll: true }); }
+    const wiz = $('.nc-wizard');
+    if (wiz && wiz.scrollIntoView) wiz.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   // ───────────────────────────────────────────────────────────
@@ -677,10 +715,17 @@
       return;
     }
 
+    // Switching client: save what is pending for the previous one, and replace its form at once so nothing can be
+    // typed into it (those edits had no row to save to and were dropped).
+    if (state.rowId && state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; await _flushSave(); }
+    clearTimeout(state.retryTimer);
+    state.retryCount = 0;
     state.clientId = clientId;
     state.rowId = null;
     state.record = {};
     state.step = 1;
+    const loadingRoot = $('#nc-wizard-root');
+    if (loadingRoot) loadingRoot.innerHTML = '<div class="nc-subj-no-client"><p>Loading…</p></div>';
 
     try {
       await _loadOrCreate();
@@ -710,7 +755,7 @@
     root.innerHTML = `
       <div class="nc-subj-no-client">
         <span class="nc-w-empty-icon">⚠</span>
-        <p style="color:#FCA5A5">${escHtml(msg)}</p>
+        <p style="color:var(--rose-700)">${escHtml(msg)}</p>
       </div>
     `;
   }
@@ -721,6 +766,7 @@
   async function finalize() {
     if (!state.rowId) return null;
     const sbc = _sb();
+    _commitPendingChips();
     if (state.saveTimer) { clearTimeout(state.saveTimer); await _flushSave(); }
 
     const { error } = await sbc
@@ -732,6 +778,9 @@
       if (typeof Dashboard !== 'undefined') Dashboard.toast?.('Could not finalize — please retry', 'error');
       return null;
     }
+    // Keep the local copy in step with the database: every later save sends this record, and it used to send
+    // status 'draft', which silently reopened a finalized assessment.
+    state.record.status = 'complete';
     if (typeof Dashboard !== 'undefined') Dashboard.toast?.('Subjective assessment finalized ✓', 'success');
     return state.rowId;
   }
@@ -742,11 +791,31 @@
   // existing debounced save; never finalizes. UI-only keys (leading _)
   // are ignored. Re-renders the active pane so applied values show.
   // ───────────────────────────────────────────────────────────
+  // Merge one suggested value into what the coach already has, so "Apply all" never throws their own words away:
+  // text is appended (unless already there), chips and rows are added without duplicates, and a number, flag or
+  // object the coach already set is kept.
+  const _isBlank = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+  function _mergeValue(existing, incoming) {
+    if (_isBlank(incoming)) return existing;
+    if (_isBlank(existing)) return incoming;
+    if (typeof existing === 'string' && typeof incoming === 'string') {
+      const have = existing.trim();
+      if (have.toLowerCase().includes(incoming.trim().toLowerCase())) return existing;
+      return have + '\n\n' + incoming.trim();
+    }
+    if (Array.isArray(existing) && Array.isArray(incoming)) {
+      const key = (x) => (typeof x === 'string' ? x.trim().toLowerCase() : JSON.stringify(x));
+      const seen = new Set(existing.map(key));
+      return existing.concat(incoming.filter((x) => !seen.has(key(x))));
+    }
+    return existing;
+  }
   function applyDraft(partial) {
     if (!partial || typeof partial !== 'object') return;
+    _commitPendingChips();
     Object.keys(partial).forEach((k) => {
       if (k.startsWith('_')) return;
-      state.record[k] = partial[k];
+      state.record[k] = _mergeValue(state.record[k], partial[k]);
     });
     _scheduleSave();
     if (state.mode === 'osullivan') _render();
@@ -765,6 +834,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', _wireModeToggle);
+  // A pending debounced save must not be lost when the tab is hidden or closed.
+  function _flushIfPending() {
+    if (state.rowId && state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; _flushSave(); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) _flushIfPending(); });
+  window.addEventListener('pagehide', _flushIfPending);
 
   // ───────────────────────────────────────────────────────────
   // Expose
@@ -775,6 +850,7 @@
     savePartial,
     applyDraft,
     finalize,
+    _mergeValue,   // pure; exposed for tests
     // Read-only state for debugging
     _state: () => ({ ...state }),
   };
