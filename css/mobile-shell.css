@@ -34,6 +34,13 @@
   body.nc-client .main-content {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
+  /* styles.css forces the legacy bar on with `display:flex !important` at this width, which beat the plain rule above, so
+     clients saw two bottom bars. Same weight, scoped to the client lane only. The bar is not toggled by any script. */
+  body.nc-client .mobile-bottom-nav { display: none !important; }
+  /* styles.css also forces `padding-bottom: 84px !important` here, which dropped the phone's safe-area inset. */
+  body.nc-client .main-content { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  /* The tab bar is z-index 1000, above generic modals (900), so a modal's buttons sat under it. */
+  body.nc-client .modal-overlay { z-index: 1100; }
 }
 
 /* A tab: large touch target, icon over label. */

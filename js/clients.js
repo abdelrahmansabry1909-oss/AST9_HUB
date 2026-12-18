@@ -55,10 +55,10 @@ const Clients = (() => {
             </div>
           </div>
         </td>
-        <td><span class="mono" style="font-size:12px">${c.email}</span></td>
-        <td><span class="badge ${phaseCls}">${c.current_phase || 'Phase 1'}</span></td>
-        <td>${subBadge}</td>
-        <td style="font-size:12px;color:var(--text-tertiary)">${coachName}</td>
+        <td data-label="Email"><span class="mono" style="font-size:12px">${c.email}</span></td>
+        <td data-label="Phase"><span class="badge ${phaseCls}">${c.current_phase || 'Phase 1'}</span></td>
+        <td data-label="Subscription">${subBadge}</td>
+        <td data-label="Coach" style="font-size:12px;color:var(--text-tertiary)">${coachName}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button class="btn btn-ghost btn-xs" onclick="Dashboard.showSection('new-session'); setTimeout(()=>{document.getElementById('ns-name').value='${_esc(c.full_name||'')}';document.getElementById('ns-phase').value='${c.current_phase||'Phase 1'}'},100)">+ Session</button>
@@ -276,7 +276,7 @@ const Clients = (() => {
     if (!body) return null;
     banner = document.createElement('div');
     banner.setAttribute('data-pu-top-banner', '1');
-    banner.style.cssText = 'display:none;margin:0 0 14px;padding:12px 14px;border-radius:10px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);font-size:12px;color:#f59e0b;line-height:1.5';
+    banner.style.cssText = 'display:none;margin:0 0 14px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--amber) 10%,transparent);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);font-size:12px;color:var(--amber);line-height:1.5';
     banner.innerHTML = '<b>Already at top phase.</b> This client is on Phase 3 — nothing to upgrade.';
     body.prepend(banner);
     return banner;
@@ -839,17 +839,17 @@ const Clients = (() => {
       ? `<span class="badge ${r.effective_status === 'expired' ? 'badge-expired' : 'badge-pending'}">${r.effective_status === 'expired' ? 'Expired' : 'Grace'}</span>` : '';
     const nm = _esc(name);
     return `
-      <div style="display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--border,rgba(255,255,255,.08));border-radius:12px;background:var(--surface-2,rgba(255,255,255,.02))">
-        <div class="avatar" style="flex:0 0 auto">${(name || '?')[0].toUpperCase()}</div>
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-weight:600;font-size:13px;color:var(--text-primary)">${nm}</span>
+      <div class="nc-attn-row">
+        <div class="avatar">${(name || '?')[0].toUpperCase()}</div>
+        <div class="nc-attn-main">
+          <div class="nc-attn-title">
+            <span class="nc-attn-name">${nm}</span>
             <span class="badge ${head.cls}">${head.label}</span>${subChip}
           </div>
-          <div style="font-size:12px;color:var(--text-secondary,#94A3B8);margin-top:2px">${_esc(_attnReason(r))}</div>
-          <div style="font-size:11px;color:var(--text-tertiary);margin-top:1px">${_esc(recency)}</div>
+          <div class="nc-attn-reason">${_esc(_attnReason(r))}</div>
+          <div class="nc-attn-recency">${_esc(recency)}</div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto">
+        <div class="nc-attn-actions">
           <button class="btn btn-ghost btn-xs" onclick="Clients.openRecovery('${r.client_id}','${nm}')">◉ Recovery</button>
           <button class="btn btn-ghost btn-xs" onclick="Clients.nudgeClient('${r.client_id}','${nm}')">✉ Nudge</button>
           <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${r.client_id}'; Dashboard.showSection('workout-history')" title="Review their recent workouts">◐ Program</button>
@@ -875,15 +875,15 @@ const Clients = (() => {
   // Facets overlap by design (a client can be at-risk AND churning).
   function _attnSummary(rows) {
     const facets = [
-      { key: 'regressing', label: 'Regressing', color: '#F5426C', n: rows.filter((r) => r.pulse_status === 'regressing').length },
-      { key: 'at_risk',    label: 'At risk',    color: '#F59E0B', n: rows.filter((r) => r.pulse_status === 'at_risk').length },
-      { key: 'churn',      label: 'Churn risk', color: '#D4AF37', n: rows.filter((r) => r.churn_risk).length },
-      { key: 'lapsed',     label: 'Lapsed plan',color: '#94A3B8', n: rows.filter((r) => r.effective_status === 'grace' || r.effective_status === 'expired').length },
+      { key: 'regressing', label: 'Regressing', color: 'var(--rose-700, #BE123C)', n: rows.filter((r) => r.pulse_status === 'regressing').length },
+      { key: 'at_risk',    label: 'At risk',    color: 'var(--amber-700, #B45309)', n: rows.filter((r) => r.pulse_status === 'at_risk').length },
+      { key: 'churn',      label: 'Churn risk', color: 'var(--gold-700, #8A6D1F)', n: rows.filter((r) => r.churn_risk).length },
+      { key: 'lapsed',     label: 'Lapsed plan',color: 'var(--text-tertiary)', n: rows.filter((r) => r.effective_status === 'grace' || r.effective_status === 'expired').length },
     ].filter((f) => f.n > 0);
     if (!facets.length) return '';
     return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${
       facets.map((f) => `<span style="display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
-        background:rgba(255,255,255,.03);border:1px solid var(--border,rgba(255,255,255,.08));font-size:11.5px;font-weight:600;color:var(--text-secondary,#94A3B8)">
+        background:var(--bg-raised);border:1px solid var(--border-subtle);font-size:11.5px;font-weight:600;color:var(--text-secondary)">
         <span style="width:8px;height:8px;border-radius:50%;background:${f.color}"></span>${f.label}
         <b style="color:var(--text-primary)">${f.n}</b></span>`).join('')
     }</div>`;
@@ -892,7 +892,7 @@ const Clients = (() => {
   function _attnEmpty() {
     return `<div class="card" style="padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px">
       <span style="font-size:15px;color:var(--lime,#14B8A6)">✓</span>
-      <span style="font-size:13px;color:var(--text-secondary,#94A3B8)">All clients look on track — nothing needs attention right now.</span></div>`;
+      <span style="font-size:13px;color:var(--text-secondary)">All clients look on track — nothing needs attention right now.</span></div>`;
   }
 
   // Renders the pulse triage panel. Default (no args) targets the Clients
@@ -953,7 +953,7 @@ const Clients = (() => {
           <span style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-tertiary)">Needs Attention</span>
           <span class="badge badge-pending">${rows.length} client${rows.length === 1 ? '' : 's'}</span>
         </div>`}
-        <div style="font-size:13px;color:var(--text-secondary,#94A3B8);margin-bottom:12px">Start with <b style="color:var(--text-primary)">${_esc(topName)}</b> — highest priority today.</div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Start with <b style="color:var(--text-primary)">${_esc(topName)}</b> — highest priority today.</div>
         ${_attnSummary(rows)}
         <div style="display:flex;flex-direction:column;gap:8px">
           ${shown.map((r) => _attnRow(r, nameMap[r.client_id] || '—')).join('')}
