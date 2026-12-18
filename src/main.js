@@ -4,6 +4,9 @@
 // wires assessment form inputs to joint colors, and powers the Generate flow.
 
 import * as THREE from 'three';
+import { cleanJointData } from './neucore/core/jointData.js';
+import { JointPicker } from './neucore/panels/JointPicker.js';
+import { nameObjectiveControls } from './neucore/core/controlNames.js';
 import { BodyCanvas }       from './neucore/core/BodyCanvas.js';
 import { GLBSkeleton }      from './neucore/skeleton/GLBSkeleton.js';
 import { ObjectiveSync }    from './neucore/core/ObjectiveSync.js';
@@ -36,7 +39,9 @@ THREE.Cache.enabled = true;
 window.LoadVisualizer    = LoadVisualizer;
 window.deriveLoadProfile = deriveLoadProfile;
 window.ClientCharts      = ClientCharts;
-window.NC_ZONES          = ZONES;   // E5 — client body-story replay (clientProgress.js)
+window.NC_ZONES          = ZONES;
+// The save in js/dashboard.js reads the body-map panel's answers through this (a tidied copy; the live store is never exposed).
+window.NeuCoreJointData  = () => cleanJointData(assessStore);   // E5 — client body-story replay (clientProgress.js)
 
 // ── State ────────────────────────────────────────────────────────
 let mainCanvas    = null;
@@ -56,6 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // (after ObjectiveSync bound its per-element listeners); independent of the
   // 3D layer so the fields stay usable even if WebGL/the glb never loads.
   const assessGrid = document.querySelector('#tab-objective .assess-grid');
+  // Accessible names first: they read the cards where they sit in the markup, before the stage restaging moves them.
+  nameObjectiveControls(document);
   if (assessGrid) zoneStage = new ZoneStage({ grid: assessGrid });
   _initMainSkeleton();
   _initObjectiveSidebar();
@@ -154,35 +161,95 @@ function _initMainSkeleton() {
   };
 }
 
+// Light "clinical studio" look for the Objective body map: warm bone on the
+// porcelain backdrop (the dark void is for the original dark theme only).
+const STUDIO_BONE = { base: 0xC4B89C, deep: 0x5F6560 };
+function _applyStudioLook(skeleton, canvas) {
+  const u = skeleton?._boneMat?.uniforms;
+  if (!u) return;
+  // The edge tint and the joint rings come from the theme, so they follow the product colour.
+  const cs = getComputedStyle(document.body);
+  const accent = (cs.getPropertyValue('--nc-indigo') || '#10B981').trim();   // soft edge light
+  const ink    = (cs.getPropertyValue('--nc-teal') || '#043927').trim();     // joint rings: deep green reads crisply on pale bone
+  // Preferred: physical bone lit by a soft room. If that can't be set up, the shader look still works.
+  let physical = false;
+  try { physical = canvas.applyStudioPhysicalLook(skeleton, STUDIO_BONE.base, STUDIO_BONE.deep); }
+  catch (err) { console.warn('[NeuCore] physical bone look unavailable, using shader look:', err); }
+  if (!physical) {
+    u.studio.value = 1;
+    u.baseColor.value.set(STUDIO_BONE.base);
+    u.deepColor.value.set(STUDIO_BONE.deep);
+    u.rimColor.value.set(accent);
+  }
+  skeleton.jointMeshes.forEach((mesh) => {
+    mesh.material.uniforms.studio.value = 1;
+    mesh.material.uniforms.calm.value = canvas._reduceMotion ? 1 : 0;
+    mesh.material.uniforms.hotspotColor.value.set(ink);
+  });
+  skeleton._studioRest = new THREE.Color(ink);
+  skeleton._noFloat = canvas._reduceMotion;   // reduced motion: no idle float
+  skeleton._studioHotspots = true;   // BodyCanvas keeps the markers a steady on-screen size
+}
+
+// Stop rendering while the canvas can't be seen (another tab, another section,
+// scrolled away, hidden browser tab). The scene is bloom-free but still ~100k
+// triangles, and it used to redraw at 60 fps even with display:none.
+function _renderOnlyWhenVisible(canvas, el) {
+  let onScreen = true;
+  const sync = () => (onScreen && !document.hidden ? canvas.resume() : canvas.pause());
+  const observer = new IntersectionObserver((entries) => {
+    onScreen = entries[entries.length - 1].isIntersecting;
+    sync();
+  });
+  observer.observe(el);
+  document.addEventListener('visibilitychange', sync);
+  // Returns a function that stops watching, for when the canvas is thrown away (a failed load).
+  return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync); };
+}
+
 // ── 2. Objective-tab sidebar skeleton ────────────────────────────
 function _initObjectiveSidebar() {
   const objBtn = document.querySelector('[data-tab="tab-objective"]');
   const objTab = document.getElementById('tab-objective');
-  if (!objBtn || !objTab) return;
+  const sideWrap = document.getElementById('neucore-body-canvas');
+  if (!objBtn || !objTab || !sideWrap) return;
 
   let sideCanvas = null;
+  let sizeWatch = null;
+  let painBound = false;
 
   const initSide = () => {
-    const sideWrap = document.getElementById('neucore-body-canvas');
-    if (!sideWrap || sideCanvas || sideWrap.clientWidth === 0) return;
+    // Zero width = the tab or section is still hidden. Never give up here:
+    // the size watcher below calls us again the moment the box gets a size.
+    if (sideCanvas || sideWrap.clientWidth === 0) return;
+    sizeWatch?.disconnect();
     sideWrap.style.position = 'relative';
     if (!BodyCanvas.isSupported()) {
       sideWrap.innerHTML = `<div style="font-size:12px;">3D view isn't available on this device</div>`;
       return;
     }
-    sideCanvas = new BodyCanvas(sideWrap);
+    const studio = document.body.matches('.nc-bright:not(.nc-client)');   // same lane as the CSS
+    if (studio) sideWrap.classList.add('nc-studio');
+    const canvas = sideCanvas = new BodyCanvas(sideWrap, studio ? { environment: 'studio' } : {});
+    const stopWatching = _renderOnlyWhenVisible(canvas, sideWrap);
 
     const loader = _skeletonLoader('Loading anatomy');
     sideWrap.appendChild(loader);
 
     const sideSkel = new GLBSkeleton(sideCanvas.scene);
-    sideSkel.build()
-      .then(() => {
-        loader.remove();
+    // Two outcomes, handled apart: the model failing to BUILD offers a retry; a failure while WIRING the
+    // finished map (panel, form sync, zones) is logged and the map stays, because a retry would add a second
+    // panel and zone director with duplicate listeners.
+    const onBuilt = () => {
+      loader.remove();
+      try {
+        if (studio) _applyStudioLook(sideSkel, canvas);
         const sideFX = new FXLayer(sideCanvas, sideSkel);
         sideCanvas._skeleton = sideSkel;
         sideCanvas._fxLayer  = sideFX;
         new AssessmentPanel(sideWrap, sideSkel, assessStore, sideWrap.parentNode);
+        // Keyboard and screen-reader route to the same panel the canvas click opens.
+        new JointPicker({ after: sideWrap, canvas: sideCanvas, skeleton: sideSkel });
         // Two-way bind the Objective form to this body map.
         if (objectiveSync) objectiveSync.setSkeleton(sideSkel);
         // E2 — anatomy-zone navigation. Self-guards: no rail root in the
@@ -195,21 +262,42 @@ function _initObjectiveSidebar() {
           // E3 — one state machine: stage ↔ rail ↔ camera.
           if (zoneStage) zoneStage.connect(window._zoneDirector);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
+        console.error('[NeuCore] objective map loaded but its wiring failed:', err);
+      }
+    };
+    const onBuildFailed = (err) => {
         console.error('[NeuCore] objective skeleton load failed:', err);
-        loader.innerHTML = '<div style="color:#FF6B6B;font-size:12px;">3D anatomy failed to load</div>';
-      });
+        // Free the half-built scene and let the coach retry in place.
+        stopWatching();
+        try { sideSkel.destroy?.(); } catch { /* half-built */ }
+        canvas.destroy();
+        sideCanvas = null;
+        sideWrap.classList.remove('nc-studio');
+        if (!loader.isConnected) sideWrap.appendChild(loader);
+        loader.innerHTML = `
+          <div style="font-size:12px;">3D anatomy didn't load</div>
+          <button type="button" class="btn btn-secondary" style="pointer-events:auto;min-height:44px">Try again</button>`;
+        loader.querySelector('button').addEventListener('click', () => { loader.remove(); initSide(); });
+    };
+    sideSkel.build().then(onBuilt, onBuildFailed);
 
     // Keep the main dashboard skeleton in sync with assessment changes
-    bus.on('assess:painChange', ({ jointKey, value, color }) => {
-      mainSkeleton?.setJointPain(jointKey, value, color);
-    });
+    if (!painBound) {
+      painBound = true;
+      bus.on('assess:painChange', ({ jointKey, value, color }) => {
+        mainSkeleton?.setJointPain(jointKey, value, color);
+      });
+    }
   };
 
-  // Let the tab handler expose its layout box before attempting initialization.
+  // Start as soon as the box has a real size, however the coach got here
+  // (tab click, section switch, restored session). A single click + one frame
+  // guess used to miss, leaving the map blank until the tab was clicked again.
+  sizeWatch = new ResizeObserver(initSide);
+  sizeWatch.observe(sideWrap);
   objBtn.addEventListener('click', () => requestAnimationFrame(initSide));
-  if (objTab.classList.contains('active')) initSide();
+  initSide();
 }
 
 // Helper to get active client

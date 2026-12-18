@@ -20,6 +20,9 @@ export class PopPanel {
     const el = document.createElement('div');
     el.className = 'pop-panel';
     el.dataset.joint = jointKey;
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', `${JOINT_LABELS[jointKey] ?? jointKey} assessment`);
+    this._returnFocusTo = document.activeElement;
     el.style.cssText = `
       position: relative;
       margin-top: 12px;
@@ -44,12 +47,16 @@ export class PopPanel {
     });
 
     this._bindPanelEvents(el, jointKey);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); bus.emit('joint:deselect', { jointKey }); }
+    });
 
     // Trigger spring animation and bring into view if below fold
     requestAnimationFrame(() => {
       el.style.transform = 'translateY(0) scale(1)';
       el.style.opacity   = '1';
       try {
+        el.querySelector('[data-pop-focus]')?.focus({ preventScroll: true });   // keyboard users land in the panel
         el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } catch (e) { /* non-fatal */ }
     });
@@ -61,8 +68,11 @@ export class PopPanel {
     el.style.transform = 'translateY(10px) scale(0.95)';
     el.style.opacity   = '0';
     setTimeout(() => {
+      const hadFocus = el.contains(document.activeElement);
       el.remove();
       this._panels.delete(jointKey);
+      const back = this._returnFocusTo;
+      if (hadFocus && back && document.contains(back) && typeof back.focus === 'function') back.focus({ preventScroll: true });
     }, 280);
   }
 

@@ -388,17 +388,11 @@ const Dashboard = (() => {
     const pill = (typeof SubscriptionService !== 'undefined')
       ? SubscriptionService.formatPill(state)
       : { label: state.effective_status, tone: 'gray' };
-    const toneStyles = {
-      teal:  'background:rgba(20,184,166,.14);color:var(--nc-teal,#14b8a6);border:1px solid rgba(20,184,166,.35)',
-      amber: 'background:rgba(245,158,11,.14);color:#f59e0b;border:1px solid rgba(245,158,11,.35)',
-      rose:  'background:rgba(244,63,94,.14);color:#f43f5e;border:1px solid rgba(244,63,94,.35)',
-      gray:  'background:rgba(148,163,184,.10);color:#94a3b8;border:1px solid rgba(148,163,184,.25)',
-    };
+    const toneClass = { teal: 'nc-tone--teal', amber: 'nc-tone--amber', rose: 'nc-tone--rose', gray: 'nc-tone--gray' };
     host.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
-                     font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
-                     ${toneStyles[pill.tone] || toneStyles.gray}">
+        <span class="nc-tone ${toneClass[pill.tone] || toneClass.gray}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+                     font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">
           <span style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7"></span>
           ${pill.label}
         </span>
@@ -408,7 +402,7 @@ const Dashboard = (() => {
         <div><b style="color:var(--text-primary)">Start:</b> ${state.start_date || '—'}</div>
         <div><b style="color:var(--text-primary)">Ends:</b> ${state.end_date || '—'}</div>
         ${state.effective_status === 'grace' ? `
-          <div style="color:#f43f5e"><b>Grace until:</b> ${state.grace_until || '—'} (${state.grace_days_left} day(s) left)</div>` : ''}
+          <div style="color:var(--rose)"><b>Grace until:</b> ${state.grace_until || '—'} (${state.grace_days_left} day(s) left)</div>` : ''}
         ${state.effective_status === 'active' && state.days_remaining != null ? `
           <div><b style="color:var(--text-primary)">Days remaining:</b> ${state.days_remaining}</div>` : ''}
       </div>`;
@@ -493,7 +487,7 @@ const Dashboard = (() => {
     const { id, name } = _activeSessionClient();
     if (!id) {
       host.innerHTML = `
-        <div style="color:#FCA5A5;font-weight:500;margin-bottom:6px">⚠ No active client session.</div>
+        <div style="color:var(--rose-700);font-weight:500;margin-bottom:6px">⚠ No active client session.</div>
         <div style="color:var(--text-secondary);font-size:12px;margin-bottom:10px">
           Please start a client session first.
         </div>
@@ -1244,10 +1238,12 @@ Keep output clean, structured, and professionally precise.`;
       });
 
       if (gaitErr) return fail('gait assessment', gaitErr);
-      // Body map state
+      // Body map state: the per-joint pain, location and angles the coach recorded on the body map. They used to be
+      // dropped here ({}), so they vanished when the page closed. The 3D layer (src/main.js) hands over a tidied copy.
+      const jointData = typeof window.NeuCoreJointData === 'function' ? window.NeuCoreJointData() : {};
       const { error: bodyMapErr } = await sb.from('body_map_states').insert({
         client_id: clientId, assessment_id: aRow.id,
-        joint_data: {}, animation_state: 'idle',
+        joint_data: jointData, animation_state: 'idle',
       });
       if (bodyMapErr) return fail('body map', bodyMapErr);
 
@@ -1409,7 +1405,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
       `;
     } catch (e) {
       el.innerHTML = `
-        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#f87171; font-size:13px; text-align:center;">
+        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:color-mix(in srgb,var(--rose) 10%,transparent); border:1px solid color-mix(in srgb,var(--rose) 25%,transparent); color:var(--rose); font-size:13px; text-align:center;">
           Could not load Program Workspace. Please refresh and try again.
         </div>
       `;
@@ -1631,7 +1627,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
       `;
     } catch (e) {
       el.innerHTML = `
-        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#f87171; font-size:13px; text-align:center;">
+        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:color-mix(in srgb,var(--rose) 10%,transparent); border:1px solid color-mix(in srgb,var(--rose) 25%,transparent); color:var(--rose); font-size:13px; text-align:center;">
           Could not load Program Workspace. Please refresh and try again.
         </div>
       `;

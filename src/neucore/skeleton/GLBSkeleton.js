@@ -25,6 +25,7 @@ const MODEL_URL     = `${import.meta.env?.BASE_URL ?? '/'}models/ecorche_humanoi
 const TARGET_HEIGHT = 1.62;   // world units — feet at y=0, ~matches old camera framing
 
 // ── Premium "polished bone" shader ──────────────────────────────────
+const _hsPos = new THREE.Vector3();
 const BONE_VERT = `
   varying vec3 vNormal;
   varying vec3 vViewPos;
@@ -43,12 +44,28 @@ const BONE_FRAG = `
   uniform vec3  deepColor;
   uniform vec3  rimColor;
   uniform float dim;
+  uniform float studio;
   varying vec3  vNormal;
   varying vec3  vViewPos;
   varying float vWorldY;
   void main() {
     vec3  N    = normalize(vNormal);
     vec3  V    = normalize(-vViewPos);
+    if (studio > 0.5) {
+      // Lit-object shading for the light room: soft key, wrapped so shadows stay open,
+      // a faint specular, a restrained edge tint. No scan lines, no pulse.
+      vec3  L    = normalize(vec3(-0.45, 0.70, 0.55));
+      float wrap = clamp((dot(N, L) + 0.55) / 1.55, 0.0, 1.0);
+      float ndv0 = max(dot(N, V), 0.0);
+      vec3  c    = mix(deepColor, baseColor, smoothstep(0.05, 0.95, wrap));
+      c         *= mix(0.80, 1.0, smoothstep(0.0, 0.6, ndv0));            // crevices and grazing edges settle darker
+      vec3  H    = normalize(L + V);
+      c         += vec3(1.0, 0.98, 0.94) * pow(max(dot(N, H), 0.0), 56.0) * 0.12;
+      c         += rimColor * pow(1.0 - ndv0, 3.0) * 0.22;
+      c         += vec3(0.62, 0.58, 0.50) * smoothstep(0.0, -0.9, N.y) * 0.07;   // floor bounce under the ribs, pelvis and chin
+      gl_FragColor = vec4(c * dim, 1.0);
+      return;
+    }
     float ndv  = max(dot(N, V), 0.0);
     float fres = pow(1.0 - ndv, 2.4);
     float up   = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
@@ -167,6 +184,7 @@ export class GLBSkeleton {
         deepColor: { value: new THREE.Color(0x0C2128) },
         rimColor:  { value: new THREE.Color(0x67E8F9) },
         dim:       { value: 1.0 },
+        studio:    { value: 0 },
       },
       vertexShader:   BONE_VERT,
       fragmentShader: BONE_FRAG,
@@ -434,12 +452,13 @@ export class GLBSkeleton {
     }
 
     const r = 0.026;
+    const hotspotGeo = new THREE.SphereGeometry(r, 20, 20);   // one shape shared by every marker
     Object.entries(P).forEach(([key, pos]) => {
       if (!pos) return;
       const mat = createJointMaterial();
       mat.depthTest = false;   // hotspots always visible over opaque bones/skin
       this._shaderMats.push(mat);
-      const sphere = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 20), mat);
+      const sphere = new THREE.Mesh(hotspotGeo, mat);
       sphere.position.copy(pos);
       sphere.name               = key;
       sphere.renderOrder        = 6;
@@ -461,7 +480,11 @@ export class GLBSkeleton {
     // Gentle vertical float only — no Y-rotation, so the écorché cut stays
     // exactly on the body's sagittal midline. Disabled while the gait
     // simulator owns _root.
-    if (this._idleFloat) this._root.position.y = Math.sin(t * 0.4) * 0.010;
+    if (this._idleFloat && !this._noFloat) this._root.position.y = Math.sin(t * 0.4) * 0.010;
+    if (this._pbrBase) {   // dim-on-select for the physical bone: fade toward the deep tone
+      const d = this._boneMat.uniforms.dim.value;
+      if (d !== this._pbrDim) { this._pbrDim = d; this._boneMat.color.copy(this._pbrBase).lerp(this._pbrDeep, 1 - d); }
+    }
   }
 
   // Toggle the body-surface shell on/off (skeleton stays whole; on the gait
@@ -508,11 +531,45 @@ export class GLBSkeleton {
     };
   }
 
+  // Studio only: swap the bone shader for a physically based material (lit by the scene's
+  // environment). It keeps the `uniforms.dim` / `uniforms.time` surface the rest of the app
+  // drives, so dim-on-select and the update loop need no changes.
+  usePhysicalBone(mat, baseColor, deepColor) {
+    const old = this._boneMat;
+    mat.uniforms = { dim: { value: 1 }, time: { value: 0 } };
+    this._pbrBase = new THREE.Color(baseColor);
+    this._pbrDeep = new THREE.Color(deepColor);
+    this._pbrDim  = 1;
+    mat.color.copy(this._pbrBase);
+    this._gltfRoot.traverse((o) => { if (o.isMesh && o.userData && o.userData.isBone) o.material = mat; });
+    this._shaderMats = this._shaderMats.filter((m) => m !== old);
+    this._shaderMats.push(mat);
+    this._boneMat = mat;
+    if (old) old.dispose();
+  }
+
+  // Studio markers keep a steady on-screen size as the camera zooms (a world-space
+  // sphere would shrink to a speck zoomed out and swell zoomed in) and swell a little on hover.
+  fitHotspotsToView(camera) {
+    if (!this._studioHotspots) return;
+    this.jointMeshes.forEach((mesh) => {
+      _hsPos.setFromMatrixPosition(mesh.matrixWorld);   // last drawn frame's position is plenty here
+      const d = camera.position.distanceTo(_hsPos);
+      const hover = mesh.material.uniforms.hoverIntensity.value;
+      mesh.scale.setScalar(0.9 * Math.min(Math.max(d / 3.0, 0.5), 1.9) * (1 + 0.3 * hover));
+    });
+  }
+
   setJointPain(jointKey, painScale, color) {
     const mesh = this.jointMeshes.get(jointKey);
     if (!mesh || !mesh.material.uniforms) return;
-    if (color) mesh.material.uniforms.hotspotColor.value = color;
-    mesh.material.uniforms.painScale.value = painScale;
+    // Unscored joints keep the studio rest colour; the form sync would otherwise paint
+    // every one "pain 0 blue" as soon as it loads.
+    const rest = this._studioHotspots && painScale <= 0 && this._studioRest;
+    const u = mesh.material.uniforms;
+    const next = rest || color;
+    if (next) u.hotspotColor.value.copy(next);   // copy, never keep the caller's Color object
+    u.painScale.value = painScale;
   }
 
   highlightJoint(jointKey, intensity = 1.0) {

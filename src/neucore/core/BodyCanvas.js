@@ -7,6 +7,7 @@ import { EffectComposer }   from 'three/examples/jsm/postprocessing/EffectCompos
 import { RenderPass }       from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass }  from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass }       from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment }  from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { bus } from './JointBus.js';
 
 export class BodyCanvas {
@@ -27,8 +28,11 @@ export class BodyCanvas {
     return BodyCanvas._supported;
   }
 
-  constructor(container) {
+  // opts.environment: 'studio' = light clinical room (transparent canvas over a
+  // CSS backdrop, no bloom, soft contact shadow). Omitted = the original dark scene.
+  constructor(container, opts = {}) {
     this.container = container;
+    this._studio   = opts.environment === 'studio';
     this._lowPower = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
     this._skeleton  = null;
     this._fxLayer   = null;
@@ -39,6 +43,11 @@ export class BodyCanvas {
     this._clock      = new THREE.Clock();
     this._lastFrameTime = 0;
     this._frameCallbacks = new Set();
+    this._lastInputAt = 0;      // ms; studio draws at full rate only shortly after input or while the camera is moving
+    // Studio only: people who ask for less motion get no slow turn and no float.
+    this._reduceMotion = this._studio && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this._lastDrawAt  = 0;
+    this._lastDragAt  = 0;      // ms; only drag, wheel and camera tweens lower the pixel ratio (hover does not)
 
     this._initRenderer();
     this._initScene();
@@ -60,10 +69,13 @@ export class BodyCanvas {
     }
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this._lowPower,
-      alpha: false,
+      antialias: this._studio || !this._lowPower,   // studio is one small card: smooth edges are worth the cost, even on phones
+      alpha: this._studio,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this._lowPower ? 1.5 : 2));
+    if (this._studio) this.renderer.setClearColor(0x000000, 0);
+    // Studio is a small card: 2x pixels cost ~78% more fill for no visible gain over 1.5x.
+    // Studio draws sharper when still (cheap: ~30 fps) and lighter while you drag or zoom; see _fitPixelRatio.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this._lowPower && !this._studio ? 1.5 : 2));
     this.renderer.setSize(this.container.clientWidth || 800, this.container.clientHeight || 600);
     this.renderer.localClippingEnabled = true;   // écorché skin half-clip
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -75,6 +87,7 @@ export class BodyCanvas {
 
   _initScene() {
     this.scene = new THREE.Scene();
+    if (this._studio) return;   // backdrop is CSS; fog would tint bones toward black
     this.scene.background = new THREE.Color(0x040A14);
     // Exponential fog gives a softer, more cinematic depth falloff than linear
     this.scene.fog = new THREE.FogExp2(0x07111A, 0.085);
@@ -85,7 +98,9 @@ export class BodyCanvas {
     const h = this.container.clientHeight || 600;
     // Tighter FOV reads as more cinematic / less "demo"
     this.camera = new THREE.PerspectiveCamera(38, w / h, 0.01, 50);
-    this.camera.position.set(0.4, 1.0, 3.4);
+    // Studio frames the figure larger in its card (about 88% of the height instead of 77%).
+    if (this._studio) this.camera.position.set(0.3, 0.95, 2.9);
+    else this.camera.position.set(0.4, 1.0, 3.4);
   }
 
   _initControls() {
@@ -96,13 +111,20 @@ export class BodyCanvas {
     this.controls.maxDistance  = 8.0;
     this.controls.minPolarAngle = Math.PI * 0.1;
     this.controls.maxPolarAngle = Math.PI * 0.9;
-    this.controls.autoRotate    = true;
+    this.controls.autoRotate    = !this._reduceMotion;
     this.controls.autoRotateSpeed = 0.4;
-    this.controls.target.set(0, 0.85, 0);
+    this.controls.target.set(0, this._studio ? 0.9 : 0.85, 0);
     this.controls.update();
   }
 
   _initLights() {
+    if (this._studio) {
+      this.scene.add(new THREE.AmbientLight(0xFFFFFF, 1.2));
+      const key = new THREE.DirectionalLight(0xFFFFFF, 0.9);
+      key.position.set(-2.5, 4, 3);
+      this.scene.add(key);
+      return;
+    }
     // Cool ambient base
     this.scene.add(new THREE.AmbientLight(0x0E1A28, 1.8));
 
@@ -128,7 +150,8 @@ export class BodyCanvas {
 
   _initGroundGlow() {
     // Soft circular emissive disc beneath the figure — anchors the scene + adds depth
-    const geo = new THREE.CircleGeometry(2.2, 64);
+    // Studio uses a small contact-shadow disc; the dark scene keeps the wide glow pool.
+    const geo = new THREE.CircleGeometry(this._studio ? 0.9 : 2.2, 64);
     const mat = new THREE.ShaderMaterial({
       uniforms: { time: { value: 0 } },
       transparent: true,
@@ -156,6 +179,20 @@ export class BodyCanvas {
         }
       `,
     });
+    if (this._studio) {
+      // A tight contact shadow under the feet with a soft penumbra, like a figure standing in a lit
+      // room. The old pool was 4.4 m across and read as a grey smear.
+      mat.fragmentShader = `
+        uniform float time;
+        varying vec2 vUv;
+        void main() {
+          float d = length(vUv - 0.5) * 2.0;
+          float core = exp(-d * d * 10.0) * 0.20;
+          float soft = exp(-d * d * 2.6) * 0.10;
+          gl_FragColor = vec4(vec3(0.05, 0.09, 0.08), core + soft);
+        }
+      `;
+    }
     this._groundGlow = new THREE.Mesh(geo, mat);
     this._groundGlow.rotation.x = -Math.PI / 2;
     this._groundGlow.position.y = -0.02;
@@ -163,7 +200,7 @@ export class BodyCanvas {
   }
 
   _initPostProcessing() {
-    if (this._lowPower) return;
+    if (this._lowPower || this._studio) return;
     const w = this.container.clientWidth  || 800;
     const h = this.container.clientHeight || 600;
     this.composer = new EffectComposer(this.renderer);
@@ -196,10 +233,26 @@ export class BodyCanvas {
       this._contextLost = false;
       this._animate();
     });
+    this.renderer.domElement.addEventListener('wheel', () => this.wake(), { passive: true });
     this.renderer.domElement.addEventListener('pointerdown', (e) => {
+      this.wake();
       this._downAt = { x: e.clientX, y: e.clientY };
     });
-    this.renderer.domElement.addEventListener('pointermove', (e) => this._onMove(e));
+    this.renderer.domElement.addEventListener('pointermove', (e) => {
+      this._lastInputAt = performance.now();                // hover keeps full rate
+      if (e.buttons) this._lastDragAt = this._lastInputAt;  // a drag also lowers the pixel ratio
+      this._onMove(e);
+    });
+    // Closing the panel (X, Save, Esc) must end the selection here too, or the bones stay dimmed,
+    // auto-rotate stays off and the studio loop never goes idle.
+    this._onBusDeselect = (e) => {
+      const key = e.detail && e.detail.jointKey;
+      if (!this._activeKey || (key && key !== this._activeKey)) return;
+      this._activeKey = null;
+      this._skeleton?.resetAllOpacity();
+      if (!this.holdAutoRotate) this.controls.autoRotate = !this._reduceMotion;
+    };
+    bus.addEventListener('joint:deselect', this._onBusDeselect);
     this.renderer.domElement.addEventListener('click', (e) => {
       const d = this._downAt;
       if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return;
@@ -258,7 +311,7 @@ export class BodyCanvas {
         this.renderer.domElement.style.cursor = '';
         // holdAutoRotate: an external owner (ZoneDirector zone focus / reduced
         // motion) is keeping the camera still — don't restart the idle spin.
-        if (!this._activeKey && !this.holdAutoRotate) this.controls.autoRotate = true;
+        if (!this._activeKey && !this.holdAutoRotate) this.controls.autoRotate = !this._reduceMotion;
       }
     }
   }
@@ -272,21 +325,24 @@ export class BodyCanvas {
         bus.emit('joint:deselect', { jointKey: this._activeKey });
         this._skeleton.resetAllOpacity();
         this._activeKey = null;
-        if (!this.holdAutoRotate) this.controls.autoRotate = true;
+        if (!this.holdAutoRotate) this.controls.autoRotate = !this._reduceMotion;
       }
       return;
     }
-    const key = hits[0].object.userData.jointKey ?? hits[0].object.name;
-    if (key === this._activeKey) return;
+    this.selectJoint(hits[0].object.userData.jointKey ?? hits[0].object.name);
+  }
 
+  // Select a joint exactly as a click on it does: dim the rest, fly the camera to it, open its panel.
+  // Public so a keyboard path (JointPicker) reaches the same panel as the mouse.
+  selectJoint(key) {
+    if (!this._skeleton || !key || key === this._activeKey) return;
+    if (!this._skeleton.jointMeshes.has(key)) return;
     this._activeKey = key;
     this._skeleton.dimAllExcept(key);
     this.controls.autoRotate = false;
-
     // Zoom camera toward joint
     const worldPos = this._skeleton.getJointWorldPos(key);
     this._zoomToJoint(worldPos);
-
     bus.emit('joint:select', { jointKey: key, worldPos });
   }
 
@@ -301,6 +357,7 @@ export class BodyCanvas {
       this.camera.position.lerpVectors(from, camPosVec, t);
       this.controls.target.lerpVectors(fromTarget, targetVec, t);
       this.controls.update();
+      this.wake();
       if (raw < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -328,10 +385,14 @@ export class BodyCanvas {
       );
       this.controls.target.lerpVectors(fromTarget, target, t);
       this.controls.update();
+      this.wake();
       if (raw < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
+
+  // Tell the studio loop something is moving the camera, so it draws at full rate.
+  wake() { this._lastInputAt = this._lastDragAt = performance.now(); }
 
   // Stop drawing while the canvas is off screen (the landing page hologram).
   // resume() is a no-op unless pause() ran, so existing callers are unaffected.
@@ -358,8 +419,53 @@ export class BodyCanvas {
     if (this._skeleton)  this._skeleton.update(t);
     if (this._fxLayer)   this._fxLayer.update();
     if (this._groundGlow) this._groundGlow.material.uniforms.time.value = t;
+    if (this._studio) {
+      const resized = this._fitPixelRatio(performance.now() - this._lastDragAt < 1500);
+      // The slow turn and float read smoothly at ~30 fps. A frame that just resized the buffer is always drawn,
+      // because resizing clears the canvas and skipping it would show one blank frame.
+      if (!resized && this._isIdle() && performance.now() - this._lastDrawAt < 33) return;
+      this._skeleton?.fitHotspotsToView(this.camera);
+    }
+    this._lastDrawAt = performance.now();
     if (this.composer)   this.composer.render();
     else                 this.renderer.render(this.scene, this.camera);
+  }
+
+  // Full pixel density when still, 1.5x while the coach is dragging, zooming or the camera is flying.
+  // Returns true when the drawing buffer was reallocated (it is blank until the next draw).
+  _fitPixelRatio(heavy) {
+    const want = Math.min(window.devicePixelRatio, heavy ? 1.5 : 2);
+    if (Math.abs(this.renderer.getPixelRatio() - want) < 0.01) return false;
+    if (!this.container.clientWidth || !this.container.clientHeight) return false;   // folded shut: nothing to resize
+    this.renderer.setPixelRatio(want);   // also resizes the buffer to the current size
+    return true;
+  }
+
+  // Studio: light the bones with a soft room environment and a physical material, so they read
+  // as bone (soft sheen, believable shadows) instead of flat paint. Returns false if unsupported.
+  applyStudioPhysicalLook(skeleton, baseColor, deepColor) {
+    if (!this._studio || !skeleton || !skeleton._gltfRoot) return false;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
+    pmrem.dispose();
+    // The environment now carries most of the light; keep a gentle key for form.
+    this.scene.traverse((o) => {
+      if (o.isAmbientLight) o.intensity = 0.0;
+      else if (o.isDirectionalLight) o.intensity = 1.35;
+    });
+    skeleton.usePhysicalBone(new THREE.MeshPhysicalMaterial({
+      roughness: 0.66, metalness: 0, clearcoat: 0.10, clearcoatRoughness: 0.45,
+      envMapIntensity: 0.14, side: THREE.DoubleSide,
+    }), baseColor, deepColor);
+    return true;
+  }
+
+  // Idle = nobody is rotating, hovering or selecting, and no simulator is driving frames.
+  _isIdle() {
+    return !this._activeKey && !this._hoveredKey && this._frameCallbacks.size === 0
+      && performance.now() - this._lastInputAt > 1500;
   }
 
   destroy() {
@@ -373,6 +479,8 @@ export class BodyCanvas {
     if (this._skeleton && typeof this._skeleton.destroy === 'function') {
       try { this._skeleton.destroy(); } catch {}
     }
+    try { this.scene?.environment?.dispose(); } catch {}      // studio room lighting (GPU texture)
+    bus.removeEventListener('joint:deselect', this._onBusDeselect);
     try { this.controls?.dispose(); } catch {}
     try { this.composer?.dispose?.(); } catch {}
     try { this.renderer?.dispose(); } catch {}

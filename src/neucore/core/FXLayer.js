@@ -13,9 +13,15 @@ export class FXLayer {
     this._clock     = new THREE.Clock();
     this._bgCanvas  = null;
     this._bgNodes   = [];
+    // Light studio: the dark animated backdrop and additive glows are invisible
+    // there, so skip them (the backdrop loop alone cost ~0.7 ms of CPU per frame).
+    this._studio    = !!bodyCanvas._studio;
+    this._blending  = this._studio ? THREE.NormalBlending : THREE.AdditiveBlending;
 
-    this._initBackground();
-    this._initSpineGlow();
+    if (!this._studio) {
+      this._initBackground();
+      this._initSpineGlow();
+    }
     this._bindEvents();
   }
 
@@ -122,7 +128,7 @@ export class FXLayer {
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineBasicMaterial({
       color: NEUCORE_PALETTE.romArc, transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending,
+      blending: this._blending,
     });
     const arc = new THREE.Line(geo, mat);
     arc.position.copy(worldPos);
@@ -168,7 +174,7 @@ export class FXLayer {
     geo.setAttribute('color',    new THREE.BufferAttribute(colArr, 3));
     const mat = new THREE.PointsMaterial({
       size: .013, vertexColors: true, transparent: true, opacity: .55,
-      blending: THREE.AdditiveBlending, depthWrite: false,
+      blending: this._blending, depthWrite: false,
     });
     const ps = new THREE.Points(geo, mat);
     ps.userData = { base: pos.clone(), t: Math.random() * 10 };
