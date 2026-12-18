@@ -93,13 +93,10 @@
     chips.joints.forEach((j) => items.push({ label: j, tone: 'teal' }));
     chips.tags.forEach((t)   => items.push({ label: t, tone: 'gray' }));
     if (!items.length) return '';
-    const tones = {
-      teal: 'background:rgba(20,184,166,.12);color:var(--nc-teal,#14b8a6);border:1px solid rgba(20,184,166,.3)',
-      gray: 'background:rgba(148,163,184,.10);color:#94a3b8;border:1px solid rgba(148,163,184,.25)',
-    };
+    const tones = { teal: 'nc-tone--teal', gray: 'nc-tone--gray' };
     return `<div class="ex-chips" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">
       ${items.map((it) => `
-        <span style="font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:99px;${tones[it.tone] || tones.gray}">
+        <span class="nc-tone ${tones[it.tone] || tones.gray}" style="font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:99px">
           ${esc(it.label)}
         </span>`).join('')}
     </div>`;

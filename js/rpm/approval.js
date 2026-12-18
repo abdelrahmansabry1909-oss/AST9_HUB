@@ -257,7 +257,7 @@
       _render();
     } catch (e) {
       console.error('[approval] init failed:', e);
-      root.innerHTML = `<div class="nc-app-empty"><span class="nc-app-empty-icon">⚠</span><p style="color:#FCA5A5">Could not load approvals.</p></div>`;
+      root.innerHTML = `<div class="nc-app-empty"><span class="nc-app-empty-icon">⚠</span><p style="color:var(--rose)">Could not load approvals.</p></div>`;
     }
   }
 

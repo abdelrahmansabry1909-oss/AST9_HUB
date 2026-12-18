@@ -270,8 +270,8 @@
         return `
           <div style="display:flex;align-items:center;gap:12px;padding:11px 4px">
             <span style="flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-                         font-size:11px;font-weight:700;border:1px solid ${has ? 'rgba(45,212,191,.5)' : 'var(--nc-border,rgba(255,255,255,.1))'};
-                         color:${has ? '#2DD4BF' : 'var(--nc-text-muted,#64748B)'}">${z.ordinal}</span>
+                         font-size:11px;font-weight:700;border:1px solid ${has ? 'color-mix(in srgb,var(--nc-teal) 50%,transparent)' : 'var(--nc-border,rgba(255,255,255,.1))'};
+                         color:${has ? 'var(--nc-teal)' : 'var(--nc-text-muted,#64748B)'}">${z.ordinal}</span>
             <span style="flex:1;min-width:0">
               <span style="display:block;font-size:13.5px;font-weight:600;color:var(--nc-text-primary,#F8FAFC)">${_esc(z.label)}</span>
               <span style="display:block;font-size:11.5px;color:var(--nc-text-secondary,#94A3B8)">${_esc(z.story || '')}</span>
