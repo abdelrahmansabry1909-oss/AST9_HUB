@@ -1361,7 +1361,7 @@ body.nc-bright:not(.nc-client) #session-tabs .tab-btn svg {
   color: inherit !important;
 }
 body.nc-bright:not(.nc-client) #session-tabs .tab-btn:focus-visible {
-  outline: 2px solid var(--dash-emerald, #10B981) !important;
+  outline: 2px solid var(--nc-indigo-ink) !important;
   outline-offset: 2px !important;
 }
 
@@ -3365,6 +3365,15 @@ body.nc-bright:not(.nc-client) {
   --amber-400:        #FBBF24;   /* status fill */
   --amber-700:        #B45309;   /* 5.02:1 status text */
 
+  /* Aliases the screens already use for status text (scoring flags, gait severity, program warnings, badges).
+     They resolved to the dark theme's pale values (rose 2.7:1, amber 1.7:1, gold 2.1:1 on white). Pointed at the
+     status-text tokens above, in this light-theme block only. */
+  --rose:             var(--rose-700);
+  --nc-rose:          var(--rose-700);
+  --amber:            var(--amber-700);
+  --nc-gold:          var(--gold-700);
+  --nc-amber-ink:     var(--amber-700);
+
   /* Brand Accents & Aliases */
   --nc-indigo:        #047857;
   --nc-indigo-ink:    #065F46;
@@ -3553,8 +3562,8 @@ body.nc-bright:not(.nc-client) .form-input::placeholder,
 body.nc-bright:not(.nc-client) .neu-input::placeholder,
 body.nc-bright:not(.nc-client) input::placeholder,
 body.nc-bright:not(.nc-client) textarea::placeholder {
-  color: #7E8299 !important;
-  opacity: 0.85 !important;
+  color: var(--nc-text-muted) !important;
+  opacity: 1 !important;
 }
 
 /* Premium Focus States */
@@ -3604,6 +3613,383 @@ body.nc-bright:not(.nc-client) .nc-quick-btn:hover {
 }
 body.nc-bright:not(.nc-client) .nc-quick-btn-icon {
   color: var(--nc-indigo-ink) !important;
+}
+
+/* Phase 1 · checkbox and radio size. The global bare-input rule near the top of this file gives every
+   input width 100% and height 42px (!important); that stretched the pain checkboxes into wide boxes and
+   squeezed their labels. Scoped here to the assessment forms only; the global rule is left alone.
+   Only size and paint are set, never display. */
+body.nc-bright:not(.nc-client) #tab-objective input[type="checkbox"],
+body.nc-bright:not(.nc-client) #tab-objective input[type="radio"],
+body.nc-bright:not(.nc-client) .nc-wizard input[type="checkbox"],
+body.nc-bright:not(.nc-client) .nc-wizard input[type="radio"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  flex: 0 0 auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Phase 1.1 · Objective zone stages. Verified live at 320, 390/494 and 1440px.
+   - One column at every width (the grid rule above tiled them two-up on desktop, and a closed neighbour
+     stretched into an empty card as tall as the open one).
+   - The cards moved into a stage lose their own card chrome (background, border, shadow, 24px padding, per-zone
+     coloured top border): a hairline separates them, so there is no card inside the stage's card.
+   - The stage header is compact: 52-65px instead of 91px, story on one line (hidden at 360px and below).
+   Only size and paint are set here, never display, so the stage collapse (display:none via .collapsed) is untouched. */
+body.nc-bright:not(.nc-client) #tab-objective .assess-grid.staged {
+  grid-template-columns: 1fr !important;
+  gap: var(--nc-sp-2) !important;
+  align-items: start !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .assess-grid .zone-stage .card {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--nc-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: var(--nc-sp-3) 0 0 !important;
+  overflow: visible !important;
+  margin: 0 !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .assess-grid .zone-stage .card:first-child {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .assess-grid .zone-stage .assess-section-head {
+  margin: 0 0 var(--nc-sp-2) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 13px !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .zone-stage-head {
+  padding: var(--nc-sp-3) var(--nc-sp-4) !important;
+  gap: var(--nc-sp-3) !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .zone-stage-num { width: 28px !important; height: 28px !important; }
+body.nc-bright:not(.nc-client) #tab-objective .zone-stage-story {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+body.nc-bright:not(.nc-client) #tab-objective .zone-stage-body { padding: 0 var(--nc-sp-4) var(--nc-sp-4) !important; }
+@media (max-width: 360px) {
+  body.nc-bright:not(.nc-client) #tab-objective .zone-stage-story { display: none; }
+}
+
+/* Phase 1.2 · Left/Right measure grids and test tables (.ns-lr, set in app.html; no ids changed).
+   Hip, Shoulder, Elbow, Wrist, Thoracic, Load tolerance and Neurology share one layout:
+   - 3-column measures (.ns-lr): short label | Left | Right, inputs 40px (44px on touch), 16px text so phones do not zoom,
+     capped width so desktop inputs are not 400px wide.
+   - tables with a fourth column (.ns-lr--x: norm or notes): on wide screens label | Left | Right | norm; below 700px each
+     test stacks: label, then Left and Right, then the norm or notes line. Nothing clips, nothing scrolls sideways.
+   Only grid, size and paint are set; display is never touched, except hiding header cells that are static. */
+body.nc-bright:not(.nc-client) #tab-objective .ns-lr {
+  grid-template-columns: minmax(64px, max-content) minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: var(--nc-sp-2) var(--nc-sp-3) !important;
+  align-items: center !important;
+  max-width: 560px;
+  margin-bottom: var(--nc-sp-3) !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-lr .ns-h {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--nc-text-muted) !important;
+  padding: 0 !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-lr .ns-rl {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--nc-text-primary) !important;
+  padding: 0 !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-lr .ns-x:not(.ns-h) {
+  font-size: 12px !important;
+  color: var(--nc-text-muted) !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-lr > input,
+body.nc-bright:not(.nc-client) #tab-objective .ns-lr > select {
+  height: 40px !important;
+  min-width: 0 !important;
+  padding: 6px var(--nc-sp-2) !important;
+  font-size: 16px !important;
+  text-align: center;
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-lr > input.ns-x { text-align: left; }
+@media (pointer: coarse) {
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr > input,
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr > select { height: 44px !important; }
+}
+@media (min-width: 700px) {
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--x {
+    grid-template-columns: minmax(150px, max-content) 112px 112px minmax(0, 1fr) !important;
+    max-width: none;
+  }
+}
+@media (max-width: 699.98px) {
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--x {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    max-width: 480px;
+  }
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--x .ns-hide-sm,
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--x .ns-h.ns-x { display: none; }
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--x .ns-rl { grid-column: 1 / -1; margin-top: var(--nc-sp-2); }
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--x .ns-x:not(.ns-h) {
+    grid-column: 1 / -1;
+    margin-top: calc(var(--nc-sp-1) * -1);
+    padding-bottom: var(--nc-sp-2);
+    border-bottom: 1px solid var(--nc-border);
+  }
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--x .ns-both { grid-column: 1 / -1; }
+}
+
+/* Phase 2 · Subjective wizard. Verified on a test page with the production stylesheet at 320, 390, 768 and 1440px.
+   - The bare-input rule near the top of this file stretched the wizard's slider, chip input and row inputs
+     (a slider drawn as a white text box, a chip input with its own border inside the chip well). Reset here, scoped.
+   - No card inside a card: the step loses its border and padding, the wizard loses the gradient bar; check rows become
+     hairline list rows.
+   - Compact on phones: less padding, a smaller heading, the citation pill hidden, a sticky Back/Next footer.
+   - A 13-dot stepper (each dot jumps to its step) shows from 380px up; the progress bar remains below that.
+   Only size, paint and position are set; the step's display (.nc-wizard-step / .active) is never touched. */
+body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard { overflow: visible; padding: var(--nc-sp-6) var(--nc-sp-6) var(--nc-sp-4); }
+body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard::before { content: none; }
+body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard .nc-wizard-step { border: 0 !important; padding: 0 !important; background: transparent !important; }
+body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-aim { font-size: 20px; }
+body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-aim-sub { font-size: 13px; margin-bottom: var(--nc-sp-3); }
+
+/* inputs the global rule should not stretch */
+body.nc-bright:not(.nc-client) .nc-wizard .nc-w-chip-input {
+  height: 36px !important; width: auto !important; flex: 1 1 100px; min-width: 100px;
+  padding: 0 var(--nc-sp-2) !important; border: 0 !important; background: transparent !important; font-size: 16px !important;
+}
+body.nc-bright:not(.nc-client) .nc-wizard input[type="range"].nc-w-slider {
+  height: 6px !important; padding: 0 !important; border: 0 !important; border-radius: 99px !important;
+  background: var(--nc-border-strong) !important;
+}
+body.nc-bright:not(.nc-client) .nc-wizard .nc-w-rrow input,
+body.nc-bright:not(.nc-client) .nc-wizard .nc-w-rrow select { height: 40px !important; font-size: 16px !important; }
+
+/* check rows: a hairline list, not a card per item */
+body.nc-bright:not(.nc-client) .nc-wizard .nc-w-check {
+  background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--nc-border) !important;
+  border-radius: 0 !important; padding: var(--nc-sp-3) 0 !important; box-shadow: none !important;
+}
+
+/* Pain tick-boxes as tappable chips (Phase 1.3): the whole chip is the target (44px), it tints and gets a firmer ink border
+   when ticked, and keyboard focus rings the chip. The native checkbox stays (ids and values unchanged). */
+body.nc-bright:not(.nc-client) #tab-objective .ns-chips {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+  gap: var(--nc-sp-2) !important;
+  max-width: 520px;   /* three per row on a wide screen, not five and one stray */
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-chip {
+  min-height: 44px;
+  padding: var(--nc-sp-2) var(--nc-sp-3) !important;
+  background: transparent !important;
+  border: 1px solid var(--nc-border-strong) !important;
+  border-radius: var(--nc-r-sm) !important;
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-chip > span { font-size: 13px !important; }
+body.nc-bright:not(.nc-client) #tab-objective .ns-chip:has(input:checked) {
+  background: var(--nc-bg-secondary) !important;
+  border-color: var(--nc-indigo-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--nc-indigo-ink);
+}
+body.nc-bright:not(.nc-client) #tab-objective .ns-chip:has(input:checked) > span { font-weight: 700 !important; }
+body.nc-bright:not(.nc-client) #tab-objective .ns-chip:has(input:focus-visible) { outline: 2px solid var(--nc-indigo-ink); outline-offset: 2px; }
+
+/* Hip table on a phone (380px and up): the label sits beside Left and Right instead of above them, because its labels are
+   short (IR, ER, Flexion...). That is about 35% shorter than stacking every row; the norm and method still follow on a line. */
+@media (min-width: 380px) and (max-width: 699.98px) {
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--s {
+    grid-template-columns: minmax(64px, max-content) minmax(0, 1fr) minmax(0, 1fr) !important;
+  }
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--s .ns-rl { grid-column: auto; margin-top: 0; }
+  body.nc-bright:not(.nc-client) #tab-objective .ns-lr--s .ns-hide-sm { display: block; }
+}
+
+/* The mode toggle (Framework / Free-form) was 417px wide and did not wrap, which made the whole page scroll sideways on every
+   phone narrower than that. It now fits the screen: the two buttons share the width and may wrap their text; the small
+   "13 aims" tag is hidden on phones. */
+body.nc-bright:not(.nc-client) #tab-subjective .nc-subj-mode { max-width: 100%; box-sizing: border-box; }
+body.nc-bright:not(.nc-client) #tab-subjective .nc-subj-mode-btn { flex: 1 1 0; min-width: 0; white-space: normal; }
+@media (max-width: 480px) { body.nc-bright:not(.nc-client) #tab-subjective .nc-mode-tag { display: none; } }
+
+/* The transcript row wraps: on a narrow phone the button drops under its text instead of being clipped. */
+body.nc-bright:not(.nc-client) #tab-subjective .ta-cta { flex-wrap: wrap; gap: var(--nc-sp-2) var(--nc-sp-3); padding: var(--nc-sp-3) var(--nc-sp-4); }
+body.nc-bright:not(.nc-client) #tab-subjective .ta-cta-text { flex: 1 1 200px; min-width: 0; }
+body.nc-bright:not(.nc-client) #tab-subjective .ta-cta .btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* recap rows: the same hairline list */
+body.nc-bright:not(.nc-client) .nc-wizard .nc-w-recap-row {
+  background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--nc-border) !important;
+  border-radius: 0 !important; padding: var(--nc-sp-2) 0 !important; box-shadow: none !important;
+}
+
+/* 13-dot stepper */
+.nc-wizard-dots { display: none; list-style: none; margin: 0 0 var(--nc-sp-3); padding: 0; justify-content: space-between; }
+.nc-wizard-dot {
+  position: relative; display: block; width: 24px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer;
+}
+.nc-wizard-dot::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+  background: var(--nc-border-strong); transition: transform 0.12s ease, background-color 0.12s ease;
+}
+.nc-wizard-dot.is-past::before { background: var(--nc-text-muted); }
+.nc-wizard-dot.is-current::before { background: var(--nc-teal); transform: scale(1.5); }
+.nc-wizard-dot:focus-visible { outline: 2px solid var(--nc-teal); outline-offset: -2px; border-radius: 6px; }
+@media (min-width: 380px) {
+  body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-dots { display: flex; }
+  body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-progress { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nc-wizard-dot::before { transition: none; } }
+
+@media (max-width: 640px) {
+  body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard { padding: var(--nc-sp-4) var(--nc-sp-4) var(--nc-sp-3); }
+  body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-cite { display: none; }
+  body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-aim { font-size: 18px; }
+  body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-head { margin-bottom: var(--nc-sp-2); }
+  /* Back / Next stay in reach while the coach scrolls a long step (the app's bottom bar is about 64px). */
+  body.nc-bright:not(.nc-client) #tab-subjective .nc-wizard-foot {
+    position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+    margin: var(--nc-sp-3) calc(var(--nc-sp-4) * -1) 0; padding: var(--nc-sp-3) var(--nc-sp-4);
+    background: var(--nc-bg-card); border-top: 1px solid var(--nc-border);
+  }
+}
+
+/* Colour (step 1): native controls take the product's green, not the browser's default blue.
+   accent-color is inherited, so this one line covers every checkbox, radio, range and progress bar in both lanes. */
+body.nc-bright { accent-color: var(--nc-indigo-ink); }
+
+/* Toggle switch (Community > Privacy). The switch is a styled track; its native checkbox is meant to be invisible.
+   The global bare-input rule near the top of this file (42px, border, white fill, all !important) un-hid it, so a
+   bordered box, and a blue tick when on, showed on top of the switch. Restore the hiding, scoped to this control,
+   and give the track a real keyboard focus ring (the hidden input cannot show one itself). */
+body.nc-bright:not(.nc-client) .toggle-switch input[type="checkbox"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+body.nc-bright:not(.nc-client) .toggle-switch .toggle-track { background: var(--nc-bg-secondary); border-color: var(--nc-border-strong); }
+body.nc-bright:not(.nc-client) .toggle-switch .toggle-track::after { background: var(--nc-text-muted); }
+body.nc-bright:not(.nc-client) .toggle-switch input:checked + .toggle-track {
+  background: var(--nc-bg-card); border-color: var(--nc-indigo-ink);
+}
+body.nc-bright:not(.nc-client) .toggle-switch input:checked + .toggle-track::after { background: var(--nc-indigo-ink); }
+body.nc-bright:not(.nc-client) .toggle-switch input:focus-visible + .toggle-track { outline: 2px solid var(--nc-indigo-ink); outline-offset: 2px; }
+
+/* Colour (step 1b): every other bare checkbox, radio and range in the coach/admin shell. The global bare-input rule
+   stretched them to 100% x 42px and left them with the browser's default blue (package and payment settings, workout
+   "Done" and intensity, the exercise library, the athletic observation tags). Additive: the global rule is left alone,
+   and the Objective form, the Subjective wizard and the toggle switch keep their own (more specific) rules. */
+body.nc-bright:not(.nc-client) input[type="checkbox"],
+body.nc-bright:not(.nc-client) input[type="radio"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  padding: 0 !important;
+  flex: 0 0 auto !important;
+  accent-color: var(--nc-indigo-ink);
+}
+body.nc-bright:not(.nc-client) input[type="range"] {
+  height: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  accent-color: var(--nc-indigo-ink);
+}
+/* The old `input:focus { outline: none !important }` left these with a 1.15:1 mint glow as their only focus cue
+   (fails WCAG 2.4.7 and 1.4.11). Specificity is higher than that rule on purpose. */
+body.nc-bright:not(.nc-client) input[type="checkbox"]:focus-visible,
+body.nc-bright:not(.nc-client) input[type="radio"]:focus-visible,
+body.nc-bright:not(.nc-client) input[type="range"]:focus-visible {
+  outline: 2px solid var(--nc-indigo-ink) !important;
+  outline-offset: 2px !important;
+}
+
+/* Stacked client cards on a phone: the light theme's own `tbody td { padding: 14px 16px !important }` rule outranked the
+   stack styles and made each card about 430px tall. This one is stronger on purpose and only applies to the stacked table. */
+@media (max-width: 700px) {
+  body.nc-bright:not(.nc-client) .nc-stack-table tbody td { padding: var(--sp-1, 4px) 0 !important; }
+  body.nc-bright:not(.nc-client) .nc-stack-table tbody td:first-child { padding-bottom: var(--sp-2, 8px) !important; }
+}
+
+/* Notes chat on the light theme. The Send button was near-black text on a dark green gradient (about 1.6:1) and the
+   "show earlier" link was light green on white (1.9:1). Both now use the primary-button tokens. */
+body.nc-bright:not(.nc-client) .nc-chat-send {
+  background: var(--emerald-700); background-image: none; color: var(--bg-surface);
+}
+body.nc-bright:not(.nc-client) .nc-chat-send:hover:not(:disabled) { background: var(--nc-indigo-ink); transform: none; }
+body.nc-bright:not(.nc-client) .nc-chat-toggle { color: var(--nc-indigo-ink); }
+body.nc-bright:not(.nc-client) .nc-chat-toggle:hover { color: var(--emerald-700); }
+
+/* Joint picker: the keyboard route to a joint's pain and location panel, one calm row under the body map. */
+.nc-joint-pick { display: flex; flex-direction: column; gap: var(--nc-sp-1); margin-top: var(--nc-sp-3); }
+body.nc-bright:not(.nc-client) .nc-joint-pick__label { font-size: 12px; font-weight: 600; color: var(--nc-text-secondary); }
+body.nc-bright:not(.nc-client) #tab-objective .nc-joint-pick select.nc-joint-pick__select { height: 44px !important; font-size: 16px !important; }   /* 16px: phones zoom into smaller fields */
+
+/* Assessment panel: a calm porcelain card that matches the body-map card. */
+body.nc-bright:not(.nc-client) .pop-panel {
+  background: var(--nc-bg-card) !important;
+  border: 1px solid var(--nc-border-strong) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--nc-shadow-md) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--nc-text-primary);
+}
+body.nc-bright:not(.nc-client) .pop-panel::before { display: none !important; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-title { color: var(--nc-text-primary); font-size: 18px; font-weight: 700; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-close { color: var(--nc-text-muted); border-radius: 8px; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-close:hover { color: var(--nc-text-primary); background: var(--bg-hover); }
+body.nc-bright:not(.nc-client) .pop-panel .ap-label { color: var(--nc-text-secondary); font-size: 12px; font-weight: 600; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-read { color: var(--nc-text-primary); }
+body.nc-bright:not(.nc-client) .pop-panel .pain-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-of { color: var(--nc-text-muted); font-size: 12px; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-dot { border-color: var(--nc-border-strong); }
+body.nc-bright:not(.nc-client) .pop-panel .ap-sev { color: var(--nc-text-secondary); font-size: 13px; font-weight: 600; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-scale { color: var(--nc-text-muted); font-size: 12px; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-rom-label { color: var(--nc-text-primary); font-size: 13px; text-transform: none; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-norm { color: var(--nc-text-muted); font-size: 12px; text-transform: none; }
+body.nc-bright:not(.nc-client) .pop-panel .ap-input {
+  background: var(--nc-bg-elevated); border: 1px solid var(--nc-border-strong); border-radius: 8px;
+  color: var(--nc-text-primary); font-size: 16px;
+}
+body.nc-bright:not(.nc-client) .pop-panel .ap-input:focus-visible,
+body.nc-bright:not(.nc-client) .pop-panel .ap-close:focus-visible,
+body.nc-bright:not(.nc-client) .pop-panel .nc-pill:focus-visible,
+body.nc-bright:not(.nc-client) .pop-panel .pain-slider:focus-visible {
+  outline: 2px solid var(--nc-teal); outline-offset: 2px;
+}
+body.nc-bright:not(.nc-client) .pop-panel .nc-pill {
+  background: transparent; border: 1px solid var(--nc-border-strong); color: var(--nc-text-secondary);
+  font-size: 12px; min-height: 36px; padding: 4px 12px;
+}
+body.nc-bright:not(.nc-client) .pop-panel .nc-pill.active {
+  background: var(--nc-teal); border-color: var(--nc-teal); color: var(--nc-bg-elevated);
+}
+/* The Objective tab already styles its sliders (below, with !important); only the thumb's tap size changes here. */
+/* Same specificity as the Objective tab's own thumb rule plus .pop-panel, so the larger tap size actually wins. */
+body.nc-bright:not(.nc-client) #tab-objective .pop-panel input[type="range"].pain-slider::-webkit-slider-thumb { width: 26px !important; height: 26px !important; }
+body.nc-bright:not(.nc-client) #tab-objective .pop-panel input[type="range"].pain-slider::-moz-range-thumb { width: 22px !important; height: 22px !important; }
+
+/* The studio has its own contact shadow in 3D; drop the dark theme's teal floor glow. */
+body.nc-bright:not(.nc-client) #neucore-body-canvas.nc-studio::before { display: none; }
+
+/* Tablet and phone: the stacked column must stretch, or the body map shrinks to ~100px wide. */
+@media (max-width: 1024px) {
+  body.nc-bright:not(.nc-client) .neucore-assess-layout { align-items: stretch !important; }
+  body.nc-bright:not(.nc-client) .assess-body-col { width: 100%; }
 }
 
 /* 5. Objective Assessment Premium Polish */
@@ -3689,7 +4075,10 @@ body.nc-bright:not(.nc-client) #tab-objective .form-hint {
 
 /* 3D skeleton sidebar styling in bright mode */
 body.nc-bright:not(.nc-client) #neucore-body-canvas {
-  background: #FFFFFF !important;
+  /* Clinical studio: a soft lit room (the WebGL canvas is transparent over it). */
+  background:
+    radial-gradient(ellipse 60% 46% at 50% 44%, var(--nc-bg-card, #FFFFFF) 0%, transparent 100%),
+    linear-gradient(180deg, var(--nc-bg-primary, #F9F9FC) 0%, var(--nc-bg-secondary, #F2F4F7) 100%) !important;
   border: 1px solid var(--nc-border, #E2E8F0) !important;
   border-radius: 12px !important;
   box-shadow: var(--nc-shadow-card, 0 4px 6px -1px rgba(0,0,0,0.05)) !important;
@@ -3701,12 +4090,12 @@ body.nc-bright:not(.nc-client) .assess-body-col > div:first-child {
   font-weight: 700 !important;
 }
 body.nc-bright:not(.nc-client) #section-new-session .form-input:focus {
-  border-color: var(--dash-emerald, #10B981) !important;
-  outline: 2px solid var(--dash-emerald, #10B981) !important;
+  border-color: var(--nc-indigo-ink) !important;
+  outline: 2px solid var(--nc-indigo-ink) !important;
   outline-offset: -1px !important;
 }
 body.nc-bright:not(.nc-client) #section-new-session input[type="checkbox"] {
-  accent-color: var(--dash-emerald, #10B981) !important;
+  accent-color: var(--nc-indigo-ink) !important;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -4617,8 +5006,9 @@ body.nc-bright:not(.nc-client) #tab-objective input[type="number"] {
 body.nc-bright:not(.nc-client) #tab-objective .card[data-zone="hips"] > div[style*="grid-template-columns"],
 body.nc-bright:not(.nc-client) #tab-objective .card[data-zone="shoulders"] > div[style*="grid-template-columns"],
 body.nc-bright:not(.nc-client) #tab-objective .card[data-zone="neck-arms"] > div[style*="grid-template-columns"] {
-  min-width: 480px !important; /* Enforce min-width so columns never squeeze too narrow */
+  min-width: 0 !important; /* was 480px: wider than the card on every screen, so the Right column was cut off and the table scrolled sideways */
 }
+/* (The Left/Right measure tables are styled by the .ns-lr classes further down, not by their inline style.) */
 
 /* Pain slider overrides in bright mode (scoped to Objective Assessment) */
 body.nc-bright:not(.nc-client) #tab-objective input[type="range"].pain-slider,
