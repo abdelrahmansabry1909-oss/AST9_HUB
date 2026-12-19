@@ -28,10 +28,55 @@
 
   let _wired = false;
 
+  // ── Appearance: Dark (default, as shipped) or Light (Porcelain) ─────────────
+  // One word per device in local storage; nothing is sent anywhere. See docs/CLIENT_LIGHT_THEME_PLAN.md.
+  const THEME_KEY = 'nc-client-theme';
+  function getTheme() {
+    try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (_) { return 'dark'; }
+  }
+  function _syncThemeControls(theme) {
+    document.querySelectorAll('.nc-theme-switch [data-theme]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
+    });
+  }
+  function _applyTheme(theme) {
+    document.body.classList.toggle('nc-client-light', theme === 'light');
+    _syncThemeControls(theme);
+  }
+  function setTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    if (next === getTheme() && document.body.classList.contains('nc-client-light') === (next === 'light')) { _syncThemeControls(next); return; }
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* private mode: the choice lasts until reload */ }
+    _applyTheme(next);
+    // Screens built in the old theme (charts, inline colours) are rebuilt by showing the current one again.
+    const current = document.querySelector('.section.active')?.id?.replace(/^section-/, '');
+    if (current && typeof Dashboard !== 'undefined') Dashboard.showSection(current);
+    window.dispatchEvent(new CustomEvent('nc-theme-change', { detail: { theme: next } }));
+  }
+  function _switchHTML() {
+    return `<div class="nc-theme-switch" role="group" aria-label="Appearance">
+      <span class="nc-theme-switch__label">Appearance</span>
+      <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
+      <button type="button" data-theme="light" aria-pressed="false">Light</button>
+    </div>`;
+  }
+  function _mountThemeSwitch() {
+    if (document.querySelector('.nc-theme-switch')) return;
+    const account = [...document.querySelectorAll('#nc-more-sheet .nc-sheet-group')].find((g) => g.textContent.trim() === 'Account');
+    if (account) account.insertAdjacentHTML('afterend', _switchHTML());
+    document.querySelector('.sidebar-footer')?.insertAdjacentHTML('afterbegin', _switchHTML());
+    document.querySelectorAll('.nc-theme-switch [data-theme]').forEach((b) => {
+      b.addEventListener('click', () => setTheme(b.dataset.theme));
+    });
+    _syncThemeControls(getTheme());
+  }
+
   function init() {
     const isClient = (typeof Auth !== 'undefined' && Auth.getRole && Auth.getRole() === 'client');
-    if (!isClient) { document.body.classList.remove('nc-client'); return; }
+    if (!isClient) { document.body.classList.remove('nc-client', 'nc-client-light'); return; }
     document.body.classList.add('nc-client');
+    _applyTheme(getTheme());           // before the first screen is built, so there is no flash
+    _mountThemeSwitch();
     _wireOnce();
     setActive('today');            // _showApp lands on the client dashboard
   }
@@ -100,5 +145,5 @@
     try { _morePrevFocus && _morePrevFocus.focus && _morePrevFocus.focus(); } catch (_) {}
   }
 
-  window.ClientShell = { init, go };
+  window.ClientShell = { init, go, getTheme, setTheme };
 })();

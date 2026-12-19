@@ -127,3 +127,23 @@ test('step 4: the Light palette is readable on white', () => {
 test('step 4: the Light More sheet has a visible pressed state, scoped to Light clients', () => {
   assert.match(PREMIUM, /body\.nc-bright\.nc-client\.nc-client-light \.nc-sheet-link:active \{ background: var\(--bg-hover\); \}/);
 });
+
+// ── step 5: the control ─────────────────────────────────────────────────────
+test('step 5: the Appearance control is styled for touch and keyboard, with Dark pressed by default markup', () => {
+  const shell = read('css/mobile-shell.css');
+  assert.match(shell, /\.nc-theme-switch button \{[^}]*min-height: 44px;/);
+  assert.match(shell, /\.nc-theme-switch button\[aria-pressed="true"\] \{ background: var\(--nc-accent-fill, #10B981\); color: var\(--nc-on-accent, #052e2b\); \}/);
+  assert.match(shell, /\.nc-theme-switch button:focus-visible \{ outline: 2px solid/);
+  const js = read('js/clientShell.js');
+  assert.match(js, /<button type="button" data-theme="dark" aria-pressed="true">Dark<\/button>/);
+  assert.match(js, /<button type="button" data-theme="light" aria-pressed="false">Light<\/button>/);
+  assert.match(js, /role="group" aria-label="Appearance"/);
+  assert.ok(read('app.html').includes('js/clientShell.js?v=20261219a'));
+});
+
+test('step 5: the control is injected for clients only, so coach and admin DOM is untouched', () => {
+  const js = read('js/clientShell.js');
+  const init = js.slice(js.indexOf('function init()'), js.indexOf('function _wireOnce'));
+  assert.ok(init.indexOf("if (!isClient)") < init.indexOf('_mountThemeSwitch()'), 'the switch is mounted only after the client check');
+  assert.ok(!read('app.html').includes('nc-theme-switch'), 'no static markup in app.html');
+});
