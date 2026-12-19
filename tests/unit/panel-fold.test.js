@@ -32,7 +32,9 @@ const PREMIUM   = read('../../css/neucore-premium.css');
 // CSS Selectors L3 §9: (ids, classes+attributes+pseudo-classes, elements).
 // :not()/:is() contribute the specificity of their argument, not themselves.
 function specificity(selector) {
-  let s = selector.trim();
+  // The Light-client rewrite wraps the lane guard as :is(:not(.nc-client), .nc-client-light). Both arguments weigh one class, so it
+  // weighs exactly what :not(.nc-client) did; the calculator below cannot parse nested parentheses, so it is folded first.
+  let s = selector.trim().replaceAll(':is(:not(.nc-client), .nc-client-light)', ':not(.nc-client)');
   let ids = 0, classes = 0, elements = 0;
 
   for (const match of s.matchAll(/:(?:not|is|has)\(([^()]*)\)/g)) {
@@ -68,6 +70,8 @@ test('the specificity calculator is correct on known selectors', () => {
   assert.equal(cmp([1, 5, 1], [1, 3, 1]) > 0, true);
 });
 
+// Splits a selector list on top-level commas only, so :is(:not(.nc-client), .nc-client-light) stays in one piece.
+const splitTop = (sel) => { const parts = []; let depth = 0, cur = ''; for (const ch of sel) { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts; };
 // Every rule in `css` declaring an !important display, one entry per selector.
 function importantDisplayRules(css) {
   const out = [];
@@ -77,7 +81,7 @@ function importantDisplayRules(css) {
   for (const m of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const decl = m[2].match(/(?:^|;)\s*display\s*:\s*([a-z-]+)\s*!important/i);
     if (!decl) continue;
-    for (const sel of m[1].split(',')) {
+    for (const sel of splitTop(m[1])) {
       const s = sel.trim();
       if (!s || s.startsWith('@')) continue;
       out.push({ selector: s, value: decl[1].toLowerCase(), spec: specificity(s) });

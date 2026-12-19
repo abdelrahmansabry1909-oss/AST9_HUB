@@ -454,8 +454,8 @@ body.nc-bright.nc-client.nc-client-light {   /* Light view for clients: opt-in c
 /* ── D2: the sidebar stays a dark ink rail in bright mode ────────
    (anchors the brand; FITXPERT-style figure/ground). Local variable
    re-overrides keep every child component legible on the dark rail. */
-body.nc-bright:not(.nc-client) .sidebar,
-body.nc-bright:not(.nc-client) .sidebar-overlay + .sidebar {
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar,
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar-overlay + .sidebar {
   background: linear-gradient(180deg, #0E1726 0%, #0B1220 100%);
   --bg-surface: #121C2E;
   --bg-raised:  #16213a;
@@ -471,7 +471,7 @@ body.nc-bright:not(.nc-client) .sidebar-overlay + .sidebar {
 
 /* The dashboard hero keeps its dark cinematic surface in bright mode —
    same local re-override so its text stays light. */
-body.nc-bright:not(.nc-client) .nc-dashboard-hero {
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-dashboard-hero {
   --text-primary:      #F0F2F7;
   --text-secondary:    #93A1B7;
   --text-tertiary:     #6B7B92;
