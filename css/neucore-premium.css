@@ -6290,3 +6290,33 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-actions .btn
     transform: none !important; margin: 0 !important; box-sizing: border-box !important; scroll-snap-align: none !important;
   }
 }
+
+/* Movement Simulation on phones: colours. The banner and cards sit on the Porcelain page here, so they take the theme tokens only: surface, border, the
+   three text inks, teal for normal, rose for weak or at risk, amber for over or compensating. The one literal left is the joint dot, which matches the
+   joint's marker in the 3D view. Desktop keeps the dark overlay over the 3D view. Tapping a card still opens the full detail. */
+@media (max-width: 640px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .nc-phase-card {
+    background: var(--bg-surface) !important; border: 1px solid var(--border-strong) !important; box-shadow: var(--nc-shadow-card) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner .gpb-label { color: var(--text-tertiary) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner .gpb-title { color: var(--nc-teal) !important; font-size: 18px !important; font-weight: 700 !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner .gpb-focus { color: var(--text-secondary) !important; }
+
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-title { color: var(--text-primary) !important; font-size: 14px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-sub,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-label,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-norm { color: var(--text-tertiary) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-muscle,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-item { color: var(--text-secondary) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-track { background: var(--nc-track) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-norm-fill { background: color-mix(in srgb, var(--text-tertiary) 35%, transparent) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-val[data-tone="ok"],  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="ok"]   { color: var(--nc-teal) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-val[data-tone="low"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-tag[data-tone="low"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-head[data-tone="low"]   { color: var(--rose) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-val[data-tone="high"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-tag[data-tone="high"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-head[data-tone="high"] { color: var(--amber-700) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="ok"]   { background: var(--nc-teal) !important; color: inherit !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="low"]  { background: var(--rose) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="high"] { background: var(--amber-700) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-section { border-top: 1px solid var(--border-strong) !important; }
+}

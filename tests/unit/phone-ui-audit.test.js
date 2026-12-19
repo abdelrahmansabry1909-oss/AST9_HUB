@@ -198,3 +198,19 @@ test('gait: phone CSS - 2x2 toolbar of 44px buttons, 4-column gait cycle with wh
   assert.match(b, /\.gait-phase-flow \.nc-phase-card \{[^}]*position: static !important; width: 100% !important/);
   assert.match(b, /\.gait-phase-banner \{[^}]*position: static !important; transform: none !important/);
 });
+
+test('gait phone colours: the phone block uses theme tokens only (no hex, rgb or named colour) and every hook exists in the card markup', () => {
+  const prem = read('css/neucore-premium.css');
+  const i = prem.indexOf('Movement Simulation on phones: colours');
+  assert.ok(i > 0);
+  const block = prem.slice(i);
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(block), 'no hex colour');
+  assert.ok(!/\brgba?\(/.test(block), 'no rgb()/rgba()');
+  const used = new Set([...block.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]));
+  assert.deepEqual([...used].sort(), ['--amber-700', '--bg-surface', '--border-strong', '--nc-shadow-card', '--nc-teal', '--nc-track', '--rose', '--text-primary', '--text-secondary', '--text-tertiary']);
+  const ov = read('src/neucore/gait/PhaseAnalysisOverlay.js');
+  for (const c of ['gpb-label', 'gpb-title', 'gpb-focus', 'cc-title', 'cc-sub', 'cc-label', 'cc-muscle', 'cc-val', 'cc-track', 'cc-norm-fill', 'cc-fill', 'cc-norm', 'cc-tag', 'cc-head', 'cc-item', 'cc-section']) {
+    assert.ok(ov.includes(`class="${c}"`), `${c} is in the markup`);
+  }
+  assert.match(ov, /data-tone="\$\{tone\}"/);
+});
