@@ -392,10 +392,24 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .glass-card {
   border-radius: 0 !important;
 }
 .nc-sidebar-mark::after, .nc-login-mark::after { content: none !important; }
-.nc-sidebar-mark { width: 30px; height: 30px; }
-.nc-login-mark   { width: 44px; height: 44px; }
+.nc-sidebar-mark { width: 34px; height: auto; }
+.nc-login-mark   { width: 64px; height: auto; }
 .nc-sidebar-mark svg, .nc-login-mark svg { width: 100%; height: 100%; display: block; }
-.nc-brandmark-glow { filter: drop-shadow(0 4px 14px rgba(212,175,55,0.30)); }
+.nc-sidebar-mark img { width: 100%; height: auto; }              /* no display here: it would outrank the on-dark / on-light switch below */
+.nc-login-mark img { width: 100%; height: auto; display: block; }
+.nc-mark-on-dark { display: block; }
+/* The glow is the logo's own green (it used to be gold, from the retired royal mark). */
+.nc-brandmark-glow { filter: drop-shadow(0 4px 14px rgba(67, 211, 155, 0.30)); }
+#screen-login .nc-brandmark-glow { filter: none; }            /* the sign-in card is light: a glow would only smudge it */
+
+/* Two marks per spot, one made for dark grounds and one for light ones; the theme shows the right one. */
+.nc-mark-on-light { display: none; }
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-mark-on-dark { display: none; }
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-mark-on-light { display: block; }
+/* The wordmark's teal: deepened on light grounds so "Core" holds on white. */
+#screen-login .nc-wordmark-core,
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-wordmark-core { color: var(--brand-core-on-light); }
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nc-sidebar-wordmark .nc-sidebar-mark { filter: none !important; }
 
 /* ── 6 · MOTION — section reveal + intelligent text reveal ───────
    Elegant intensity (B), Strategist personality: composed easing, no
@@ -2622,7 +2636,7 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar::before {
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nc-sidebar-wordmark {
   color: #043927 !important;
-  font-family: 'Hanken Grotesk', sans-serif !important;
+  font-family: 'Sora', 'Hanken Grotesk', sans-serif !important;   /* the logo's wordmark face */
   font-size: 20px !important;
   font-weight: 700 !important;
   letter-spacing: -0.015em;
@@ -4136,7 +4150,7 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-new-session input
     padding-right: 3px !important;
   }
   body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .sidebar-header {
-    padding: 0 12px !important;
+    padding: 0 10px !important;      /* 56px rail: 10px each side leaves 36px, enough for the 34px logo mark */
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -4242,14 +4256,8 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-new-session input
     justify-content: space-between !important;
     padding: 8px 12px !important;
   }
-  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nav-item {
-    padding: 10px 16px !important;
-    justify-content: flex-start !important;
-    gap: 12px !important;
-  }
-  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nav-item.active {
-    padding-right: 19px !important;
-  }
+  /* (An unconditional `.sidebar .nav-item { padding: 10px 16px }` used to sit here. It overrode the rail's padding: 0, so rail icons started
+     16px in and were clipped. Expanded padding is already set for :hover / :focus-within above, so it was removed.) */
 }
 
 /* 2. First Fold Rework (Welcome Card left, Client Overview right) */
@@ -4363,18 +4371,18 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-quickstart-bar-integra
 
 /* 3. Status Banner and Header simplification */
 body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-dashboard {
-  --dash-bg: #F9F9FC;
+  --dash-bg: transparent;   /* the Dashboard was the only page painting its own lavender panel over the page ground, with a hard edge and square corner */
   --dash-surface: #FFFFFF;
   --dash-surface-low: #F2F4F7;
   --dash-brand: #043927;
   --dash-brand-light: var(--emerald-700);
   --dash-brand-10: rgba(4, 57, 39, 0.06);
   --dash-emerald: #10B981;
-  --dash-border: #E5E7EB;
+  --dash-border: var(--nc-border);   /* was a cool grey #E5E7EB; now the same green-grey as the top bar and sidebar */
   --dash-text-primary: #1F2937;
   --dash-text-secondary: #4B5563;
   --dash-text-muted: #9CA3AF;
-  --dash-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+  --dash-shadow: var(--nc-shadow-card);   /* was a black-tinted shadow; now the theme's ink-green card shadow */
 
   background: var(--dash-bg) !important;
   color: var(--dash-text-primary) !important;

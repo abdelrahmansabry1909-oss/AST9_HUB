@@ -28,7 +28,7 @@
 <!-- Inter is added to the SAME request rather than a second one; it is used
      only by the boot splash, which mirrors the landing page's identity. The
      app shell itself stays on Hanken Grotesk. -->
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=Inter:wght@600;700;800&family=Sora:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css?v=20260704a"/>
   <link rel="stylesheet" href="css/styles_holographic.css"/>
   <link rel="stylesheet" href="css/neucore-design-system.css"/>
@@ -36,7 +36,10 @@
   <link rel="stylesheet" href="css/client-theme.css?v=20260704a"/>
   <!-- Phase G — premium identity + executive dashboard (loaded last; wins on tokens) -->
   <link rel="stylesheet" href="css/neucore-premium.css?v=20260629c"/>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='b' x1='0' y1='0' x2='40' y2='40' gradientUnits='userSpaceOnUse'><stop stop-color='%231A2748'/><stop offset='1' stop-color='%230A1024'/></linearGradient><linearGradient id='g' x1='10' y1='9' x2='30' y2='31' gradientUnits='userSpaceOnUse'><stop stop-color='%23F6E27A'/><stop offset='.5' stop-color='%23D4AF37'/><stop offset='1' stop-color='%23B8860B'/></linearGradient></defs><rect x='2' y='2' width='36' height='36' rx='11' fill='url(%23b)'/><path d='M13 28V13l14 14V12' fill='none' stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/><circle cx='27' cy='12' r='2.7' fill='%232DD4BF'/></svg>"/>
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml"/>
+  <link rel="icon" href="brand/favicon-32.png" type="image/png" sizes="32x32"/>
+  <link rel="icon" href="brand/favicon-16.png" type="image/png" sizes="16x16"/>
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png"/>
 </head>
 <!-- Default service lane. Every lane show/hide rule in neucore-premium.css is
      scoped under body.service-rehab / body.service-athletic, so with no class
@@ -59,9 +62,9 @@
   <div class="nc-loader-grid"></div>
   <div class="nc-loader-content">
     <div class="nc-loader-brand">
-      <span class="nc-loader-mark" aria-hidden="true">N</span>
+      <img class="nc-loader-mark" src="brand/neucore-mark-full.svg" alt="" width="92" height="54" decoding="async"/>
       <div class="nc-loader-titles">
-        <div class="nc-loader-word">NEU<span class="nc-loader-word-accent">CORE</span></div>
+        <div class="nc-loader-word">Neu<span class="nc-loader-word-accent">Core</span></div>
         <div class="nc-loader-sub">Movement Operating System</div>
       </div>
     </div>
@@ -81,25 +84,9 @@
     <div class="nc-login-form-side">
       <div class="nc-login-card">
         <div class="nc-login-brand">
-          <span class="nc-login-mark nc-brandmark-glow" aria-hidden="true">
-            <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore">
-              <defs>
-                <linearGradient id="ncRoyalLg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#043927"/><stop offset="1" stop-color="#002215"/>
-                </linearGradient>
-                <linearGradient id="ncRoyalLgG" x1="10" y1="9" x2="30" y2="31" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#A7F3D0"/><stop offset=".5" stop-color="#10B981"/><stop offset="1" stop-color="#059669"/>
-                </linearGradient>
-              </defs>
-              <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="url(#ncRoyalLg)"/>
-              <rect x="2.5" y="2.5" width="35" height="35" rx="10" fill="none" stroke="url(#ncRoyalLgG)" stroke-width="1" opacity=".75"/>
-              <path d="M13 28V13l14 14V12" fill="none" stroke="url(#ncRoyalLgG)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="27" cy="12" r="2.6" fill="#10B981"/>
-              <circle cx="27" cy="12" r="5" fill="none" stroke="#10B981" stroke-width="1" opacity=".5"/>
-            </svg>
-          </span>
+          <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-on-light.svg" alt="" width="64" height="37" decoding="async"/></span>
           <div>
-            <div class="nc-login-wordmark">NEU<span style="color:#10B981">CORE</span></div>
+            <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
             <div class="nc-login-tagline">Movement Operating System</div>
           </div>
         </div>
@@ -264,9 +251,9 @@
   <div class="nc-login-glow nc-login-glow--rose" style="background:radial-gradient(circle,rgba(244,63,94,0.18),transparent 60%)"></div>
   <div class="nc-login-card" style="max-width:480px;text-align:center">
     <div class="nc-login-brand" style="justify-content:center">
-      <span class="nc-login-mark" aria-hidden="true"></span>
+      <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-full.svg" alt="" width="64" height="37" decoding="async"/></span>
       <div>
-        <div class="nc-login-wordmark">NEUCORE</div>
+        <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
         <div class="nc-login-tagline">Subscription Inactive</div>
       </div>
     </div>
@@ -301,9 +288,9 @@
   <div class="nc-login-glow nc-login-glow--teal" style="background:radial-gradient(circle,rgba(45,212,191,0.18),transparent 60%)"></div>
   <div class="nc-login-card" style="max-width:520px;text-align:left">
     <div class="nc-login-brand" style="justify-content:center;margin-bottom:20px">
-      <span class="nc-login-mark" aria-hidden="true" style="background: linear-gradient(135deg, #F6E27A, #D4AF37);"></span>
+      <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-full.svg" alt="" width="64" height="37" decoding="async"/></span>
       <div>
-        <div class="nc-login-wordmark">NEUCORE</div>
+        <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
         <div class="nc-login-tagline">Legal Acceptance Required</div>
       </div>
     </div>
@@ -379,15 +366,9 @@
   <div class="nc-login-glow nc-login-glow--cyan"></div>
   <div class="nc-login-card" style="max-width:480px;text-align:center">
     <div class="nc-login-brand" style="justify-content:center">
-      <span class="nc-login-mark nc-brandmark-glow" aria-hidden="true">
-        <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore">
-          <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="#12203B"/>
-          <path d="M13 28V13l14 14V12" fill="none" stroke="#D4AF37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="27" cy="12" r="2.6" fill="#2DD4BF"/>
-        </svg>
-      </span>
+      <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-full.svg" alt="" width="64" height="37" decoding="async"/></span>
       <div>
-        <div class="nc-login-wordmark">NEUCORE</div>
+        <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
         <div class="nc-login-tagline">Verify your email</div>
       </div>
     </div>
@@ -417,22 +398,8 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="sidebar-wordmark nc-sidebar-wordmark">
-        <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true">
-          <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore">
-            <defs>
-              <linearGradient id="ncRoyalSb" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#1A2748"/><stop offset="1" stop-color="#0A1024"/></linearGradient>
-              <linearGradient id="ncRoyalSbG" x1="10" y1="9" x2="30" y2="31" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#F6E27A"/><stop offset=".5" stop-color="#D4AF37"/><stop offset="1" stop-color="#B8860B"/></linearGradient>
-            </defs>
-            <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="url(#ncRoyalSb)"/>
-            <rect x="2.5" y="2.5" width="35" height="35" rx="10" fill="none" stroke="url(#ncRoyalSbG)" stroke-width="1" opacity=".75"/>
-            <path d="M13 28V13l14 14V12" fill="none" stroke="url(#ncRoyalSbG)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="27" cy="12" r="2.6" fill="#2DD4BF"/>
-            <circle cx="27" cy="12" r="5" fill="none" stroke="#2DD4BF" stroke-width="1" opacity=".5"/>
-          </svg>
-        </span>
-        <span>NEUCORE</span>
+        <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true"><img class="nc-mark-on-dark" src="brand/neucore-mark-flat.svg" alt="" width="38" height="22" decoding="async"/><img class="nc-mark-on-light" src="brand/neucore-mark-flat-light.svg" alt="" width="38" height="22" decoding="async"/></span>
+        <span>Neu<span class="nc-wordmark-core">Core</span></span>
       </div>
       <div class="sidebar-sub nc-sidebar-sub">Movement Operating System</div>
       <!-- SERVICE SWITCHER -->
@@ -649,22 +616,8 @@
       <div class="nc-topbar-left" style="display:flex;align-items:center">
         <!-- Client Desktop Brand Logo -->
         <div class="nc-topbar-brand" style="display:none;align-items:center;gap:10px;margin-right:24px">
-          <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true" style="width:32px;height:32px;display:inline-block">
-            <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore" style="width:100%;height:100%">
-              <defs>
-                <linearGradient id="ncRoyalTopbar" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#1A2748"/><stop offset="1" stop-color="#0A1024"/></linearGradient>
-                <linearGradient id="ncRoyalTopbarG" x1="10" y1="9" x2="30" y2="31" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#F6E27A"/><stop offset=".5" stop-color="#D4AF37"/><stop offset="1" stop-color="#B8860B"/></linearGradient>
-              </defs>
-              <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="url(#ncRoyalTopbar)"/>
-              <rect x="2.5" y="2.5" width="35" height="35" rx="10" fill="none" stroke="url(#ncRoyalTopbarG)" stroke-width="1" opacity=".75"/>
-              <path d="M13 28V13l14 14V12" fill="none" stroke="url(#ncRoyalTopbarG)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="27" cy="12" r="2.6" fill="#2DD4BF"/>
-              <circle cx="27" cy="12" r="5" fill="none" stroke="#2DD4BF" stroke-width="1" opacity=".5"/>
-            </svg>
-          </span>
-          <span style="font-family:'Hanken Grotesk','Inter',sans-serif;font-weight:700;font-size:16px;letter-spacing:-0.01em;color:var(--nc-text-primary,#F8FAFC)">NEU<span style="color:#14B8A6">CORE</span></span>
+          <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true" style="width:38px;height:auto;display:inline-block"><img class="nc-mark-on-dark" src="brand/neucore-mark-flat.svg" alt="" width="38" height="22" decoding="async"/><img class="nc-mark-on-light" src="brand/neucore-mark-flat-light.svg" alt="" width="38" height="22" decoding="async"/></span>
+          <span style="font-family:'Sora','Inter',sans-serif;font-weight:700;font-size:17px;letter-spacing:-0.025em;color:var(--nc-text-primary,#F8FAFC)">Neu<span class="nc-wordmark-core">Core</span></span>
         </div>
 
         <div class="nc-topbar-search">
@@ -701,7 +654,7 @@
       <button class="hamburger" id="hamburger-btn" onclick="Dashboard.toggleSidebar()" aria-label="Menu">
         <span></span><span></span><span></span>
       </button>
-      <div class="mobile-logo" style="font-family:'Hanken Grotesk','Inter',sans-serif;letter-spacing:-0.02em">NEU<span style="color:#14B8A6">CORE</span></div>
+      <div class="mobile-logo"><img class="nc-mark-on-dark" src="brand/neucore-mark-flat.svg" alt="" width="34" height="20" decoding="async"/><img class="nc-mark-on-light" src="brand/neucore-mark-flat-light.svg" alt="" width="34" height="20" decoding="async"/><span>Neu<span class="nc-wordmark-core">Core</span></span></div>
       <div style="width:40px"></div>
     </div>
 
@@ -3988,7 +3941,7 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/pdfExport.js?v=20260619a"></script>
 <script src="js/subscriptionService.js?v=20260622a"></script>
 <script src="js/auth.js?v=20260701b"></script>
-<script src="js/dashboard.js?v=20261219b"></script>
+<script src="js/dashboard.js?v=20261219c"></script>
 <script src="js/a11yClickables.js?v=20261214a"></script>
 <script src="js/clients.js?v=20261219b"></script>
 <script src="js/subscriptions.js?v=20260614p6"></script>
