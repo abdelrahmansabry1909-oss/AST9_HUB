@@ -1231,25 +1231,25 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast {
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.success {
   border-color: rgba(20, 184, 166, 0.25) !important;
-  background: rgba(20, 184, 166, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-teal) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.success .toast-icon { color: var(--nc-teal) !important; }
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.error {
   border-color: rgba(245, 66, 108, 0.25) !important;
-  background: rgba(245, 66, 108, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-rose) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.error .toast-icon { color: var(--nc-rose) !important; }
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.info {
   border-color: rgba(91, 108, 255, 0.25) !important;
-  background: rgba(91, 108, 255, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-indigo-ink) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.info .toast-icon { color: var(--nc-indigo-ink) !important; }
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.warning {
   border-color: rgba(245, 158, 11, 0.25) !important;
-  background: rgba(245, 158, 11, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-amber-ink) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.warning .toast-icon { color: var(--nc-amber-ink) !important; }
 

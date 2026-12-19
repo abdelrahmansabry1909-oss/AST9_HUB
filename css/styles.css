@@ -1742,8 +1742,9 @@ body.nc-bright .mob-nav-btn.active {
   /* Case share grid — single column */
   .case-share-grid, .support-group-grid, .exercise-grid-ph3 { grid-template-columns: 1fr; }
 
-  /* Toasts bottom spacing on mobile */
-  #toast-container { bottom: 80px; }
+  /* Toasts on a phone: full width, above the bottom bar and the gesture area */
+  #toast-container { left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  #toast-container .toast { max-width: none; width: 100%; }
 
   /* Filter bar stacks */
   .ex-filter-bar { flex-direction: column; align-items: stretch; }

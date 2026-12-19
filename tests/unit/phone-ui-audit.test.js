@@ -29,3 +29,23 @@ test('menu: three bars are stacked with a 44px target, and the drawer has a labe
   assert.match(HTML, /<button type="button" class="nc-drawer-signout" id="sidebar-signout" onclick="UI\.handleLogout\(\)">[\s\S]*?<span>Sign out<\/span>/);
   assert.match(STYLES, /\.nc-drawer-signout \{ display: none; \}\s*@media \(max-width: 768px\) \{\s*\.nc-drawer-signout \{\s*display: flex;/);
 });
+
+// ── 2. toasts ───────────────────────────────────────────────────────────────
+test('toasts: every type has an opaque background (a tint over the card colour), not a 4% see-through one', () => {
+  for (const type of ['success', 'error', 'info', 'warning']) {
+    const i = PREMIUM.indexOf(`.toast.${type} {`);
+    const block = PREMIUM.slice(i, PREMIUM.indexOf('}', i));
+    assert.match(block, /background: color-mix\(in srgb, var\(--nc-[a-z-]+\) 8%, var\(--nc-bg-elevated\)\) !important;/, type);
+    assert.ok(!/0\.04\) !important/.test(block.split('background:')[1] || ''), `${type} must not keep the 4% tint`);
+  }
+});
+test('toasts: full-width above the bottom bar on a phone, and at most two at a time', () => {
+  assert.match(STYLES, /#toast-container \{ left: 12px; right: 12px; bottom: calc\(80px \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
+  assert.match(STYLES, /#toast-container \.toast \{ max-width: none; width: 100%; \}/);
+  assert.match(DASH, /while \(container\.children\.length >= 2\) container\.firstElementChild\.remove\(\);/);
+});
+test('generate: one message, and no internal secret name shown to a coach', () => {
+  assert.ok(!/toast\([^)]*GEMINI_API_KEY/.test(DASH), 'the secret name must not appear in a toast');
+  assert.ok(!/toast\('Program generated!', 'success'\);\s*if \(aiUnavailable\)/.test(DASH), 'success and warning must not both fire');
+  assert.match(DASH, /toast\('Program generated\. The written analysis could not be produced just now, so a score summary is shown instead\.', 'warning', 6000\);/);
+});

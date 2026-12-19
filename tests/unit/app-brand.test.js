@@ -89,7 +89,7 @@ test('rail: the logo mark fits the 56px rail (34px mark, 10px header padding)', 
 test('rail: a pointer click releases focus so the rail collapses, and keyboard activation is exempt', () => {
   assert.match(DASH, /railEl\.dataset\.railBlur = '1';/);
   assert.match(DASH, /if \(e\.detail === 0\) return;\s*const item = e\.target\.closest\('\.nav-item, \.nc-service-btn'\);\s*if \(item\) item\.blur\(\);/);
-  assert.ok(read('app.html').includes('js/dashboard.js?v=20261220a'));
+  assert.ok(read('app.html').includes('js/dashboard.js?v=20261220b'));
 });
 
 // ── the Dashboard's private colour set now follows the Porcelain tokens ──────

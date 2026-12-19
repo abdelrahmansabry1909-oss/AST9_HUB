@@ -969,10 +969,12 @@ Keep output clean, structured, and professionally precise.`;
       // always "generated" (engines + JSON are local), but if the
       // AI narrative leg failed we surface that as a separate
       // warning so the coach knows the analysis text is the fallback.
-      toast('Program generated!', 'success');
+      // One message, not two that contradict each other. The technical reason is already in the console (above); the owner-only secret
+      // name is not something a coach can act on, so it is not shown.
       if (aiUnavailable) {
-        toast('AI narrative unavailable — program structure still generated. '
-            + 'Check the GEMINI_API_KEY secret on the edge function.', 'warning', 6000);
+        toast('Program generated. The written analysis could not be produced just now, so a score summary is shown instead.', 'warning', 6000);
+      } else {
+        toast('Program generated.', 'success');
       }
       // The same honesty, applied to the leg that actually loses data. The
       // program is on screen and still exportable; what failed is storing it.
@@ -2358,6 +2360,8 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
     const t = document.createElement('div');
     t.className = `toast ${type}`;
     t.innerHTML = `<span class="toast-icon">${_icons[type] || '◆'}</span><span class="toast-msg">${msg}</span>`;
+    // At most two on screen: older ones make way, so they never pile up over the page.
+    while (container.children.length >= 2) container.firstElementChild.remove();
     container.appendChild(t);
     setTimeout(() => {
       t.classList.add('toast-leaving');
