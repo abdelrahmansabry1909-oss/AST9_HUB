@@ -1800,13 +1800,25 @@ body.nc-bright .mob-nav-btn.active {
 /* Override hamburger position when inside mobile-topbar */
 .mobile-topbar .hamburger {
   position: static; display: flex;
+  flex-direction: column; gap: 4px;               /* the three bars were laid out in a row (a dash-dash-dash), not stacked */
   top: auto; left: auto;
   box-shadow: none; background: transparent; border: none;
-  width: 36px; height: 36px;
+  width: 44px; height: 44px;                      /* a real touch target */
 }
 .mobile-topbar .hamburger span {
-  display: block; width: 18px; height: 2px;
-  background: var(--text-secondary); border-radius: 1px;
+  display: block; width: 20px; height: 2px;
+  background: var(--text-primary); border-radius: 1px;
+}
+/* Labelled Sign out, inside the phone drawer only. Desktop keeps the rail's icon. */
+.nc-drawer-signout { display: none; }
+@media (max-width: 768px) {
+  .nc-drawer-signout {
+    display: flex; align-items: center; gap: 12px;
+    width: calc(100% - 32px); min-height: 48px; margin: 8px 16px 16px; padding: 0 14px;
+    border: 1px solid var(--border-subtle); border-radius: 12px; background: transparent;
+    color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .nc-drawer-signout:focus-visible { outline: 2px solid var(--nc-teal, #10B981); outline-offset: 2px; }
 }
 @media (max-width: 768px) {
   .mobile-topbar { display: flex; }

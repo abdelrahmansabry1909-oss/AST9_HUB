@@ -2064,6 +2064,31 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
   window.addEventListener('beforeunload', (e) => {
     if (_nsIsDirty()) { e.preventDefault(); e.returnValue = ''; }
   });
+  // ── Phone navigation drawer ──────────────────────────────────
+  // The menu button (and the dark overlay behind the drawer) call these. They were deleted in an old rewrite, which left the
+  // phone's only route to Clients, Settings and Sign out dead.
+  function _setDrawer(open) {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    const btn = document.getElementById('hamburger-btn');
+    if (!sidebar) return;
+    sidebar.classList.toggle('open', open);
+    overlay?.classList.toggle('visible', open);
+    btn?.setAttribute('aria-expanded', String(open));
+  }
+  function toggleSidebar() { _setDrawer(!document.getElementById('sidebar')?.classList.contains('open')); }
+  function closeSidebar() { _setDrawer(false); }
+  (function _wireDrawerOnce() {
+    if (window.__ncDrawerWired) return;
+    window.__ncDrawerWired = true;
+    // choosing a destination closes the drawer; Escape closes it too
+    document.addEventListener('click', (e) => {
+      const sb = document.getElementById('sidebar');
+      if (sb?.classList.contains('open') && e.target.closest('#sidebar .nav-item, #sidebar .nc-service-btn, #sidebar-signout')) closeSidebar();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSidebar(); });
+  })();
+
   async function fillClientFromSelect() {
     const sel = document.getElementById('ns-client-select');
     if (!sel) return;
@@ -2389,7 +2414,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
     refreshAfterRosterChange,
     generateProgram, buildManualProgram, previewWeb, renderProgramsList,
     exportProfessionalPDF,
-    fillClientFromSelect, startSessionFor,
+    fillClientFromSelect, startSessionFor, toggleSidebar, closeSidebar,
     openClientInfoTab,
     submitPhaseUpgrade, showCelebration, closeCelebration,
     openModal, closeModal, askText, askConfirm, calcSubEndDate,
