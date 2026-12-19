@@ -4371,18 +4371,18 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-quickstart-bar-integra
 
 /* 3. Status Banner and Header simplification */
 body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-dashboard {
-  --dash-bg: #F9F9FC;
+  --dash-bg: transparent;   /* the Dashboard was the only page painting its own lavender panel over the page ground, with a hard edge and square corner */
   --dash-surface: #FFFFFF;
   --dash-surface-low: #F2F4F7;
   --dash-brand: #043927;
   --dash-brand-light: var(--emerald-700);
   --dash-brand-10: rgba(4, 57, 39, 0.06);
   --dash-emerald: #10B981;
-  --dash-border: #E5E7EB;
+  --dash-border: var(--nc-border);   /* was a cool grey #E5E7EB; now the same green-grey as the top bar and sidebar */
   --dash-text-primary: #1F2937;
   --dash-text-secondary: #4B5563;
   --dash-text-muted: #9CA3AF;
-  --dash-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+  --dash-shadow: var(--nc-shadow-card);   /* was a black-tinted shadow; now the theme's ink-green card shadow */
 
   background: var(--dash-bg) !important;
   color: var(--dash-text-primary) !important;

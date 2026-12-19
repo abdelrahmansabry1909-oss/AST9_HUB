@@ -91,3 +91,12 @@ test('rail: a pointer click releases focus so the rail collapses, and keyboard a
   assert.match(DASH, /if \(e\.detail === 0\) return;\s*const item = e\.target\.closest\('\.nav-item, \.nc-service-btn'\);\s*if \(item\) item\.blur\(\);/);
   assert.ok(read('app.html').includes('js/dashboard.js?v=20261219c'));
 });
+
+// ── the Dashboard's private colour set now follows the Porcelain tokens ──────
+test('dashboard: no own panel colour, and its border and shadow are the theme tokens', () => {
+  const block = PREMIUM.slice(PREMIUM.indexOf('#section-dashboard {\n  --dash-bg'), PREMIUM.indexOf('#section-dashboard {\n  --dash-bg') + 1400);
+  assert.match(block, /--dash-bg: transparent;/, 'the Dashboard must not paint a lavender panel over the page ground');
+  assert.match(block, /--dash-border: var\(--nc-border\);/);
+  assert.match(block, /--dash-shadow: var\(--nc-shadow-card\);/);
+  assert.ok(!/--dash-(bg|border|shadow):\s*(#|rgba\()/.test(block), 'no literal colour for these three');
+});
