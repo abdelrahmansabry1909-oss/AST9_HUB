@@ -44,17 +44,6 @@
   // Streak via the shared accountability calc (S5).
   const _streak = async (clientId) => (await ClientUtil.accountability(clientId)).streak;
 
-  // Form check: the camera counts reps. Also reachable inside each exercise of the workout; this entry is here so it is easy to find.
-  function _formCheckEntry() {
-    if (typeof FormCheck === 'undefined' || !FormCheck.supports()) return '';
-    return `<button id="ct-formcheck" type="button"
-      style="margin-top:10px;width:100%;min-height:52px;border-radius:var(--nc-r-lg,16px);background:transparent;cursor:pointer;
-             border:1px solid var(--nc-border,rgba(255,255,255,.12));color:var(--nc-text-primary,#F8FAFC);font-size:14px;font-weight:700;
-             display:flex;align-items:center;justify-content:center;gap:8px;-webkit-tap-highlight-color:transparent">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
-      Form check with camera</button>`;
-  }
-
   async function render(container) {
     const host = typeof container === 'string' ? document.querySelector(container) : container;
     if (!host) return;
@@ -92,7 +81,6 @@
             <span id="ct-start-label" style="font-size:16px;font-weight:700">Start workout</span>
             <span style="font-size:20px">→</span>
           </button>
-          ${_formCheckEntry()}
         </div>
 
         <!-- WHAT'S NEXT? -->
@@ -146,10 +134,6 @@
     planToggle?.addEventListener('click', () => {
       if (planEl.style.display !== 'none') closePlan(); else openPlan(false);
     });
-
-    host.querySelector('#ct-formcheck')?.addEventListener('click', () => FormCheck.open({
-      onUse: (reps) => { if (typeof Dashboard !== 'undefined' && Dashboard.toast) Dashboard.toast(`${reps} reps counted. Open your workout to log them.`, 'success'); },
-    }));
 
     // Start workout: open the plan straight to today's day (the existing player), whether or not the plan was already open.
     const startBtn = host.querySelector('#ct-start');

@@ -2129,6 +2129,17 @@ body.nc-bright .mob-nav-btn.active {
   .nc-attn-actions .btn { flex: 1 1 calc(50% - 3px); justify-content: center; }
 }
 @media (pointer: coarse) { .nc-attn-actions .btn-xs { min-height: 44px; } }
+/* Needs-attention row: one primary action, the rest behind "More" (a native <details>, so it works without script and stays inside the row). */
+.nc-attn-more > summary { display: inline-flex; align-items: center; list-style: none; cursor: pointer; justify-content: center; }
+.nc-attn-more > summary::-webkit-details-marker { display: none; }
+.nc-attn-more[open] { flex: 1 1 100%; }
+.nc-attn-more-menu { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.nc-attn-more-menu .btn { flex: 1 1 calc(50% - 3px); justify-content: center; }
+@media (max-width: 640px) {
+  .nc-attn-actions .nc-attn-more { flex: 0 0 auto; }
+  .nc-attn-actions > .btn { flex: 1 1 0; }
+  .nc-attn-actions .nc-attn-more[open] { flex: 1 1 100%; }
+}
 
 /* A data table that becomes a stack of labelled cards on a phone (the Clients list is 958px wide: its first column was
    squeezed and its buttons were clipped). Each cell carries data-label (set in js/clients.js). */
