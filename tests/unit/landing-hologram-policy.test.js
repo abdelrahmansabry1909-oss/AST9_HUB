@@ -34,8 +34,13 @@ test('clinical states read brighter as they get more serious', () => {
 
 test('below 960px the figure is a crop of the composed photo, the flat drawing and 3D skeleton are not shown or downloaded', () => {
   const css = fs.readFileSync('css/landing-v2.css', 'utf8');
-  assert.match(css, /@media \(max-width: 960px\) \{\s*\.holo-stage \{ position: relative; \}\s*\.holo-stage svg, \.holo-stage \.holo-3d \{ display: none; \}/);
+  assert.match(css, /@media \(max-width: 960px\) \{\s*\.holo-stage \{ position: relative; \}[\s\S]*?\.holo-stage svg, \.holo-stage \.holo-3d \{ display: none; \}/);
   assert.match(css, /\.holo-stage::before \{[^}]*url\('\.\.\/assets\/landing\/movement-intelligence\.jpg'\) 48\.1% 74\.3% \/ 360% auto no-repeat/);
   assert.ok(fs.existsSync('assets/landing/movement-intelligence.jpg'));
   assert.match(fs.readFileSync('src/landing-hologram.js', 'utf8'), /narrow: false,/);
+});
+
+test('below 960px the four joint cards are clipped away (kept for screen readers), not shown', () => {
+  const css = fs.readFileSync('css/landing-v2.css', 'utf8');
+  assert.match(css, /@media \(max-width: 960px\) \{[\s\S]*?\.joint-list \{\s*position: absolute; width: 1px; height: 1px;[^}]*clip-path: inset\(50%\)/);
 });
