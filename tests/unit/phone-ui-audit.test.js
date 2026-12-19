@@ -72,7 +72,7 @@ test('charts: the palette is refreshed before every render, from the theme class
   assert.match(CHARTS, /cl\.contains\('nc-bright'\) && \(!cl\.contains\('nc-client'\) \|\| cl\.contains\('nc-client-light'\)\)/);
 });
 test('charts: every chart says why it is empty, the all-zero gait case is explained, and touch tooltips release', () => {
-  assert.equal((CHARTS.match(/_markEmpty\(canvas,/g) || []).length, 4);
+  assert.equal((CHARTS.match(/_markEmpty\(canvas,/g) || []).length, 5, 'the definition plus four uses: score, radar, gait none, gait all-zero');
   assert.match(CHARTS, /No gait deficits recorded in the last \$\{sessions\.length\} session/);
   assert.match(CHARTS, /Nothing to compare yet/);
   assert.equal((CHARTS.match(/_releaseTouchTooltip\(_instances\[canvasId\], canvas\);/g) || []).length, 2);
