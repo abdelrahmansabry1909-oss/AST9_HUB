@@ -352,7 +352,7 @@
       Accept &amp; Continue
     </button>
     <div class="nc-login-meta" style="text-align:center">
-      Decline terms? <span class="nc-link" onclick="if (typeof Auth !== 'undefined' && Auth.signOut) { Auth.signOut(); } else { window.location.reload(); }">← Log out</span>
+      Decline terms? <span class="nc-link" onclick="UI.handleLogout()">← Log out</span>
     </div>
   </div>
 </div>
@@ -3953,7 +3953,7 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/auth.js?v=20260701b"></script>
 <script src="js/dashboard.js?v=20261220c"></script>
 <script src="js/a11yClickables.js?v=20261214a"></script>
-<script src="js/clients.js?v=20261219b"></script>
+<script src="js/clients.js?v=20261222b"></script>
 <script src="js/subscriptions.js?v=20260614p6"></script>
 <script src="js/packages.js"></script>
 <script src="js/paymentUI.js?v=20261214b"></script>
@@ -4210,8 +4210,8 @@ const UI = {
   },
 
   async handleLogout() {
-    try { await Auth.logout(); } catch (e) { /* swallow — landing fallback below */ }
-    // Logout always returns to the marketing landing page
+    // Logout always returns to the marketing landing page, even if the sign-out call is slow or fails: wait at most 3 seconds for it.
+    try { await Promise.race([Auth.logout(), new Promise((r) => setTimeout(r, 3000))]); } catch (e) { /* the landing redirect below still happens */ }
     window.location.href = 'index.html';
   },
 
@@ -4458,6 +4458,8 @@ if (typeof Auth !== 'undefined') {
   const _showLoginScreen = () => {
     const loginEl = document.getElementById('screen-login');
     if (loginEl) loginEl.classList.remove('hidden');
+    // The landing's Sign Up link opens the Sign Up tab. Shows a tab only; no sign-in or routing logic changes.
+    if (params.has('signup') && typeof UI !== 'undefined') UI.switchLoginTab('signup');
   };
   const _bounceToLanding = () => {
     window.location.replace('index.html');

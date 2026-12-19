@@ -842,29 +842,39 @@ const Clients = (() => {
 
   function _attnRow(r, name) {
     const head    = _attnHead(r);
-    const recency = (r.days_since_activity != null) ? `Last active ${r.days_since_activity}d ago` : 'No recent activity';
     const lapsed  = (r.effective_status === 'grace' || r.effective_status === 'expired');
-    // Show a subscription chip alongside an engagement headline (avoid doubling
-    // up when the headline already IS the subscription).
-    const subChip = (r.severity >= 2 && lapsed)
-      ? `<span class="badge ${r.effective_status === 'expired' ? 'badge-expired' : 'badge-pending'}">${r.effective_status === 'expired' ? 'Expired' : 'Grace'}</span>` : '';
+    // One status chip per client. A lapsed plan is the thing a coach can act on, so it replaces the generic engagement chip.
+    const chip = lapsed
+      ? { label: r.effective_status === 'expired' ? 'Plan expired' : 'Plan ending', cls: r.effective_status === 'expired' ? 'badge-expired' : 'badge-pending' }
+      : head;
+    // One line of detail. The reason already says how long they have been away, so the last-active time is only added when it does not.
+    const reason  = _attnReason(r);
+    const recency = (r.days_since_activity != null && !/days\./.test(reason)) ? ` · Last active ${r.days_since_activity}d ago` : '';
     const nm = _esc(name);
+    const id = r.client_id;
+    const primary = lapsed
+      ? `<button class="btn btn-teal btn-xs" onclick="Clients.reactivateClient('${id}','${nm}')">↻ Reactivate</button>`
+      : `<button class="btn btn-teal btn-xs" onclick="Clients.openRecovery('${id}','${nm}')">◉ Recovery</button>`;
+    const more = `
+      ${lapsed ? `<button class="btn btn-ghost btn-xs" onclick="Clients.openRecovery('${id}','${nm}')">◉ Recovery</button>` : ''}
+      <button class="btn btn-ghost btn-xs" onclick="Clients.nudgeClient('${id}','${nm}')">✉ Nudge</button>
+      <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${id}'; Dashboard.showSection('workout-history')" title="Review their recent workouts">◐ Program</button>`;
     return `
       <div class="nc-attn-row">
         <div class="avatar">${(name || '?')[0].toUpperCase()}</div>
         <div class="nc-attn-main">
           <div class="nc-attn-title">
             <span class="nc-attn-name">${nm}</span>
-            <span class="badge ${head.cls}">${head.label}</span>${subChip}
+            <span class="badge ${chip.cls}">${chip.label}</span>
           </div>
-          <div class="nc-attn-reason">${_esc(_attnReason(r))}</div>
-          <div class="nc-attn-recency">${_esc(recency)}</div>
+          <div class="nc-attn-reason">${_esc(reason + recency)}</div>
         </div>
         <div class="nc-attn-actions">
-          <button class="btn btn-ghost btn-xs" onclick="Clients.openRecovery('${r.client_id}','${nm}')">◉ Recovery</button>
-          <button class="btn btn-ghost btn-xs" onclick="Clients.nudgeClient('${r.client_id}','${nm}')">✉ Nudge</button>
-          <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${r.client_id}'; Dashboard.showSection('workout-history')" title="Review their recent workouts">◐ Program</button>
-          ${lapsed ? `<button class="btn btn-teal btn-xs" onclick="Clients.reactivateClient('${r.client_id}','${nm}')">↻ Reactivate</button>` : ''}
+          ${primary}
+          <details class="nc-attn-more">
+            <summary class="btn btn-ghost btn-xs">More&nbsp;▾</summary>
+            <div class="nc-attn-more-menu">${more}</div>
+          </details>
         </div>
       </div>`;
   }
