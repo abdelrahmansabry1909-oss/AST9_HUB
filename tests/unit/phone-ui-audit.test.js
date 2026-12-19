@@ -49,3 +49,35 @@ test('generate: one message, and no internal secret name shown to a coach', () =
   assert.ok(!/toast\('Program generated!', 'success'\);\s*if \(aiUnavailable\)/.test(DASH), 'success and warning must not both fire');
   assert.match(DASH, /toast\('Program generated\. The written analysis could not be produced just now, so a score summary is shown instead\.', 'warning', 6000\);/);
 });
+
+// ── 3. charts ───────────────────────────────────────────────────────────────
+const CHARTS = read('js/charts.js');
+const lum = (hex) => { const c = hex.replace('#', '').match(/../g).map((h) => { const v = parseInt(h, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const onWhite = (hex) => 1.05 / (lum(hex) + 0.05);
+
+test('charts: the dark palette is exactly what shipped (clients on Dark see no change)', () => {
+  const dark = CHARTS.slice(CHARTS.indexOf('const DARK = {'), CHARTS.indexOf('const LIGHT = {'));
+  for (const lit of ["'#c8f04a'", "'#3df5c1'", "'#f5c842'", "'#f5426c'", "'#4290f5'", "'rgba(255,255,255,0.04)'", "'rgba(255,255,255,0.3)'", "'#161b24'"]) assert.ok(dark.includes(lit), lit);
+});
+test('charts: every line colour in the light palette reads on white (3:1 for marks), and the tooltip is dark with white text', () => {
+  const light = CHARTS.slice(CHARTS.indexOf('const LIGHT = {'), CHARTS.indexOf('const C = { ...DARK }'));
+  for (const key of ['lime', 'teal', 'amber', 'rose', 'blue']) {
+    const hex = light.match(new RegExp(`${key}: '(#[0-9A-Fa-f]{6})'`))?.[1];
+    assert.ok(hex && onWhite(hex) >= 3, `${key} ${hex}`);
+  }
+  assert.ok(onWhite(light.match(/tick: '(#[0-9A-Fa-f]{6})'/)[1]) >= 4.5, 'axis labels');
+});
+test('charts: the palette is refreshed before every render, from the theme class', () => {
+  assert.match(CHARTS, /function _baseDefaults\(\) \{\s*if \(typeof Chart === 'undefined'\) return;\s*_applyTheme\(\);/);
+  assert.match(CHARTS, /cl\.contains\('nc-bright'\) && \(!cl\.contains\('nc-client'\) \|\| cl\.contains\('nc-client-light'\)\)/);
+});
+test('charts: every chart says why it is empty, the all-zero gait case is explained, and touch tooltips release', () => {
+  assert.equal((CHARTS.match(/_markEmpty\(canvas,/g) || []).length, 4);
+  assert.match(CHARTS, /No gait deficits recorded in the last \$\{sessions\.length\} session/);
+  assert.match(CHARTS, /Nothing to compare yet/);
+  assert.equal((CHARTS.match(/_releaseTouchTooltip\(_instances\[canvasId\], canvas\);/g) || []).length, 2);
+  assert.match(STYLES, /\.chart-container\.chart-empty \{ height: 120px !important; \}/);
+  assert.match(STYLES, /content: var\(--empty-msg, 'No data yet/);
+  assert.match(STYLES, /#section-progress \.page-actions select \{ flex: 1 1 200px; min-width: 0; max-width: 100%; \}/);
+  assert.ok(HTML.includes('js/charts.js?v=20261220a'));
+});

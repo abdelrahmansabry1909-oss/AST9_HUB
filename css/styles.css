@@ -1642,11 +1642,18 @@ tbody td:first-child { color: var(--text-primary); font-weight: 600; }
 .chart-container {
   position: relative; width: 100%;
 }
+.chart-container.chart-empty { height: 120px !important; }   /* an empty chart does not hold a 280px blank card */
+.chart-container.chart-empty canvas { display: none; }
 .chart-container.chart-empty::after {
-  content: 'No data yet — generate sessions to see charts';
+  content: var(--empty-msg, 'No data yet — generate sessions to see charts');
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 12px; color: var(--text-tertiary); pointer-events: none;
+  padding: 0 16px; text-align: center; line-height: 1.5;
+  font-size: 13px; color: var(--text-secondary); pointer-events: none;
 }
+/* Progress Charts header row: the Export button and the client picker share a row and a width on a phone. */
+#section-progress .page-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+#section-progress .page-actions .btn-export-pdf { flex: 0 0 auto; }
+#section-progress .page-actions select { flex: 1 1 200px; min-width: 0; max-width: 100%; }
 
 /* Dashboard sparkline widget */
 .sparkline-wrap { height: 40px; width: 80px; flex-shrink: 0; }
