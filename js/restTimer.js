@@ -99,7 +99,7 @@
   }
 
   function browserEnv() {
-    let audio = null, silentUrl = null, beepUrl = null, lastTitle = 0;
+    let audio = null, silentUrl = null, beepUrl = null, lastTitle = 0, ctx = null;
     const ms = typeof navigator !== 'undefined' && navigator.mediaSession ? navigator.mediaSession : null;
     const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const play = (url, loop) => {
@@ -117,6 +117,11 @@
         remove: (k) => { try { localStorage.removeItem(k); } catch (e) { /* same */ } },
       },
       unlock() {
+        // A second, independent sound path: Web Audio, started inside the tap so Chrome lets it ring later.
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) { ctx = ctx || new AC(); if (ctx.state === 'suspended') ctx.resume(); }
+        } catch (e) { ctx = null; }
         if (!audio) { audio = new Audio(); audio.preload = 'auto'; }
         silentUrl = silentUrl || wav(1, false);
         beepUrl = beepUrl || wav(1.4, true);
@@ -143,6 +148,17 @@
       },
       alarm() {
         if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]);
+        try {
+          if (ctx) {
+            if (ctx.state === 'suspended') ctx.resume();
+            [0, 0.45, 0.9].forEach((at) => {            // three clear beeps
+              const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+              o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+              g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+              o.start(t); o.stop(t + 0.32);
+            });
+          }
+        } catch (e) { /* the audio element below still rings */ }
         play(beepUrl || wav(1.4, true), false);       // real sound through the same unlocked player
         if (audio) audio.onended = () => { if (ms) { ms.playbackState = 'none'; ms.metadata = null; } };
       },
@@ -165,17 +181,33 @@
       <button type="button" data-rt="add" style="min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb, var(--bg-surface) 30%, transparent);background:transparent;color:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">+15 s</button>
       <button type="button" data-rt="skip" style="min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:0;background:var(--bg-surface);color:var(--text-primary);font-size:13px;font-weight:700;cursor:pointer">Skip</button>`;
     document.body.appendChild(pill);
+    // When the rest ends, a full-width banner stays until it is tapped, so the end cannot be missed even with the phone silent.
+    const over = document.createElement('div');
+    over.id = 'nc-rest-over';
+    over.setAttribute('role', 'alert');
+    over.className = 'hidden';
+    over.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:900;display:flex;align-items:center;gap:12px;'
+      + 'padding:14px 14px 14px 18px;border-radius:16px;background:var(--text-primary);color:var(--bg-surface);box-shadow:var(--shadow-xl)';
+    over.innerHTML = `
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:17px;font-weight:700">Rest over</span><span style="display:block;font-size:13px;opacity:.8;margin-top:2px">Time for your next set.</span></span>
+      <button type="button" data-rt="gotit" style="min-height:44px;min-width:44px;padding:0 18px;border-radius:999px;border:0;background:var(--bg-surface);color:var(--text-primary);font-size:14px;font-weight:700;cursor:pointer">Got it</button>`;
+    document.body.appendChild(over);
+    let overTimer = null;
+    const hideOver = () => { clearTimeout(overTimer); over.classList.add('hidden'); };
+    over.querySelector('[data-rt="gotit"]').addEventListener('click', hideOver);
     const q = (k) => pill.querySelector(`[data-rt="${k}"]`);
     let hideTimer = null;
     q('add').addEventListener('click', () => timer.add(15));
     q('skip').addEventListener('click', () => timer.skip());
     timer.subscribe((s) => {
       clearTimeout(hideTimer);
-      if (s.running) { pill.classList.remove('hidden'); q('time').textContent = `${Math.floor(s.remaining / 60)}:${String(s.remaining % 60).padStart(2, '0')}`; return; }
+      if (s.running) { hideOver(); pill.classList.remove('hidden'); q('time').textContent = `${Math.floor(s.remaining / 60)}:${String(s.remaining % 60).padStart(2, '0')}`; return; }
       if (s.finished) {
         q('time').textContent = 'Go!'; q('live').textContent = 'Rest over. Time for your next set.';
         pill.classList.remove('hidden');
         hideTimer = setTimeout(() => pill.classList.add('hidden'), 8000);
+        over.classList.remove('hidden');
+        clearTimeout(overTimer); overTimer = setTimeout(hideOver, 60000);
         return;
       }
       pill.classList.add('hidden');

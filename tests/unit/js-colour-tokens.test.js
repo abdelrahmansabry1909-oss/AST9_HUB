@@ -63,6 +63,7 @@ test('client lane: status pills, momentum chip and the exclusions note use the s
     assert.ok(!/color:#(F5426C|2DD4BF)\b/i.test(src), `${name} still has a pale text literal`);
   }
   const app = read('app.html');
-  for (const f of ['clientProgram', 'clientDashboard']) assert.ok(app.includes(`js/${f}.js?v=20261221a`), `${f} not bumped`);
-  assert.ok(app.includes('js/clientProgress.js?v=20261219a'), 'clientProgress not bumped');
+  assert.ok(app.includes('js/clientProgram.js?v=20261221a'), 'clientProgram not bumped');
+  assert.ok(app.includes('js/clientDashboard.js?v=20261221b'), 'clientDashboard not bumped');
+  assert.ok(app.includes('js/clientProgress.js?v=20261221b'), 'clientProgress not bumped');
 });

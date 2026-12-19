@@ -108,6 +108,19 @@ const ClientDashboard = (() => {
         <!-- WHAT SHOULD I DO NOW? — one dominant CTA -->
         <div id="cd-cta" style="margin-top:16px"></div>
 
+        <!-- DAILY ROUTINE — a way in from home (the page itself is its own section) -->
+        <button id="cd-routine" type="button"
+          style="margin-top:12px;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;cursor:pointer;text-align:left;
+                 border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:var(--nc-r-lg,16px);
+                 background:var(--nc-fill-1);-webkit-tap-highlight-color:transparent">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--nc-teal,#14B8A6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+          <span style="flex:1;min-width:0">
+            <span style="display:block;font-size:14px;font-weight:600;color:var(--nc-text-primary,#F8FAFC)">Daily Routine</span>
+            <span style="display:block;font-size:12px;margin-top:1px;color:var(--nc-text-secondary,#94A3B8)">A few calm minutes of mobility and breathing</span>
+          </span>
+          <span style="font-size:16px;color:var(--nc-text-muted,#64748B);flex-shrink:0" aria-hidden="true">›</span>
+        </button>
+
         <!-- RECOVERY PULSE (F8 · S2) — calm trajectory summary -->
         <div id="cd-pulse" style="margin-top:12px"></div>
 
@@ -116,6 +129,7 @@ const ClientDashboard = (() => {
 
       </div>`;
 
+    root.querySelector('#cd-routine')?.addEventListener('click', () => { if (typeof Dashboard !== 'undefined') Dashboard.showSection('daily-routine'); });
     _loadToday(clientId, profile);
   }
 

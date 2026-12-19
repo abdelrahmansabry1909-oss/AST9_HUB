@@ -293,7 +293,7 @@
   function _renderHoloEntry(panel, snap) {
     panel.innerHTML = `
       <div style="border:1px solid var(--nc-border,rgba(255,255,255,.08));border-radius:var(--nc-r-lg,16px);background:var(--nc-fill-1);padding:18px;text-align:center">
-        <div style="font-size:13px;color:var(--nc-text-secondary,#94A3B8);line-height:1.5">A 3D view of where your body carries load now, and where your plan is taking it.</div>
+        <div style="font-size:13px;color:var(--nc-text-secondary,#94A3B8);line-height:1.5">Where your body carries load now, and where your plan is taking it, with your measured ranges.</div>
         <button id="cp-holo-open" type="button"
           style="margin-top:14px;min-height:48px;padding:12px 22px;border:0;border-radius:var(--nc-r-full,999px);
                  background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent">
@@ -303,10 +303,79 @@
     panel.querySelector('#cp-holo-open')?.addEventListener('click', () => _openHologram(snap));
   }
 
+  // ── Body load map: result boxes around a still figure ──────────────────────
+  // Left column = the client's right side, as seen facing the figure. Every number here comes from the client's own
+  // assessment; with no real data the boxes say "Not measured yet" and show no numbers.
+  const _MAP_LEFT  = ['Cervical', 'Right Hip', 'Right Knee'];
+  const _MAP_RIGHT = ['Lower Back', 'Left Hip', 'Left Knee'];
+  const _ROM_ROWS = {
+    'Right Hip': [['hip_ir_right', 'Hip rotation', 40], ['hip_extension_right', 'Hip extension', 15]],
+    'Left Hip':  [['hip_ir_left',  'Hip rotation', 40], ['hip_extension_left',  'Hip extension', 15]],
+  };
+  // Tone from the load, with theme tokens only: balanced, watch, overloaded.
+  function _tone(pct) {
+    if (pct < 35) return 'var(--nc-band-teal,#14B8A6)';
+    if (pct < 60) return 'var(--nc-band-amber,#F59E0B)';
+    return 'var(--nc-rose,#F5426C)';
+  }
+  // Where each region sits on the still figure, as a fraction of the figure's box (x, y). Connector lines end here.
+  const _MAP_ANCHOR = {
+    'Cervical': [0.5, 0.27], 'Lower Back': [0.5, 0.45], 'Right Hip': [0.37, 0.5], 'Left Hip': [0.63, 0.5], 'Right Knee': [0.35, 0.68], 'Left Knee': [0.65, 0.68],
+  };
+  function _mapBox(region, snap) {
+    const prof = snap && snap.profile;
+    const real = !!(prof && prof.hasRealData);
+    const obj  = (snap && snap.objective) || {};
+    const E = ClientUtil.esc;
+    // A premium card: the theme's card shadow, a soft blur, a one-pixel inner highlight, a status dot that glows in its own tone.
+    const card = 'border:1px solid var(--nc-border,rgba(255,255,255,.12));border-radius:var(--nc-r-lg,16px);background:var(--nc-fill-1);'
+      + 'box-shadow:var(--nc-shadow-card,0 8px 32px rgba(0,0,0,.4)),inset 0 1px 0 color-mix(in srgb, var(--nc-text-primary,#F8FAFC) 10%, transparent);'
+      + '-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:12px;min-width:0;position:relative;z-index:2';
+    const head = (tone) => `<div style="display:flex;align-items:center;gap:7px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;flex:none;background:${tone};box-shadow:0 0 10px ${tone}"></span>`
+      + `<span style="font-size:13px;font-weight:700;color:var(--nc-text-primary,#F8FAFC);letter-spacing:.01em">${E(region)}</span></div>`;
+    if (!real) {
+      return `<div data-map-box="${E(region)}" style="${card}">${head('var(--nc-text-muted,#64748B)')}<div style="font-size:12px;color:var(--nc-text-secondary,#94A3B8);margin-top:8px">Not measured yet</div></div>`;
+    }
+    const now = Math.round(prof.currentA[region]), goal = Math.round(prof.targetB[region]), tone = _tone(now);
+    const rom = (_ROM_ROWS[region] || []).filter(([k]) => typeof obj[k] === 'number').map(([k, name, norm]) => {
+      const v = Math.round(obj[k]), pct = Math.max(0, Math.min(100, (v / norm) * 100));
+      return `<div style="margin-top:9px"><div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--nc-text-secondary,#94A3B8)"><span>${name}</span><span style="white-space:nowrap"><b style="color:var(--nc-text-primary,#F8FAFC)">${v}°</b> / ${norm}°</span></div>`
+        + `<div style="height:4px;border-radius:99px;background:var(--nc-track);margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;border-radius:99px;background:${_tone(100 - pct)}"></div></div></div>`;
+    }).join('');
+    return `<div data-map-box="${E(region)}" data-tone="${tone}" style="${card}">${head(tone)}
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:8px">
+        <span style="font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:${tone}">${now}<span style="font-size:13px;font-weight:700">%</span></span>
+        <span style="font-size:11px;color:var(--nc-text-muted,#64748B)">load now</span></div>
+      <div style="position:relative;height:6px;border-radius:99px;background:var(--nc-track);margin-top:9px">
+        <div style="height:100%;width:${Math.min(100, now)}%;border-radius:99px;background:${tone};box-shadow:0 0 10px ${tone}"></div>
+        <span aria-hidden="true" style="position:absolute;top:-3px;left:${Math.min(100, goal)}%;width:2px;height:12px;margin-left:-1px;border-radius:2px;background:var(--nc-text-primary,#F8FAFC)"></span></div>
+      <div style="font-size:11px;color:var(--nc-text-secondary,#94A3B8);margin-top:6px">Goal <b style="color:var(--nc-text-primary,#F8FAFC)">${goal}%</b></div>${rom}</div>`;
+  }
+
+  // Glowing connector lines from each box to its joint on the figure. Redrawn when the layout changes size.
+  function _drawLinks(stage) {
+    const svg = stage.querySelector('[data-map-links]'), fig = stage.querySelector('#cp-holo-canvas');
+    if (!svg || !fig) return;
+    const sr = stage.getBoundingClientRect(), fr = fig.getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${sr.width} ${sr.height}`);
+    svg.style.height = `${sr.height}px`;
+    let out = '';
+    stage.querySelectorAll('[data-map-box]').forEach((box) => {
+      const a = _MAP_ANCHOR[box.dataset.mapBox]; if (!a) return;
+      const br = box.getBoundingClientRect(), left = br.left + br.width / 2 < fr.left + fr.width / 2;
+      const x1 = (left ? br.right : br.left) - sr.left, y1 = br.top + br.height / 2 - sr.top;
+      const x2 = fr.left + a[0] * fr.width - sr.left, y2 = fr.top + a[1] * fr.height - sr.top;
+      const tone = box.dataset.tone || 'var(--nc-text-muted,#64748B)', mx = (x1 + x2) / 2, d = left ? 1 : -1;
+      out += `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" fill="none" stroke="${tone}" stroke-width="1.2" stroke-opacity=".55"/>`
+        + `<circle cx="${x2}" cy="${y2}" r="7" fill="${tone}" fill-opacity=".18"/>`
+        + `<path d="M${x2} ${y2} L${x2 - d * 9} ${y2 - 5} L${x2 - d * 9} ${y2 + 5} Z" fill="${tone}"/>`;   // an arrowhead on the joint this box is about
+    });
+    svg.innerHTML = out;
+  }
+
   // Fullscreen hologram overlay. Owns the WebGL lifecycle: disposes on close.
   function _openHologram(snap) {
     if (document.getElementById('cp-holo-overlay')) return;
-    let state = 'A';
     const prevFocus = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';     // scroll-lock behind the overlay
@@ -316,26 +385,33 @@
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', 'Body load map');
     ov.style.cssText = 'position:fixed;inset:0;z-index:1200;background:var(--nc-bg-primary,#07111A);display:flex;flex-direction:column';
-    const tBtn = (st, label) => `<button type="button" data-st="${st}"
-      style="flex:1;max-width:160px;min-height:44px;border-radius:var(--nc-r-full,999px);cursor:pointer;font-size:13px;font-weight:700;
-             border:1px solid var(--nc-border,rgba(255,255,255,.12));-webkit-tap-highlight-color:transparent;
-             background:${st === state ? 'var(--nc-accent-fill,#14B8A6)' : 'transparent'};color:${st === state ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-secondary,#94A3B8)'}">${label}</button>`;
     ov.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px">
         <button id="cp-holo-back" type="button" style="min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--nc-text-primary,#F8FAFC);font-size:15px;font-weight:600;cursor:pointer">‹ Back</button>
         <div style="font-size:13px;font-weight:700;color:var(--nc-text-primary,#F8FAFC)">Body load map</div>
         <div style="width:64px"></div>
       </div>
-      <div id="cp-holo-canvas" style="flex:1;min-height:0"></div>
-      <div style="display:flex;gap:10px;justify-content:center;padding:12px 14px calc(16px + env(safe-area-inset-bottom))">
-        ${tBtn('A', 'Current')}${tBtn('B', 'Target')}</div>`;
+      <div style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 12px 8px">
+        <div data-map-stage style="max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.8fr) minmax(0,1fr);gap:10px;align-items:stretch;position:relative">
+          <svg data-map-links aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1;overflow:visible"></svg>
+          <div style="display:flex;flex-direction:column;justify-content:space-around;gap:10px">${_MAP_LEFT.map((r) => _mapBox(r, snap)).join('')}</div>
+          <div id="cp-holo-canvas" style="position:relative;min-height:340px;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 80% 70% at 50% 50%,#000 55%,transparent 100%)"></div>
+          <div style="display:flex;flex-direction:column;justify-content:space-around;gap:10px">${_MAP_RIGHT.map((r) => _mapBox(r, snap)).join('')}</div>
+        </div>
+        <div style="max-width:560px;margin:10px auto 0;font-size:12px;color:var(--nc-text-muted,#64748B);line-height:1.5;text-align:center">Load is how hard each area is working. Goal is where your plan is taking it. Degrees are your measured range against the normal range.</div>
+      </div>`;
     document.body.appendChild(ov);
 
     const handle = (window.AssessmentSnapshot && AssessmentSnapshot.mountHologram)
-      ? AssessmentSnapshot.mountHologram(ov.querySelector('#cp-holo-canvas'), snap, { state })
+      ? AssessmentSnapshot.mountHologram(ov.querySelector('#cp-holo-canvas'), snap, { state: 'A', static: true })
       : { setState() {}, destroy() {} };
 
+    const stage = ov.querySelector('[data-map-stage]');
+    const links = () => _drawLinks(stage);
+    requestAnimationFrame(links);
+    window.addEventListener('resize', links);
     const close = () => {
+      window.removeEventListener('resize', links);
       try { handle.destroy(); } catch (_) {}
       ov.remove();
       document.removeEventListener('keydown', onKey);
@@ -350,15 +426,6 @@
     document.addEventListener('keydown', onKey);
     ov.querySelector('#cp-holo-back')?.addEventListener('click', close);
     ov.querySelector('#cp-holo-back')?.focus();              // move focus into the dialog
-    ov.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => {
-      state = b.dataset.st;
-      handle.setState(state);
-      ov.querySelectorAll('[data-st]').forEach((x) => {
-        const on = x.dataset.st === state;
-        x.style.background = on ? 'var(--nc-accent-fill,#14B8A6)' : 'transparent';
-        x.style.color = on ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-secondary,#94A3B8)';
-      });
-    }));
   }
 
   // Densest analytics — restored but buried here per "advanced last".

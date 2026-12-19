@@ -170,7 +170,7 @@
         <div class="cd-placeholder-sub">3D engine not ready — reload the page.</div></div>`;
       return noop;
     }
-    let viz = new Viz(hostEl, profile);
+    let viz = new Viz(hostEl, profile, { static: !!opts.static });
     viz.setState(opts.state === 'B' ? 'B' : 'A');
     return {
       setState(s) { try { viz && viz.setState && viz.setState(s); } catch (e) {} },
