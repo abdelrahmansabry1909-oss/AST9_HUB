@@ -845,6 +845,14 @@
     // Below this floor, block width is no longer strictly proportional to duration_weeks;
     // an accessible, tappable block is prioritized over an un-tappable sub-44px ratio.
 
+    // Ascending line: each phase sits one step higher than the one before. rise runs 0 (first phase) to 1 (last); a single phase sits at the top.
+    // The polyline joins the top-centre of each block (x = middle of its weeks, y = the block's height), from Point A at the bottom left up to Point B.
+    const RISE_BASE = 150, RISE_STEP = 70, TRACK_H = 240;
+    nodes.forEach((n, i) => { n.rise = N > 1 ? i / (N - 1) : 1; });
+    const yPct = (rise) => (100 - ((RISE_BASE + rise * RISE_STEP) / TRACK_H) * 100);
+    const linePts = [[0, 100], ...nodes.map(n => [(n.midWk / totalWeeks) * 100, yPct(n.rise)]), [100, 2]]
+      .map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+
     host.innerHTML = `
       <div class="nc-dgraph-scroll-wrap">
         <div class="nc-dgraph" id="nc-dgraph">
@@ -871,13 +879,16 @@
             <!-- Main Timeline Track Container -->
             <div class="nc-dgraph-track-container">
               <div class="nc-dgraph-track">
+                <svg class="nc-dgraph-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <polyline points="${linePts}" fill="none" vector-effect="non-scaling-stroke"/>
+                </svg>
                 ${nodes.map(n => {
                   const isUnscheduled = n.dur == null;
                   const durLabel = isUnscheduled ? 'Unscheduled' : `${n.dur} ${n.dur === 1 ? 'week' : 'weeks'}`;
                   return `
                     <div class="nc-dgraph-block ${isUnscheduled ? 'unscheduled' : ''} ${n.p.status || ''}"
                          data-node-id="${n.p.id}"
-                         style="width:${((n.w / totalWeeks) * 100).toFixed(4)}%; min-width:44px; flex:0 0 auto;"
+                         style="width:${((n.w / totalWeeks) * 100).toFixed(4)}%; min-width:44px; flex:0 0 auto; --rise:${n.rise.toFixed(3)};"
                          role="button" tabindex="0"
                          aria-label="Phase ${n.p.phase_index}: ${escHtml(n.p.stage_name || 'Phase')} (${durLabel})">
                       <div class="nc-dgraph-block-header">

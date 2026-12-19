@@ -125,3 +125,16 @@ test('builder: row CSS keeps the ▲▼✕ buttons small and beats the light-the
   const prem = read('css/neucore-premium.css');
   assert.match(prem, /\.pp-ex \.pp-ex-actions \.btn \{ padding: 0 !important; min-width: 0 !important; \}/);
 });
+
+// ── 4b. Reactive Graph is an ascending line ─────────────────────────────────
+test('graph: desktop phases rise step by step with a line through them; phones get an indented staircase', () => {
+  const gb = read('js/rpm/graph-builder.js');
+  assert.match(gb, /n\.rise = N > 1 \? i \/ \(N - 1\) : 1/);
+  assert.match(gb, /--rise:\$\{n\.rise\.toFixed\(3\)\}/);
+  assert.match(gb, /<polyline points="\$\{linePts\}"/);
+  assert.match(gb, /RISE_BASE = 150, RISE_STEP = 70, TRACK_H = 240/);
+  assert.match(STYLES, /\.nc-dgraph-block \{[^}]*height: calc\(150px \+ var\(--rise, 1\) \* 70px\)/);
+  assert.match(STYLES, /\.nc-dgraph-track \{[^}]*align-items: flex-end/);
+  assert.match(STYLES, /margin-left: calc\(var\(--rise, 1\) \* 28px\)/);
+  assert.match(STYLES, /\.nc-dgraph-line, \.nc-dgraph-block::after \{ display: none; \}/);
+});
