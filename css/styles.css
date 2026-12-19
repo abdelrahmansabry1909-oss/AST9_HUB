@@ -83,6 +83,8 @@
   --nc-border-glow:   rgba(16, 185, 129, 0.30);
   --nc-teal:          #10B981;
   --nc-teal-glow:     rgba(16, 185, 129, 0.18);
+  --nc-accent-fill:   var(--nc-teal);       /* Dark view: unchanged. Light view overrides both in neucore-premium.css */
+  --nc-on-accent:     #052e2b;
   --nc-cyan:          #34D399;
   --nc-cyan-glow:     rgba(52, 211, 153, 0.16);
   --nc-gold:          #D4AF37;

@@ -42,13 +42,13 @@
   const STATUS = {
     completed:   { label: 'Completed',       cls: 'nc-tone--teal',  dot: '✓' },
     in_progress: { label: 'In Progress',     cls: 'nc-tone--amber', dot: '●' },
-    today:       { label: "Today's Session", fg: '#052e2b', bg: '#14B8A6',               bd: '#14B8A6',              dot: '→' },
+    today:       { label: "Today's Session", fg: 'var(--nc-on-accent,#052e2b)', bg: 'var(--nc-today-fill,#14B8A6)', bd: 'var(--nc-today-fill,#14B8A6)', dot: '→' },
     upcoming:    { label: 'Upcoming',        cls: 'nc-tone--gray',  dot: '·' },
   };
   const GROUP = {
-    warmup:   { label: 'Warm Up',      color: 'var(--nc-teal,#14B8A6)' },
+    warmup:   { label: 'Warm Up',      color: 'var(--nc-accent-fill,#14B8A6)' },
     main:     { label: 'Main Session', color: 'var(--nc-gold,#D4AF37)' },
-    cooldown: { label: 'Cool Down',    color: '#5A9BD4' },
+    cooldown: { label: 'Cool Down',    color: 'var(--nc-band-blue,#5A9BD4)' },
   };
 
   let S = null;            // live mount state
@@ -282,7 +282,7 @@
     const progress = (key === 'in_progress' && n)
       ? `<div style="margin-top:9px;display:flex;align-items:center;gap:9px">
            <span style="flex:1;height:5px;border-radius:99px;background:var(--nc-track);overflow:hidden">
-             <span style="display:block;height:100%;width:${Math.round((S.activeCompleted / n) * 100)}%;background:var(--nc-teal,#14B8A6);border-radius:99px;transition:width .35s"></span></span>
+             <span style="display:block;height:100%;width:${Math.round((S.activeCompleted / n) * 100)}%;background:var(--nc-accent-fill,#14B8A6);border-radius:99px;transition:width .35s"></span></span>
            <span style="font-size:11.5px;font-weight:700;color:var(--nc-teal,#14B8A6);white-space:nowrap">${S.activeCompleted}/${n} done</span>
          </div>`
       : '';
@@ -338,7 +338,7 @@
           ${_missionHeader(i, id, wk, total)}
           <button type="button" data-cp2-start ${total ? '' : 'disabled'}
             style="margin-top:16px;width:100%;min-height:60px;border:0;border-radius:var(--nc-r-lg,16px);
-                   background:var(--nc-teal,#14B8A6);color:#052e2b;display:flex;align-items:center;justify-content:center;gap:10px;
+                   background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);display:flex;align-items:center;justify-content:center;gap:10px;
                    padding:14px 20px;cursor:pointer;font-size:16px;font-weight:700;
                    box-shadow:var(--nc-shadow-teal,0 0 40px rgba(20,184,166,.18));-webkit-tap-highlight-color:transparent;
                    ${total ? '' : 'opacity:.5;cursor:not-allowed'}">
@@ -601,7 +601,7 @@
           </div>
         </div>
         <div style="height:6px;border-radius:99px;background:var(--nc-track);margin-top:12px;overflow:hidden">
-          <div style="height:100%;width:${Math.round(((e.step + 1) / total) * 100)}%;background:var(--nc-teal,#14B8A6);border-radius:99px;transition:width .25s"></div>
+          <div style="height:100%;width:${Math.round(((e.step + 1) / total) * 100)}%;background:var(--nc-accent-fill,#14B8A6);border-radius:99px;transition:width .25s"></div>
         </div>
 
         <div style="margin-top:18px">
@@ -631,7 +631,7 @@
                    display:inline-flex;align-items:center;justify-content:center;gap:6px;
                    ${e.step === 0 ? 'opacity:.4;cursor:not-allowed' : ''}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Previous</button>
           <button type="button" data-cp2-next
-            style="flex:2;min-height:54px;border-radius:var(--nc-r-lg,16px);border:0;background:var(--nc-teal,#14B8A6);color:#052e2b;
+            style="flex:2;min-height:54px;border-radius:var(--nc-r-lg,16px);border:0;background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);
                    font-size:15px;font-weight:700;cursor:pointer;box-shadow:var(--nc-shadow-teal,0 0 30px rgba(20,184,166,.16));
                    display:inline-flex;align-items:center;justify-content:center;gap:6px">
             ${last ? (e.readOnly ? 'Done <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px"><polyline points="20 6 9 17 4 12"></polyline></svg>' : 'Finish <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px"><polyline points="9 18 15 12 9 6"></polyline></svg>') : 'Next <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>'}</button>
@@ -835,7 +835,7 @@
           <div style="font-size:21px;font-weight:800;color:var(--nc-text-primary,#F8FAFC);margin-top:8px">That's the session</div>
           <div style="font-size:13.5px;color:var(--nc-text-secondary,#94A3B8);margin-top:6px">You browsed every exercise. Renew with your coach to log your sets.</div>
           <button type="button" data-cp2-done-back style="margin-top:20px;width:100%;min-height:54px;border-radius:var(--nc-r-lg,16px);border:0;
-                  background:var(--nc-teal,#14B8A6);color:#052e2b;font-size:15px;font-weight:700;cursor:pointer">Back to plan</button>
+                  background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);font-size:15px;font-weight:700;cursor:pointer">Back to plan</button>
         </div>`;
       S.host.querySelector('[data-cp2-done-back]')?.addEventListener('click', () => render(S.host));
       _scrollTop();
@@ -862,7 +862,7 @@
                   border:1px solid var(--nc-border,rgba(255,255,255,.12));background:transparent;color:var(--nc-text-primary,#F8FAFC);
                   font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Back</button>
           <button type="button" data-cp2-finish style="flex:2;min-height:54px;border-radius:var(--nc-r-lg,16px);border:0;
-                  background:var(--nc-teal,#14B8A6);color:#052e2b;font-size:15px;font-weight:700;cursor:pointer;
+                  background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);font-size:15px;font-weight:700;cursor:pointer;
                   box-shadow:var(--nc-shadow-teal,0 0 30px rgba(20,184,166,.16));display:inline-flex;align-items:center;justify-content:center;gap:6px">Finish &amp; Save</button>
         </div>
       </div>`;
@@ -928,7 +928,7 @@
           </div>
         </div>
         <button type="button" data-cp2-complete-back style="margin-top:26px;width:100%;min-height:54px;border-radius:var(--nc-r-lg,16px);
-                border:0;background:var(--nc-teal,#14B8A6);color:#052e2b;font-size:15px;font-weight:700;cursor:pointer;
+                border:0;background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);font-size:15px;font-weight:700;cursor:pointer;
                 box-shadow:var(--nc-shadow-teal,0 0 30px rgba(20,184,166,.16))">Back to plan</button>
       </div>`;
     S.host.querySelector('[data-cp2-complete-back]')?.addEventListener('click', () => render(S.host));

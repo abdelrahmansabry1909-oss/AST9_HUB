@@ -91,6 +91,15 @@
   text on white is 2.54:1 — a contrast bug, not a stylistic choice.
 - **Status:** In force. `DESIGN.md` rebuilt for light in PR #187; ramp applied in
   PR #188.
+- **Amendment, 2026-12-19 (owner decision):** the rationale above was wrong for
+  clients. `nc-bright` is on every user, but the Porcelain tokens apply only to
+  `body.nc-bright:not(.nc-client)`, so clients saw the dark palette. The owner chose to
+  keep **Dark as the default client view** and add **Light as an opt-in Appearance
+  choice, stored on the device only** (no database column). Light is the class
+  `nc-client-light`; every coach/admin rule now matches
+  `:is(:not(.nc-client), .nc-client-light)`, which has the same specificity as before.
+  Coach and admin styling is unchanged. Plan, rules and gates:
+  `docs/CLIENT_LIGHT_THEME_PLAN.md`.
 
 ## D13 — The RPM graph is a horizontal timeline, not a diagonal axis
 - **Rationale:** The diagonal offered one dimension of space in which to place
