@@ -37,7 +37,7 @@ test('Body load map: a still figure with result boxes, real numbers only, theme 
   assert.ok(block.length > 500);
   const literals = block.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) || [];
   // The only literals allowed are the Dark fallbacks inside var(--token, ...) that the rest of the client screens already use.
-  const bare = block.split('\n').filter((l) => /#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(l.replace(/var\(--[a-z0-9-]+,\s*(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))\)/g, '')));
+  const bare = block.split('\n').filter((l) => /#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(l.replace(/var\(--[a-z0-9-]+,(?:[^()]|\([^()]*\))*\)/g, '')));
   assert.deepEqual(bare, [], `bare colour literal(s): ${literals.join(' ')}`);
 });
 
@@ -47,4 +47,8 @@ test('the load visualizer can be frozen to a front view with no input', () => {
   assert.match(src, /controls\.enabled = false/);
   assert.match(src, /controls\.autoRotate = false/);
   assert.match(read('js/assessmentSnapshot.js'), /static: !!opts\.static/);
+});
+
+test('the still map recolours only the joints, never the whole skeleton', () => {
+  assert.match(read('src/neucore/client/LoadVisualizer.js'), /if \(!this\.static && mat && mat\.uniforms\)/);
 });

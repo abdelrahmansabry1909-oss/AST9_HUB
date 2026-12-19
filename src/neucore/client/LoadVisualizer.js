@@ -133,8 +133,9 @@ export class LoadVisualizer {
     const map  = isA ? this.profile.currentA : this.profile.targetB;
 
     // Recolor the shared bone material.
+    // The still map keeps the skeleton's own bone colour: only the joints carry the load colours.
     const mat = this.skeleton._boneMat;
-    if (mat && mat.uniforms) {
+    if (!this.static && mat && mat.uniforms) {
       mat.uniforms.baseColor.value.copy(tint.base);
       mat.uniforms.deepColor.value.copy(tint.deep);
       mat.uniforms.rimColor.value.copy(tint.rim);
