@@ -61,7 +61,7 @@ const Clients = (() => {
         <td data-label="Coach" style="font-size:12px;color:var(--text-tertiary)">${coachName}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn btn-ghost btn-xs" onclick="Dashboard.showSection('new-session'); setTimeout(()=>{document.getElementById('ns-name').value='${_esc(c.full_name||'')}';document.getElementById('ns-phase').value='${c.current_phase||'Phase 1'}'},100)">+ Session</button>
+            <button class="btn btn-ghost btn-xs" onclick="Dashboard.startSessionFor('${c.id}','${_esc(c.full_name||'')}','${c.current_phase||'Phase 1'}')">+ Session</button>
             <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${c.id}'; Dashboard.showSection('workout-history')">◐ Workouts</button>
             <button class="btn btn-ghost btn-xs" onclick="Clients.openRecovery('${c.id}','${_esc(c.full_name||c.email)}')">◉ Recovery</button>
             <button class="btn btn-teal btn-xs"
@@ -558,18 +558,29 @@ const Clients = (() => {
     });
   }
 
+  // The library holds 150+ exercises; painting them all made one ~23,800px list on a phone. Show a page at a time.
+  const EX_PAGE = 24;
+  let _exLimit = EX_PAGE;
+  let _exLastSig = '';
+  function exShowMore() { _exLimit += EX_PAGE; _paintExGrid(); }
+
   function _paintExGrid() {
     const grid = document.getElementById('ex-lib-grid');
     const meta = document.getElementById('ex-lib-meta');
     if (!grid) return;
     const myId = (typeof Auth !== 'undefined' && Auth.getUser) ? (Auth.getUser()?.id || null) : null;
     const rows = _exFiltered();
-    if (meta) meta.innerHTML = `<div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px">${rows.length} exercise${rows.length === 1 ? '' : 's'}</div>`;
+    const sig = JSON.stringify(_exFilter);
+    if (sig !== _exLastSig) { _exLastSig = sig; _exLimit = EX_PAGE; }   // a new filter or search starts at the top again
+    const shown = rows.slice(0, _exLimit);
+    if (meta) meta.innerHTML = `<div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px">${shown.length < rows.length ? `Showing ${shown.length} of ${rows.length}` : rows.length} exercise${rows.length === 1 ? '' : 's'}</div>`;
     if (!rows.length) {
       grid.innerHTML = `<div class="empty-state" style="padding:30px"><span class="empty-icon">▶</span><div class="empty-title">No matches</div><p class="empty-desc">Try a different region, focus, or search.</p></div>`;
       return;
     }
-    grid.innerHTML = `<div class="exercise-grid">${rows.map((ex) => _exCardHTML(ex, myId)).join('')}</div>`;
+    const more = shown.length < rows.length
+      ? `<div style="text-align:center;margin:16px 0"><button type="button" class="btn btn-ghost" onclick="Clients.exShowMore()">Show ${Math.min(EX_PAGE, rows.length - shown.length)} more (${rows.length - shown.length} left)</button></div>` : '';
+    grid.innerHTML = `<div class="exercise-grid">${shown.map((ex) => _exCardHTML(ex, myId)).join('')}</div>${more}`;
   }
 
   function _exCardHTML(ex, myId) {
@@ -1005,7 +1016,7 @@ const Clients = (() => {
   return {
     loadAll, submitAddClient, prepPhaseUpgrade,
     loadCoaches, submitAddCoach, removeCoach,
-    loadExercises, submitAddExercise, deleteExercise,
+    loadExercises, exShowMore, submitAddExercise, deleteExercise,
     exFilter, exSearch, exSelect,
     openRecovery, closeRecovery,
     nudgeClient, reactivateClient,

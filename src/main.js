@@ -41,13 +41,21 @@ window.deriveLoadProfile = deriveLoadProfile;
 window.ClientCharts      = ClientCharts;
 window.NC_ZONES          = ZONES;
 // The save in js/dashboard.js reads the body-map panel's answers through this (a tidied copy; the live store is never exposed).
-window.NeuCoreJointData  = () => cleanJointData(assessStore);   // E5 — client body-story replay (clientProgress.js)
+window.NeuCoreJointData  = () => cleanJointData(assessStore);
+// Clears the pain and location set on the map, in place (the panels hold this same object). Used when the coach switches client.
+window.NeuCoreResetJoints = () => {
+  const keys = Object.keys(assessStore);
+  keys.forEach((k) => { delete assessStore[k]; });
+  const skeleton = _liveSkeleton;
+  keys.forEach((k) => { try { skeleton?.setJointPain(k, 0, null); } catch { /* marker not built yet */ } });
+};   // E5 — client body-story replay (clientProgress.js)
 
 // ── State ────────────────────────────────────────────────────────
 let mainCanvas    = null;
 let mainSkeleton  = null;
 let mainFX        = null;
 let assessPanel   = null;
+let _liveSkeleton  = null;  // the Objective map's skeleton, for window.NeuCoreResetJoints
 let assessStore   = {};   // jointKey → { pain_scale, rom fields, location[] }
 let gaitPage      = null;
 let shoulderChart = null;
@@ -246,6 +254,7 @@ function _initObjectiveSidebar() {
         if (studio) _applyStudioLook(sideSkel, canvas);
         const sideFX = new FXLayer(sideCanvas, sideSkel);
         sideCanvas._skeleton = sideSkel;
+        _liveSkeleton = sideSkel;
         sideCanvas._fxLayer  = sideFX;
         new AssessmentPanel(sideWrap, sideSkel, assessStore, sideWrap.parentNode);
         // Keyboard and screen-reader route to the same panel the canvas click opens.

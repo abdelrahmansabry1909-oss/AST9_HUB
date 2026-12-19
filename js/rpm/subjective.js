@@ -337,8 +337,8 @@
     if (f.kind === 'textarea') {
       return `
         <div class="nc-w-field">
-          <label class="nc-w-label">${escHtml(f.label)}</label>
-          <textarea class="nc-w-textarea" data-field="${f.col}" placeholder="${escHtml(f.placeholder || '')}">${escHtml(v || '')}</textarea>
+          <label class="nc-w-label" for="nc-w-f-${f.col}">${escHtml(f.label)}</label>
+          <textarea class="nc-w-textarea" id="nc-w-f-${f.col}" data-field="${f.col}" placeholder="${escHtml(f.placeholder || '')}">${escHtml(v || '')}</textarea>
         </div>`;
     }
 
@@ -346,12 +346,12 @@
       const arr = Array.isArray(v) ? v : [];
       return `
         <div class="nc-w-field">
-          <label class="nc-w-label">${escHtml(f.label)}</label>
+          <label class="nc-w-label" for="nc-w-f-${f.col}">${escHtml(f.label)}</label>
           <div class="nc-w-chips" data-chips="${f.col}">
             ${arr.map((it, i) => `
               <span class="nc-w-chip">${escHtml(it)}<button class="nc-w-chip-x" data-chip-rm="${i}" type="button" aria-label="Remove">×</button></span>
             `).join('')}
-            <input class="nc-w-chip-input" type="text" placeholder="${escHtml(f.placeholder || 'Type and press Enter')}"/>
+            <input class="nc-w-chip-input" id="nc-w-f-${f.col}" type="text" placeholder="${escHtml(f.placeholder || 'Type and press Enter')}"/>
           </div>
         </div>`;
     }
@@ -360,8 +360,8 @@
       const arr = Array.isArray(v) ? v : [];
       return `
         <div class="nc-w-field">
-          <label class="nc-w-label">${escHtml(f.label)}</label>
-          <div class="nc-w-rows" data-rows="${f.col}" data-schema='${escHtml(JSON.stringify(f.schema))}'>
+          <label class="nc-w-label" id="nc-w-l-${f.col}">${escHtml(f.label)}</label>
+          <div class="nc-w-rows" role="group" aria-labelledby="nc-w-l-${f.col}" data-rows="${f.col}" data-schema='${escHtml(JSON.stringify(f.schema))}'>
             ${arr.map((row, idx) => _renderRow(f.schema, row, idx)).join('')}
           </div>
           <button type="button" class="nc-w-add" data-rows-add="${f.col}">+ Add row</button>
@@ -375,10 +375,10 @@
       return `
         <div class="nc-w-field nc-w-slider-wrap">
           <div class="nc-w-slider-head">
-            <label class="nc-w-label" style="margin-bottom:0">${escHtml(f.label)}</label>
+            <label class="nc-w-label" for="nc-w-f-${f.col}" style="margin-bottom:0">${escHtml(f.label)}</label>
             <span class="nc-w-slider-val" data-slider-val="${f.col}">${isSet ? val : 'Not set'}</span>
           </div>
-          <input class="nc-w-slider" type="range" min="${f.min}" max="${f.max}" value="${val}" data-slider="${f.col}"${isSet ? '' : ' aria-valuetext="Not set"'}/>
+          <input class="nc-w-slider" id="nc-w-f-${f.col}" type="range" min="${f.min}" max="${f.max}" value="${val}" data-slider="${f.col}"${isSet ? '' : ' aria-valuetext="Not set"'}/>
           <div class="nc-w-slider-ticks"><span>${escHtml(ticks[0])}</span><span>${escHtml(ticks[1])}</span><span>${escHtml(ticks[2])}</span></div>
         </div>`;
     }
@@ -659,7 +659,9 @@
       _renderModePanes();
       return;
     }
-    // Flush current row first
+    // Flush current row first. A chip that was typed but not yet confirmed with Enter is committed first, so switching
+    // mode no longer drops it.
+    _commitPendingChips();
     if (state.saveTimer) { clearTimeout(state.saveTimer); await _flushSave(); }
 
     state.mode = mode;

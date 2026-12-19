@@ -538,7 +538,15 @@
     return { id, name };
   }
 
-  async function init() {
+  // The tab click and the Next button both call init(). Two overlapping runs raced to rebuild the same state, so a second
+  // call while one is running now waits for, and shares, the first.
+  let _initInFlight = null;
+  function init() {
+    if (_initInFlight) return _initInFlight;
+    _initInFlight = _initOnce().finally(() => { _initInFlight = null; });
+    return _initInFlight;
+  }
+  async function _initOnce() {
     const root = $('#graph-builder-root');
     if (!root) return;
     root.innerHTML = `<div class="nc-rpm-empty"><span class="nc-rpm-empty-icon">⫶</span><p>Loading…</p></div>`;
@@ -609,6 +617,7 @@
             <h3 id="rpm-ladder-title">Reactive Graph</h3>
             <span id="rpm-ladder-status"></span>
           </div>
+          <p class="nc-rpm-helper" id="rpm-ladder-basis" style="margin:0 0 10px">Built from the last <b>saved</b> Subjective and Objective assessments for ${escHtml(_clientName || 'this client')}. Entries typed in the form but not yet saved are not included.</p>
           <div id="rpm-ladder-host"></div>
         </main>
       </div>
