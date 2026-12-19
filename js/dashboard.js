@@ -59,6 +59,19 @@ const Dashboard = (() => {
       role === 'client' ? 'nc-client' : role === 'admin' ? 'nc-admin' : 'nc-coach'
     );
 
+    // Desktop rail: it expands on :hover or :focus-within. A mouse click leaves focus on the clicked item, so :focus-within kept the
+    // drawer open after the pointer had left. Release focus after a pointer click; a keyboard activation (click detail 0) keeps it,
+    // so Tab and Enter users still get the expanded drawer.
+    const railEl = document.getElementById('sidebar');
+    if (railEl && !railEl.dataset.railBlur) {
+      railEl.dataset.railBlur = '1';
+      railEl.addEventListener('click', (e) => {
+        if (e.detail === 0) return;
+        const item = e.target.closest('.nav-item, .nc-service-btn');
+        if (item) item.blur();
+      });
+    }
+
     // Wordmark
     document.getElementById('sb-avatar-char').textContent = (p?.full_name || p?.email || '?')[0].toUpperCase();
     document.getElementById('sb-user-name').textContent = p?.full_name || p?.email || '–';

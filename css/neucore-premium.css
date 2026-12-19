@@ -392,7 +392,7 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .glass-card {
   border-radius: 0 !important;
 }
 .nc-sidebar-mark::after, .nc-login-mark::after { content: none !important; }
-.nc-sidebar-mark { width: 38px; height: auto; }
+.nc-sidebar-mark { width: 34px; height: auto; }
 .nc-login-mark   { width: 64px; height: auto; }
 .nc-sidebar-mark svg, .nc-login-mark svg { width: 100%; height: 100%; display: block; }
 .nc-sidebar-mark img { width: 100%; height: auto; }              /* no display here: it would outrank the on-dark / on-light switch below */
@@ -4150,7 +4150,7 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-new-session input
     padding-right: 3px !important;
   }
   body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .sidebar-header {
-    padding: 0 12px !important;
+    padding: 0 10px !important;      /* 56px rail: 10px each side leaves 36px, enough for the 34px logo mark */
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -4256,14 +4256,8 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-new-session input
     justify-content: space-between !important;
     padding: 8px 12px !important;
   }
-  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nav-item {
-    padding: 10px 16px !important;
-    justify-content: flex-start !important;
-    gap: 12px !important;
-  }
-  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nav-item.active {
-    padding-right: 19px !important;
-  }
+  /* (An unconditional `.sidebar .nav-item { padding: 10px 16px }` used to sit here. It overrode the rail's padding: 0, so rail icons started
+     16px in and were clipped. Expanded padding is already set for :hover / :focus-within above, so it was removed.) */
 }
 
 /* 2. First Fold Rework (Welcome Card left, Client Overview right) */

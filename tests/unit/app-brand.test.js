@@ -74,3 +74,20 @@ test('the mark switch cannot be defeated by an image display rule, and the light
   assert.match(PREMIUM, /\.nc-mark-on-dark \{ display: block; \}/);
   assert.match(PREMIUM, /\.sidebar \.nc-sidebar-wordmark \{[^}]*font-family: 'Sora', 'Hanken Grotesk', sans-serif !important;/);
 });
+
+// ── the coach sidebar rail ──────────────────────────────────────────────────
+const DASH = read('js/dashboard.js');
+test('rail: no unconditional expanded padding on nav items, so the rail keeps its centred icons', () => {
+  assert.ok(!/\.sidebar \.nav-item \{\s*padding: 10px 16px !important;/.test(PREMIUM), 'an unconditional 10px 16px defeats the rail padding: 0');
+  assert.match(PREMIUM, /\.sidebar:hover \.nav-item,\s*body\.nc-bright:is\(:not\(\.nc-client\), \.nc-client-light\) \.sidebar:focus-within \.nav-item \{[^}]*padding: 10px 16px !important;/);
+});
+test('rail: the logo mark fits the 56px rail (34px mark, 10px header padding)', () => {
+  assert.match(PREMIUM, /\.sidebar \.sidebar-header \{\s*padding: 0 10px !important;/);
+  assert.match(PREMIUM, /\.nc-sidebar-mark \{ width: 34px; height: auto; \}/);
+  assert.match(STYLES, /\.sidebar-wordmark\.nc-sidebar-wordmark \.nc-sidebar-mark \{\s*width: 34px;/);
+});
+test('rail: a pointer click releases focus so the rail collapses, and keyboard activation is exempt', () => {
+  assert.match(DASH, /railEl\.dataset\.railBlur = '1';/);
+  assert.match(DASH, /if \(e\.detail === 0\) return;\s*const item = e\.target\.closest\('\.nav-item, \.nc-service-btn'\);\s*if \(item\) item\.blur\(\);/);
+  assert.ok(read('app.html').includes('js/dashboard.js?v=20261219c'));
+});

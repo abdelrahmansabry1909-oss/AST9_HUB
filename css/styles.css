@@ -2529,7 +2529,7 @@ body.nc-bright .mob-nav-btn.active {
   gap: 10px;
 }
 .sidebar-wordmark.nc-sidebar-wordmark .nc-sidebar-mark {
-  width: 38px;
+  width: 34px;
   height: auto;
   border-radius: 7px;
   background: radial-gradient(circle at 30% 30%, var(--nc-cyan), var(--nc-teal) 60%, #0a4a44 100%);
