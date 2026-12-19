@@ -1231,25 +1231,25 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast {
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.success {
   border-color: rgba(20, 184, 166, 0.25) !important;
-  background: rgba(20, 184, 166, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-teal) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.success .toast-icon { color: var(--nc-teal) !important; }
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.error {
   border-color: rgba(245, 66, 108, 0.25) !important;
-  background: rgba(245, 66, 108, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-rose) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.error .toast-icon { color: var(--nc-rose) !important; }
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.info {
   border-color: rgba(91, 108, 255, 0.25) !important;
-  background: rgba(91, 108, 255, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-indigo-ink) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.info .toast-icon { color: var(--nc-indigo-ink) !important; }
 
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.warning {
   border-color: rgba(245, 158, 11, 0.25) !important;
-  background: rgba(245, 158, 11, 0.04) !important;
+  background: color-mix(in srgb, var(--nc-amber-ink) 8%, var(--nc-bg-elevated)) !important;   /* opaque: a 4% tint let the page text show through */
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .toast.warning .toast-icon { color: var(--nc-amber-ink) !important; }
 
@@ -6254,4 +6254,69 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) #tab-objective .pain-slide
   body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar:not(:hover):not(:focus-within) .sidebar-nav > .nav-section:first-child {
     display: none !important;
   }
+}
+
+/* Program builder rows: the light theme's global button padding (12px 24px !important) made each ▲ ▼ ✕ button 50-61px wide and left the exercise name
+   34px on a phone. These controls are small icon buttons; scoped to the row so no other button changes. */
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-actions .btn { padding: 0 !important; min-width: 0 !important; }
+@media (max-width: 520px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-lib { padding: 0 !important; min-width: 0 !important; }
+}
+
+/* ═══ Movement Simulation on phones (640px and below) ═════════════════════════
+   Before: the worst-phase pill and the muscle cards were laid over the 3D view and hid the skeleton; the cards were a sideways scroller; the toolbar was a
+   ragged wrap; the gait-cycle tabs sat in a 540px strip that scrolled sideways. Now: the pill sits in the page above the 3D view, the cards are stacked below
+   it, full width and fully readable, the toolbar is a 2x2 grid of equal 44px buttons, and the seven gait phases are a 4-column grid with whole labels. */
+@media (max-width: 640px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-toolbar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-toolbar .nc-toolbar-btn { width: 100% !important; height: 44px !important; padding: 0 8px !important; white-space: normal !important; line-height: 1.2 !important; }
+
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container #gait-strip > div { min-width: 0 !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-row { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-cell { min-width: 0 !important; padding: 8px 4px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-label { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
+
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner {
+    position: static !important; transform: none !important; white-space: normal !important; opacity: 1 !important;
+    margin: 0 0 10px !important; padding: 10px 14px !important; border-radius: 12px !important; text-align: left !important;
+  }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow { display: flex; flex-direction: column; margin-top: 10px; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .gait-phase-card-rail {
+    position: static !important; inset: auto !important; display: flex !important; flex-direction: column !important; gap: 10px !important;
+    overflow: visible !important; padding: 0 !important; scroll-snap-type: none !important; pointer-events: auto !important;
+  }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .nc-phase-card {
+    position: static !important; width: 100% !important; max-width: none !important; flex-shrink: 1 !important; opacity: 1 !important;
+    transform: none !important; margin: 0 !important; box-sizing: border-box !important; scroll-snap-align: none !important;
+  }
+}
+
+/* Movement Simulation on phones: colours. The banner and cards sit on the Porcelain page here, so they take the theme tokens only: surface, border, the
+   three text inks, teal for normal, rose for weak or at risk, amber for over or compensating. The one literal left is the joint dot, which matches the
+   joint's marker in the 3D view. Desktop keeps the dark overlay over the 3D view. Tapping a card still opens the full detail. */
+@media (max-width: 640px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .nc-phase-card {
+    background: var(--bg-surface) !important; border: 1px solid var(--border-strong) !important; box-shadow: var(--nc-shadow-card) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner .gpb-label { color: var(--text-tertiary) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner .gpb-title { color: var(--nc-teal) !important; font-size: 18px !important; font-weight: 700 !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-banner .gpb-focus { color: var(--text-secondary) !important; }
+
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-title { color: var(--text-primary) !important; font-size: 14px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-sub,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-label,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-norm { color: var(--text-tertiary) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-muscle,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-item { color: var(--text-secondary) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-track { background: var(--nc-track) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-norm-fill { background: color-mix(in srgb, var(--text-tertiary) 35%, transparent) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-val[data-tone="ok"],  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="ok"]   { color: var(--nc-teal) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-val[data-tone="low"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-tag[data-tone="low"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-head[data-tone="low"]   { color: var(--rose) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-val[data-tone="high"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-tag[data-tone="high"], body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-head[data-tone="high"] { color: var(--amber-700) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="ok"]   { background: var(--nc-teal) !important; color: inherit !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="low"]  { background: var(--rose) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="high"] { background: var(--amber-700) !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-section { border-top: 1px solid var(--border-strong) !important; }
 }

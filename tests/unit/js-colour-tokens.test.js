@@ -30,9 +30,9 @@ test('cleaned files no longer contain the pale literals', () => {
 
 test('every changed script has a fresh cache-busting version in app.html', () => {
   const app = read('app.html');
-  for (const [f, v] of [['js/dashboard.js', '20261219c'], ['js/clients.js', '20261219b'], ['js/appointments.js', '20261218a'],
+  for (const [f, v] of [['js/dashboard.js', '20261220c'], ['js/clients.js', '20261219b'], ['js/appointments.js', '20261218a'],
     ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20261220d'], ['js/communityUI.js', '20261218b'],
-    ['js/rpm/graph-builder.js', '20261219a'], ['js/rpm/graph-viewer.js', '20261218a'], ['js/rpm/approval.js', '20261218a']]) {
+    ['js/rpm/graph-builder.js', '20261220a'], ['js/rpm/graph-viewer.js', '20261218a'], ['js/rpm/approval.js', '20261218a']]) {
     assert.ok(app.includes(`${f}?v=${v}`), `${f}?v=${v} missing`);
   }
 });
@@ -63,5 +63,6 @@ test('client lane: status pills, momentum chip and the exclusions note use the s
     assert.ok(!/color:#(F5426C|2DD4BF)\b/i.test(src), `${name} still has a pale text literal`);
   }
   const app = read('app.html');
-  for (const [f, v] of [['clientProgram', '20261220d'], ['clientDashboard', '20261220d'], ['clientProgress', '20261219a']]) assert.ok(app.includes(`js/${f}.js?v=${v}`), `${f} not bumped`);
+  for (const f of ['clientProgram', 'clientDashboard']) assert.ok(app.includes(`js/${f}.js?v=20261221a`), `${f} not bumped`);
+  assert.ok(app.includes('js/clientProgress.js?v=20261219a'), 'clientProgress not bumped');
 });

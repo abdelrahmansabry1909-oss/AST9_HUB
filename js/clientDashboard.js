@@ -193,7 +193,7 @@ const ClientDashboard = (() => {
     } catch (_) { /* non-blocking */ }
 
     el.innerHTML = done
-      ? _ctaButton({ label: 'Done for today', sub: 'Nice work. Review or train again.', tone: 'done', tab: 'train', openProgram: true })
+      ? _ctaButton({ label: 'Done for today', sub: 'Nice work. Review your workout or go again.', tone: 'done', tab: 'train', openProgram: true })
       : _ctaButton({ label: 'Start today’s workout', sub: 'Continue your recovery journey', tone: 'primary', tab: 'train', openProgram: true });
     _wireCTA(el);
   }
@@ -239,7 +239,7 @@ const ClientDashboard = (() => {
   // get onboarding warmth, never a warning. Fails calmly (renders
   // nothing) on error / no row so Today never breaks.
   const PULSE = {
-    new:        { word: 'Getting started', color: 'var(--nc-cyan,#67E8F9)', action: { label: 'Begin your session',  tab: 'train', openProgram: true } },
+    new:        { word: 'Getting started', color: 'var(--nc-cyan,#67E8F9)', action: { label: 'Begin your workout',  tab: 'train', openProgram: true } },
     on_track:   { word: 'On track',        color: 'var(--nc-accent-fill,#14B8A6)', action: { label: 'Continue today',     tab: 'train', openProgram: true } },
     slipping:   { word: 'Keep momentum',   color: 'var(--nc-gold,#D4AF37)', action: { label: 'Ease back in',       tab: 'train', openProgram: true } },
     at_risk:    { word: 'Let’s reconnect', color: 'var(--nc-band-amber,#F59E0B)',                action: { label: 'Start gently',       tab: 'train', openProgram: true } },

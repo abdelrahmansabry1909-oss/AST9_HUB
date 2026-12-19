@@ -63,9 +63,9 @@ test('the glow is the logo green, never the old gold, and the light sign-in card
 test('sign-in safety: only brand markup changed, not a form, field or handler (pinned counts for app.html)', () => {
   assert.equal((HTML.match(/<form/g) || []).length, 2);
   assert.equal((HTML.match(/<input/g) || []).length, 148);
-  assert.equal((HTML.match(/<button/g) || []).length, 161);
+  assert.equal((HTML.match(/<button/g) || []).length, 164);   // +1 the labelled Sign out row in the phone drawer; +2 client Daily Routine (More sheet, desktop top nav)
   assert.equal((HTML.match(/<script/g) || []).length, 67);   // +1: js/trainingProgress.js (the Your training card)
-  assert.equal((HTML.match(/onclick=/g) || []).length, 165);
+  assert.equal((HTML.match(/onclick=/g) || []).length, 168);   // +2 client Daily Routine (sidebar item, desktop top nav)
 });
 
 test('the mark switch cannot be defeated by an image display rule, and the light sidebar wordmark uses Sora', () => {
@@ -89,7 +89,7 @@ test('rail: the logo mark fits the 56px rail (34px mark, 10px header padding)', 
 test('rail: a pointer click releases focus so the rail collapses, and keyboard activation is exempt', () => {
   assert.match(DASH, /railEl\.dataset\.railBlur = '1';/);
   assert.match(DASH, /if \(e\.detail === 0\) return;\s*const item = e\.target\.closest\('\.nav-item, \.nc-service-btn'\);\s*if \(item\) item\.blur\(\);/);
-  assert.ok(read('app.html').includes('js/dashboard.js?v=20261219c'));
+  assert.ok(read('app.html').includes('js/dashboard.js?v=20261220c'));
 });
 
 // ── the Dashboard's private colour set now follows the Porcelain tokens ──────

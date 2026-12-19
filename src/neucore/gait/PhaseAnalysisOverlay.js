@@ -161,6 +161,8 @@ export class PhaseAnalysisOverlay {
     }
     this._cardRailEl = null;
     this._closeExpandedCard();
+    this._flowTopEl?.remove(); this._flowTopEl = null;
+    this._flowEl?.remove();    this._flowEl = null;
     this._overlayEl?.remove();
     this._overlayEl = null;
     if (this.bodyCanvas?.controls) this.bodyCanvas.controls.enabled = true;
@@ -177,7 +179,20 @@ export class PhaseAnalysisOverlay {
     // Create a dedicated card rail for mobile/desktop layout flexibility
     this._cardRailEl = document.createElement('div');
     this._cardRailEl.className = 'gait-phase-card-rail';
-    this._overlayEl.appendChild(this._cardRailEl);
+    // Phones: the banner and the muscle cards used to float over the 3D view and hide the skeleton. They now sit in the page flow: the banner above the
+    // 3D view, the cards stacked below it (see .gait-phase-flow in css/neucore-premium.css).
+    const narrow = !!window.matchMedia?.('(max-width: 640px)').matches;
+    if (narrow) {
+      this._flowTopEl = document.createElement('div');
+      this._flowTopEl.className = 'gait-phase-flow-top';
+      this.container.insertAdjacentElement('beforebegin', this._flowTopEl);
+      this._flowEl = document.createElement('div');
+      this._flowEl.className = 'gait-phase-flow';
+      this.container.insertAdjacentElement('afterend', this._flowEl);
+      this._flowEl.appendChild(this._cardRailEl);
+    } else {
+      this._overlayEl.appendChild(this._cardRailEl);
+    }
 
     // Dark vignette to focus attention on skeleton
     const vignette = document.createElement('div');
@@ -190,6 +205,7 @@ export class PhaseAnalysisOverlay {
 
     // Phase header banner
     const banner = document.createElement('div');
+    banner.className = 'gait-phase-banner';
     banner.style.cssText = `
       position:absolute;top:14px;left:50%;transform:translateX(-50%);
       background:rgba(5,13,26,0.92);
@@ -200,13 +216,13 @@ export class PhaseAnalysisOverlay {
       opacity:0;transition:opacity 400ms ease;
     `;
     banner.innerHTML = `
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:rgba(125,225,255,0.85);margin-bottom:3px">
+      <div class="gpb-label" style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:rgba(125,225,255,0.85);margin-bottom:3px">
         ${_ico(ICON_WARN)} Worst Phase Detected
       </div>
-      <div style="font-size:15px;font-weight:600;color:#00D4FF;letter-spacing:.02em">${info.label}</div>
-      <div style="font-size:11px;color:rgba(205,240,255,0.82);margin-top:3px">${info.focus}</div>
+      <div class="gpb-title" style="font-size:15px;font-weight:600;color:#00D4FF;letter-spacing:.02em">${info.label}</div>
+      <div class="gpb-focus" style="font-size:11px;color:rgba(205,240,255,0.82);margin-top:3px">${info.focus}</div>
     `;
-    this._overlayEl.appendChild(banner);
+    (this._flowTopEl || this._overlayEl).appendChild(banner);
     requestAnimationFrame(() => { banner.style.opacity = '1'; });
 
     // SVG for connector lines (behind cards)
@@ -346,20 +362,21 @@ export class PhaseAnalysisOverlay {
       const isLow  = delta < -8;
       const isHigh = delta > 10;
       const barColor = isLow ? '#FF2D78' : isHigh ? '#FACC15' : '#00FFF0';
-      const tag    = isLow ? `<span style="color:#FF2D78;font-size:11px">↓WEAK</span>`
-                   : isHigh ? `<span style="color:#FACC15;font-size:11px">↑OVER</span>` : '';
+      const tone   = isLow ? 'low' : isHigh ? 'high' : 'ok';   // the phone layout colours by tone with theme tokens (css/neucore-premium.css)
+      const tag    = isLow ? `<span class="cc-tag" data-tone="low" style="color:#FF2D78;font-size:11px">↓WEAK</span>`
+                   : isHigh ? `<span class="cc-tag" data-tone="high" style="color:#FACC15;font-size:11px">↑OVER</span>` : '';
 
       return `
         <div style="margin-bottom:8px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <span style="font-size:11px;color:rgba(210,240,255,0.85)">${label} ${tag}</span>
-            <span style="font-size:11px;font-weight:600;color:${barColor}">${actual}%</span>
+            <span class="cc-muscle" style="font-size:11px;color:rgba(210,240,255,0.85)">${label} ${tag}</span>
+            <span class="cc-val" data-tone="${tone}" style="font-size:11px;font-weight:600;color:${barColor}">${actual}%</span>
           </div>
-          <div style="position:relative;height:5px;background:rgba(0,212,255,0.08);border-radius:3px">
-            <div style="position:absolute;height:100%;width:${norm}%;max-width:100%;background:rgba(0,212,255,0.2);border-radius:3px"></div>
-            <div style="position:absolute;height:100%;width:${actual}%;max-width:100%;background:${barColor};border-radius:3px;opacity:0.9"></div>
+          <div class="cc-track" style="position:relative;height:5px;background:rgba(0,212,255,0.08);border-radius:3px">
+            <div class="cc-norm-fill" style="position:absolute;height:100%;width:${norm}%;max-width:100%;background:rgba(0,212,255,0.2);border-radius:3px"></div>
+            <div class="cc-fill" data-tone="${tone}" style="position:absolute;height:100%;width:${actual}%;max-width:100%;background:${barColor};border-radius:3px;opacity:0.9"></div>
           </div>
-          <div style="font-size:11px;color:rgba(165,210,230,0.85);margin-top:2px">norm ${norm}%</div>
+          <div class="cc-norm" style="font-size:11px;color:rgba(165,210,230,0.85);margin-top:2px">norm ${norm}%</div>
         </div>
       `;
     }).join('');
@@ -380,27 +397,27 @@ export class PhaseAnalysisOverlay {
       <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px">
         <div style="width:7px;height:7px;border-radius:50%;background:${color};flex-shrink:0;box-shadow:0 0 6px ${color}"></div>
         <div>
-          <div style="font-size:12px;font-weight:600;color:rgba(210,245,255,0.95);line-height:1.2">${jInfo.title}</div>
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:rgba(125,225,255,0.85)">${phase.replace(/_/g,' ')}</div>
+          <div class="cc-title" style="font-size:12px;font-weight:600;color:rgba(210,245,255,0.95);line-height:1.2">${jInfo.title}</div>
+          <div class="cc-sub" style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:rgba(125,225,255,0.85)">${phase.replace(/_/g,' ')}</div>
         </div>
       </div>
 
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(125,225,255,0.85);margin-bottom:6px">
+      <div class="cc-label" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(125,225,255,0.85);margin-bottom:6px">
         Muscle Activation
       </div>
       ${muscleRows}
 
       ${comps.length ? `
-        <div style="margin-top:8px;padding-top:7px;border-top:0.5px solid rgba(255,140,0,0.15)">
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,170,70,0.92);margin-bottom:4px">${_ico(ICON_BOLT)} Compensation</div>
-          ${comps.map(c => `<div style="font-size:11px;color:rgba(255,210,130,0.92);padding:1px 0;line-height:1.4">→ ${c}</div>`).join('')}
+        <div class="cc-section" style="margin-top:8px;padding-top:7px;border-top:0.5px solid rgba(255,140,0,0.15)">
+          <div class="cc-head" data-tone="high" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,170,70,0.92);margin-bottom:4px">${_ico(ICON_BOLT)} Compensation</div>
+          ${comps.map(c => `<div class="cc-item" style="font-size:11px;color:rgba(255,210,130,0.92);padding:1px 0;line-height:1.4">→ ${c}</div>`).join('')}
         </div>
       ` : ''}
 
       ${risks.length ? `
-        <div style="margin-top:7px;padding-top:7px;border-top:0.5px solid rgba(255,45,120,0.12)">
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,120,165,0.92);margin-bottom:4px">${_ico(ICON_RISK)} Pain Risk</div>
-          ${risks.map(r => `<div style="font-size:11px;color:rgba(255,140,140,0.92);padding:1px 0;line-height:1.4">→ ${r}</div>`).join('')}
+        <div class="cc-section" style="margin-top:7px;padding-top:7px;border-top:0.5px solid rgba(255,45,120,0.12)">
+          <div class="cc-head" data-tone="low" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,120,165,0.92);margin-bottom:4px">${_ico(ICON_RISK)} Pain Risk</div>
+          ${risks.map(r => `<div class="cc-item" style="font-size:11px;color:rgba(255,140,140,0.92);padding:1px 0;line-height:1.4">→ ${r}</div>`).join('')}
         </div>
       ` : ''}
     `;

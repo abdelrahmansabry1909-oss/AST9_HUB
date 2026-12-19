@@ -195,6 +195,7 @@ const Dashboard = (() => {
     'dashboard', 'client-dashboard',
     'client-train', 'client-progress', 'client-coach', 'client-settings',
     'my-graph', 'nutrition-plan', 'case-studies', 'community', 'services',
+    'daily-routine',                 // clients keep their own check-in page (the section already mounts the client tracker)
   ]);
   const ADMIN_ONLY_SECTIONS = new Set(['coaches', 'admin-business', 'settings']);
   const ATHLETIC_SECTIONS = new Set([
@@ -243,7 +244,7 @@ const Dashboard = (() => {
     const sectionId   = (id === 'dashboard' && isClient) ? 'client-dashboard' : id;
 
     const section = document.getElementById('section-' + sectionId);
-    const navItem = document.getElementById('nav-' + id);
+    const navItem = document.getElementById(isClient && id === 'daily-routine' ? 'nav-client-routine' : 'nav-' + id);
     if (section) section.classList.add('active');
     if (navItem)  navItem.classList.add('active');
 
@@ -457,7 +458,11 @@ const Dashboard = (() => {
       DailyRoutine.mountCoachView(host);
     } else {
       if (sub) sub.textContent = 'Move. Breathe. Reset. — your check-ins are shared with your coach.';
-      DailyRoutine.mountTracker(host);
+      // Read-only when the subscription has lapsed: the routine stays viewable but check-ins are disabled (this guard used to live on the Train page).
+      const subState = (typeof Auth !== 'undefined' && Auth.getSubscriptionState) ? Auth.getSubscriptionState() : null;
+      const canWrite = (typeof SubscriptionService !== 'undefined' && SubscriptionService.canWrite)
+        ? SubscriptionService.canWrite(subState) : true;
+      DailyRoutine.mountTracker(host, { clientId: Auth.getUser?.()?.id, readOnly: !canWrite });
     }
   }
 
@@ -969,10 +974,12 @@ Keep output clean, structured, and professionally precise.`;
       // always "generated" (engines + JSON are local), but if the
       // AI narrative leg failed we surface that as a separate
       // warning so the coach knows the analysis text is the fallback.
-      toast('Program generated!', 'success');
+      // One message, not two that contradict each other. The technical reason is already in the console (above); the owner-only secret
+      // name is not something a coach can act on, so it is not shown.
       if (aiUnavailable) {
-        toast('AI narrative unavailable — program structure still generated. '
-            + 'Check the GEMINI_API_KEY secret on the edge function.', 'warning', 6000);
+        toast('Program generated. The written analysis could not be produced just now, so a score summary is shown instead.', 'warning', 6000);
+      } else {
+        toast('Program generated.', 'success');
       }
       // The same honesty, applied to the leg that actually loses data. The
       // program is on screen and still exportable; what failed is storing it.
@@ -2064,6 +2071,31 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
   window.addEventListener('beforeunload', (e) => {
     if (_nsIsDirty()) { e.preventDefault(); e.returnValue = ''; }
   });
+  // ── Phone navigation drawer ──────────────────────────────────
+  // The menu button (and the dark overlay behind the drawer) call these. They were deleted in an old rewrite, which left the
+  // phone's only route to Clients, Settings and Sign out dead.
+  function _setDrawer(open) {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    const btn = document.getElementById('hamburger-btn');
+    if (!sidebar) return;
+    sidebar.classList.toggle('open', open);
+    overlay?.classList.toggle('visible', open);
+    btn?.setAttribute('aria-expanded', String(open));
+  }
+  function toggleSidebar() { _setDrawer(!document.getElementById('sidebar')?.classList.contains('open')); }
+  function closeSidebar() { _setDrawer(false); }
+  (function _wireDrawerOnce() {
+    if (window.__ncDrawerWired) return;
+    window.__ncDrawerWired = true;
+    // choosing a destination closes the drawer; Escape closes it too
+    document.addEventListener('click', (e) => {
+      const sb = document.getElementById('sidebar');
+      if (sb?.classList.contains('open') && e.target.closest('#sidebar .nav-item, #sidebar .nc-service-btn, #sidebar-signout')) closeSidebar();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSidebar(); });
+  })();
+
   async function fillClientFromSelect() {
     const sel = document.getElementById('ns-client-select');
     if (!sel) return;
@@ -2333,6 +2365,8 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
     const t = document.createElement('div');
     t.className = `toast ${type}`;
     t.innerHTML = `<span class="toast-icon">${_icons[type] || '◆'}</span><span class="toast-msg">${msg}</span>`;
+    // At most two on screen: older ones make way, so they never pile up over the page.
+    while (container.children.length >= 2) container.firstElementChild.remove();
     container.appendChild(t);
     setTimeout(() => {
       t.classList.add('toast-leaving');
@@ -2389,7 +2423,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
     refreshAfterRosterChange,
     generateProgram, buildManualProgram, previewWeb, renderProgramsList,
     exportProfessionalPDF,
-    fillClientFromSelect, startSessionFor,
+    fillClientFromSelect, startSessionFor, toggleSidebar, closeSidebar,
     openClientInfoTab,
     submitPhaseUpgrade, showCelebration, closeCelebration,
     openModal, closeModal, askText, askConfirm, calcSubEndDate,
