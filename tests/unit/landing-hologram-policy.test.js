@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { shouldLoadHologram, skeletonKeyFor, landingJointFor, LANDING_JOINTS, STATE_PAIN } from '../../src/landing/holoPolicy.js';
 
 test('loads on a capable phone-width layout', () => {
@@ -29,4 +30,12 @@ test('the four landing regions map to distinct skeleton hotspots and back', () =
 test('clinical states read brighter as they get more serious', () => {
   assert.ok(STATE_PAIN.normal < STATE_PAIN.attention && STATE_PAIN.attention < STATE_PAIN.flagged);
   assert.ok(Object.values(LANDING_JOINTS).every((j) => j.state in STATE_PAIN));
+});
+
+test('below 960px the figure is a crop of the composed photo, the flat drawing and 3D skeleton are not shown or downloaded', () => {
+  const css = fs.readFileSync('css/landing-v2.css', 'utf8');
+  assert.match(css, /@media \(max-width: 960px\) \{\s*\.holo-stage \{ position: relative; \}\s*\.holo-stage svg, \.holo-stage \.holo-3d \{ display: none; \}/);
+  assert.match(css, /\.holo-stage::before \{[^}]*url\('\.\.\/assets\/landing\/movement-intelligence\.jpg'\) 48\.1% 74\.3% \/ 360% auto no-repeat/);
+  assert.ok(fs.existsSync('assets/landing/movement-intelligence.jpg'));
+  assert.match(fs.readFileSync('src/landing-hologram.js', 'utf8'), /narrow: false,/);
 });
