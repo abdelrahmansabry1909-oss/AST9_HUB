@@ -11,31 +11,68 @@ const Charts = (() => {
   const _instances = {};
 
   // ── Colour tokens pulled from CSS vars ──────────────────────
-  const C = {
-    lime:  '#c8f04a',
-    teal:  '#3df5c1',
-    amber: '#f5c842',
-    rose:  '#f5426c',
-    blue:  '#4290f5',
-    gridLine: 'rgba(255,255,255,0.04)',
-    tick:     'rgba(255,255,255,0.3)',
-    tooltip:  '#161b24',
+  // The palette was written for the dark theme only (white grid and ticks, pale lime and teal lines), so on the light Porcelain pages the axes
+  // and lines were nearly invisible. DARK is exactly what shipped; LIGHT is the same hues, darkened to read on white. _applyTheme() picks one
+  // before every render (clients keep the dark palette unless they chose Light).
+  const DARK = {
+    lime: '#c8f04a', teal: '#3df5c1', amber: '#f5c842', rose: '#f5426c', blue: '#4290f5',
+    gridLine: 'rgba(255,255,255,0.04)', tick: 'rgba(255,255,255,0.3)',
+    tooltip: '#161b24', tipBorder: 'rgba(255,255,255,0.08)', tipTitle: '#f0f2f7', tipBody: 'rgba(255,255,255,0.6)',
   };
+  const LIGHT = {
+    lime: '#4D7C0F', teal: '#0F766E', amber: '#B45309', rose: '#BE123C', blue: '#1D4ED8',
+    gridLine: 'rgba(11,36,27,0.10)', tick: '#3d5a4c',
+    tooltip: '#0B241B', tipBorder: 'rgba(255,255,255,0.12)', tipTitle: '#FFFFFF', tipBody: 'rgba(255,255,255,0.86)',
+  };
+  const C = { ...DARK };
+  function _applyTheme() {
+    const cl = document.body.classList;
+    const light = cl.contains('nc-bright') && (!cl.contains('nc-client') || cl.contains('nc-client-light'));
+    Object.assign(C, light ? LIGHT : DARK);
+    if (light) {
+      const ink = (getComputedStyle(document.body).getPropertyValue('--text-secondary') || '').trim();
+      if (ink) C.tick = ink;
+    }
+  }
 
   // ── Shared Chart.js defaults ─────────────────────────────────
   function _baseDefaults() {
     if (typeof Chart === 'undefined') return;
+    _applyTheme();
     Chart.defaults.color            = C.tick;
     Chart.defaults.font.family      = "'Satoshi', 'DM Sans', sans-serif";
     Chart.defaults.font.size        = 11;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = C.tooltip;
-    Chart.defaults.plugins.tooltip.borderColor      = 'rgba(255,255,255,0.08)';
+    Chart.defaults.plugins.tooltip.borderColor      = C.tipBorder;
     Chart.defaults.plugins.tooltip.borderWidth      = 1;
     Chart.defaults.plugins.tooltip.padding          = 10;
     Chart.defaults.plugins.tooltip.cornerRadius     = 8;
-    Chart.defaults.plugins.tooltip.titleColor       = '#f0f2f7';
-    Chart.defaults.plugins.tooltip.bodyColor        = 'rgba(255,255,255,0.6)';
+    Chart.defaults.plugins.tooltip.titleColor       = C.tipTitle;
+    Chart.defaults.plugins.tooltip.bodyColor        = C.tipBody;
+  }
+
+  // An empty chart says why, instead of leaving a blank card: the container shows this message (see .chart-container.chart-empty).
+  function _markEmpty(canvas, message) {
+    const box = canvas.closest('.chart-container');
+    if (!box) return;
+    box.classList.add('chart-empty');
+    if (message) box.style.setProperty('--empty-msg', JSON.stringify(message));
+  }
+  function _clearEmpty(canvas) {
+    const box = canvas.closest('.chart-container');
+    box?.classList.remove('chart-empty');
+    box?.style.removeProperty('--empty-msg');
+  }
+  // On a touch screen a tooltip stays open after the finger lifts and covers the chart. Close it a moment after the touch ends.
+  function _releaseTouchTooltip(chart, canvas) {
+    if (canvas._ncRelease) canvas.removeEventListener('touchend', canvas._ncRelease);
+    let t = null;
+    canvas._ncRelease = () => {
+      clearTimeout(t);
+      t = setTimeout(() => { try { chart.setActiveElements([]); chart.tooltip.setActiveElements([], { x: 0, y: 0 }); chart.update('none'); } catch (_) { /* chart was replaced */ } }, 1800);
+    };
+    canvas.addEventListener('touchend', canvas._ncRelease, { passive: true });
   }
 
   function _destroy(key) {
@@ -67,9 +104,11 @@ const Charts = (() => {
         .limit(20);
 
       if (!data?.length) {
-        canvas.closest('.chart-container')?.classList.add('chart-empty');
+        _destroy(canvasId);
+        _markEmpty(canvas, 'No score history yet. Scores appear after the first generated session.');
         return;
       }
+      _clearEmpty(canvas);
 
       const labels = data.map(r => new Date(r.session_date).toLocaleDateString('en-GB', { day:'numeric', month:'short' }));
 
@@ -107,6 +146,7 @@ const Charts = (() => {
           },
         },
       });
+      _releaseTouchTooltip(_instances[canvasId], canvas);
     });
   }
 
@@ -139,7 +179,12 @@ const Charts = (() => {
         .order('session_date', { ascending: false })
         .limit(2);
 
-      if (!data?.length) return;
+      if (!data?.length) {
+        _destroy(canvasId);
+        _markEmpty(canvas, 'Nothing to compare yet. This fills in once there are two assessments.');
+        return;
+      }
+      _clearEmpty(canvas);
 
       const current  = data[0];
       const previous = data[1];
@@ -202,7 +247,11 @@ const Charts = (() => {
         .order('created_at', { ascending: false })
         .limit(5);
 
-      if (!data?.length) return;
+      if (!data?.length) {
+        _destroy(canvasId);
+        _markEmpty(canvas, 'No gait sessions yet.');
+        return;
+      }
 
       const gaitPhases = ['loading_response','mid_stance','terminal_stance','pre_swing','initial_swing','mid_swing','terminal_swing'];
       const phaseLabels = ['Load Resp','Mid Stance','Term Stance','Pre-Swing','Init Swing','Mid Swing','Term Swing'];
@@ -221,6 +270,15 @@ const Charts = (() => {
         borderRadius: 4,
       }));
 
+      // All zeros is a real result (no deficits found), but a chart of nothing reads as broken. Say it plainly instead.
+      const anyDeficit = datasets.some(d => d.data.some(v => v > 0));
+      if (!anyDeficit) {
+        _destroy(canvasId);
+        _markEmpty(canvas, `No gait deficits recorded in the last ${sessions.length} session${sessions.length === 1 ? '' : 's'}.`);
+        return;
+      }
+      _clearEmpty(canvas);
+
       _destroy(canvasId);
       _instances[canvasId] = new Chart(canvas, {
         type: 'bar',
@@ -237,6 +295,7 @@ const Charts = (() => {
           },
         },
       });
+      _releaseTouchTooltip(_instances[canvasId], canvas);
     });
   }
 

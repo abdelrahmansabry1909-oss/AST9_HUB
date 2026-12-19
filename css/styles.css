@@ -1642,11 +1642,18 @@ tbody td:first-child { color: var(--text-primary); font-weight: 600; }
 .chart-container {
   position: relative; width: 100%;
 }
+.chart-container.chart-empty { height: 120px !important; }   /* an empty chart does not hold a 280px blank card */
+.chart-container.chart-empty canvas { display: none; }
 .chart-container.chart-empty::after {
-  content: 'No data yet — generate sessions to see charts';
+  content: var(--empty-msg, 'No data yet — generate sessions to see charts');
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 12px; color: var(--text-tertiary); pointer-events: none;
+  padding: 0 16px; text-align: center; line-height: 1.5;
+  font-size: 13px; color: var(--text-secondary); pointer-events: none;
 }
+/* Progress Charts header row: the Export button and the client picker share a row and a width on a phone. */
+#section-progress .page-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+#section-progress .page-actions .btn-export-pdf { flex: 0 0 auto; }
+#section-progress .page-actions select { flex: 1 1 200px; min-width: 0; max-width: 100%; }
 
 /* Dashboard sparkline widget */
 .sparkline-wrap { height: 40px; width: 80px; flex-shrink: 0; }
@@ -1742,8 +1749,9 @@ body.nc-bright .mob-nav-btn.active {
   /* Case share grid — single column */
   .case-share-grid, .support-group-grid, .exercise-grid-ph3 { grid-template-columns: 1fr; }
 
-  /* Toasts bottom spacing on mobile */
-  #toast-container { bottom: 80px; }
+  /* Toasts on a phone: full width, above the bottom bar and the gesture area */
+  #toast-container { left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  #toast-container .toast { max-width: none; width: 100%; }
 
   /* Filter bar stacks */
   .ex-filter-bar { flex-direction: column; align-items: stretch; }
@@ -1800,13 +1808,25 @@ body.nc-bright .mob-nav-btn.active {
 /* Override hamburger position when inside mobile-topbar */
 .mobile-topbar .hamburger {
   position: static; display: flex;
+  flex-direction: column; gap: 4px;               /* the three bars were laid out in a row (a dash-dash-dash), not stacked */
   top: auto; left: auto;
   box-shadow: none; background: transparent; border: none;
-  width: 36px; height: 36px;
+  width: 44px; height: 44px;                      /* a real touch target */
 }
 .mobile-topbar .hamburger span {
-  display: block; width: 18px; height: 2px;
-  background: var(--text-secondary); border-radius: 1px;
+  display: block; width: 20px; height: 2px;
+  background: var(--text-primary); border-radius: 1px;
+}
+/* Labelled Sign out, inside the phone drawer only. Desktop keeps the rail's icon. */
+.nc-drawer-signout { display: none; }
+@media (max-width: 768px) {
+  .nc-drawer-signout {
+    display: flex; align-items: center; gap: 12px;
+    width: calc(100% - 32px); min-height: 48px; margin: 8px 16px 16px; padding: 0 14px;
+    border: 1px solid var(--border-subtle); border-radius: 12px; background: transparent;
+    color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .nc-drawer-signout:focus-visible { outline: 2px solid var(--nc-teal, #10B981); outline-offset: 2px; }
 }
 @media (max-width: 768px) {
   .mobile-topbar { display: flex; }
@@ -5225,14 +5245,14 @@ body.nc-bright .mob-nav-btn.active {
 .nc-dgraph {
   position: relative;
   width: 100%;
-  height: clamp(480px, 62vh, 760px);
+  min-height: 260px;                      /* was a fixed clamp(480px, 62vh, 760px): over half the card was empty */
   border-radius: var(--r-lg);
   background: var(--bg-surface, #FFFFFF);
   border: 1px solid var(--hairline, #D6E2DB);
   padding: 24px 28px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 8px;
   box-shadow: 0 1px 2px rgba(11,36,27,0.04);
   overflow: hidden;
 }
@@ -5282,7 +5302,7 @@ body.nc-bright .mob-nav-btn.active {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  width: 120px;
+  width: 140px;
   flex-shrink: 0;
   z-index: 10;
 }
@@ -5330,9 +5350,10 @@ body.nc-bright .mob-nav-btn.active {
   color: var(--text-primary, #0B241B);
   line-height: 1.35;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 6;                 /* was 2: 'knee swelling afte...'. The full text is also the hover / long-press title. */
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 /* Track Container & Rail Ticks */
@@ -5350,18 +5371,24 @@ body.nc-bright .mob-nav-btn.active {
   display: flex;
   width: 100%;
   min-width: 0;
-  min-height: 110px;
+  min-height: 240px;
+  position: relative;
   background: var(--bg-raised, #F6FAF8);
   border: 1px solid var(--border-strong, #B9CDC2);
   border-radius: 12px;
   overflow: visible;
-  align-items: stretch;
+  align-items: flex-end;          /* blocks stand on the baseline and rise: an ascending line, not a flat row */
 }
+.nc-dgraph-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }   /* behind the blocks: the line shows above them and never crosses their text */
+.nc-dgraph-line polyline { stroke: var(--emerald-700, #047857); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 
 /* Phase Block (Width proportional to duration_weeks, min-width 44px for accessibility) */
 .nc-dgraph-block {
   box-sizing: border-box;
   min-width: 44px;
+  position: relative; z-index: 1;
+  height: calc(150px + var(--rise, 1) * 70px);      /* each phase one step higher than the last */
+  border-radius: 11px 11px 0 0;
   background: var(--bg-surface, #FFFFFF);
   border-right: 1px solid var(--border-strong, #B9CDC2);
   padding: 10px 12px;
@@ -5374,14 +5401,11 @@ body.nc-bright .mob-nav-btn.active {
   transition: transform 0.18s var(--ease-out), border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   outline: none;
 }
-.nc-dgraph-block:first-child {
-  border-top-left-radius: 11px;
-  border-bottom-left-radius: 11px;
-}
-.nc-dgraph-block:last-child {
-  border-top-right-radius: 11px;
-  border-bottom-right-radius: 11px;
-  border-right: none;
+.nc-dgraph-block:first-child { border-bottom-left-radius: 11px; }
+.nc-dgraph-block:last-child { border-bottom-right-radius: 11px; border-right: none; }
+.nc-dgraph-block::after {            /* the point on the line */
+  content: ''; position: absolute; top: -6px; left: 50%; width: 11px; height: 11px; margin-left: -5.5px; z-index: 2;
+  border-radius: 50%; background: var(--bg-surface, #FFFFFF); border: 2.5px solid var(--emerald-700, #047857);
 }
 .nc-dgraph-block:hover,
 .nc-dgraph-block:focus-visible,
@@ -5399,7 +5423,8 @@ body.nc-bright .mob-nav-btn.active {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  flex-wrap: wrap;                        /* a narrow block drops the duration under the number instead of cutting it */
+  gap: 4px 6px;
 }
 .nc-dgraph-block-idx {
   width: 22px; height: 22px;
@@ -5421,8 +5446,6 @@ body.nc-bright .mob-nav-btn.active {
   border-radius: 999px;
   border: 1px solid rgba(4,120,87,0.20);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .nc-dgraph-block-dur.is-unscheduled {
   color: var(--text-tertiary, #54705F);
@@ -5435,15 +5458,15 @@ body.nc-bright .mob-nav-btn.active {
   color: var(--text-primary, #0B241B);
   line-height: 1.3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;   /* two lines, not 'Calm & prote…' */
+  overflow-wrap: anywhere;
 }
 .nc-dgraph-block-sub {
   font-size: 11px;
   color: var(--text-secondary, #3D5A4C);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 
 /* Rail Ticks along bottom of track (outside blocks) */
@@ -5709,13 +5732,34 @@ body.nc-bright .mob-nav-btn.active {
 }
 /* "+ Add phase" floating button on the graph */
 .nc-dgraph-addphase {
-  position: absolute;
-  bottom: 14px; right: 14px;
-  z-index: 5;
+  position: static;                       /* was absolute bottom-right: it floated over the card's content */
+  margin-left: auto;
+  min-height: 40px;
 }
 
-@media (max-width: 640px) {
-  .nc-dgraph-endpoint-label { max-width: 120px; }
+@media (max-width: 900px) {
+  /* The timeline is one row (Point A 120px, the phase track, Point B 120px). Below this width the track got ~0px and its five phases were
+     invisible. Stack it: Point A, then one full-width row per phase, then Point B. */
+  .nc-dgraph { padding: 18px 16px; }
+  .nc-dgraph-head { align-items: flex-start; }
+  .nc-dgraph-addphase { flex: 1 1 100%; margin-left: 0; min-height: 44px; }
+  .nc-dgraph-timeline-wrap { flex-direction: column; align-items: stretch; gap: 12px; margin: 8px 0 0; }
+  .nc-dgraph-endpoint { flex-direction: row; align-items: center; width: 100%; gap: 12px; }
+  .nc-dgraph-endpoint-label { flex: 1; max-width: none; text-align: left; }
+  .nc-dgraph-track-container { overflow: visible; padding-bottom: 0; }
+  .nc-dgraph-track { flex-direction: column; align-items: stretch; min-height: 0; }
+  .nc-dgraph-line, .nc-dgraph-block::after { display: none; }
+  /* stacked, the climb is a staircase: each row starts further right than the one above and the last row is the highest step */
+  .nc-dgraph-block {
+    width: auto !important; min-width: 0 !important; flex: 0 0 auto !important;   /* the inline % width is for the desktop row */
+    height: auto; margin-left: calc(var(--rise, 1) * 28px);
+    border-right: 0; border-bottom: 1px solid var(--border-strong, #B9CDC2); gap: 8px; min-height: 44px;
+  }
+  .nc-dgraph-block:first-child { border-radius: 11px 11px 0 0; }
+  .nc-dgraph-block:last-child  { border-radius: 0 0 11px 11px; border-bottom: 0; }
+  .nc-dgraph-block:only-child  { border-radius: 11px; }
+  .nc-dgraph-block-title { font-size: 14px; }
+  .nc-dgraph-rail-ticks { display: none; }         /* the weeks are in each row; a horizontal week rail means nothing when stacked */
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -6839,3 +6883,69 @@ body:has(.modal-overlay:not(.hidden)) { overflow: hidden; }
 
 /* The teal of "Core" in the wordmark (login, sidebar, top bar). Light grounds use the deepened teal. */
 .nc-wordmark-core { color: var(--brand-core); }
+
+/* ═══ Program builder: one exercise row (coach) ═══════════════════════════════════
+   Before: the Sets / Reps / Tempo / Rest inputs had inline widths that the phone CSS overrode to 100%, so each became its own tall box with no label
+   (about 800px per exercise, and nothing said which box was which). Now: name + actions on one line, the four numbers in one labelled row,
+   notes and the demo link folded into one "Notes & demo" line. About 200px per exercise on a phone. */
+.pp-section { margin-bottom: 14px; }
+.pp-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.pp-section-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.pp-section-foot { margin-top: 6px; }
+.pp-add-bottom { width: 100%; justify-content: center; min-height: 40px; border: 1px dashed var(--border-default); }
+.pp-ex {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px 8px; align-items: start;
+  padding: 8px; margin-bottom: 6px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-raised);
+}
+.pp-ex-num { font-size: 11px; color: var(--text-tertiary); text-align: center; padding-top: 12px; }
+.pp-ex-name { grid-column: 2; grid-row: 1; position: relative; display: flex; gap: 6px; align-items: center; min-width: 0; }
+.pp-ex-name input { flex: 1; min-width: 0; }
+.pp-ex-lib { white-space: nowrap; flex: none; padding: 6px 9px; }
+@media (max-width: 520px) {
+  .pp-ex-lib { width: 40px; height: 40px; padding: 0; justify-content: center; }   /* icon only: the name box needs the room */
+  .pp-ex-lib-t { display: none; }
+}
+.pp-ex-actions { grid-column: 2; grid-row: 3; justify-self: end; z-index: 1; display: flex; gap: 4px; }   /* phone: on the Notes & demo line, so the name gets the full row */
+.pp-ex .pp-ex-actions .btn { flex: 0 0 36px; width: 36px; min-width: 0; min-height: 36px; height: 36px; padding: 0; line-height: 1; justify-content: center; }   /* the phone .btn rule had made each 61px wide */
+.pp-ex-rm { color: var(--rose); }
+.pp-ex-fields { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: .8fr 1.4fr 1fr .9fr; gap: 6px; }
+.pp-ex-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-ex-field > span { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.pp-ex-field input { width: 100%; min-width: 0; min-height: 40px; padding: 8px; }
+.pp-ex-more { grid-column: 2; grid-row: 3; }
+.pp-ex-more > summary { padding-right: 124px; }   /* room for the three 36px buttons that share this line on a phone */
+.pp-ex-more > summary {
+  display: flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; list-style: none;
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+}
+.pp-ex-more > summary::-webkit-details-marker { display: none; }
+.pp-ex-more > summary::before { content: '▸'; font-size: 11px; }
+.pp-ex-more[open] > summary::before { content: '▾'; }
+.pp-ex-more > summary:focus-visible { outline: 2px solid var(--nc-teal); outline-offset: 2px; border-radius: 4px; }
+.pp-ex-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nc-teal); }
+.pp-ex-more-body { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.pp-ex-demo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
+.pp-ex-demo-ok { color: var(--nc-teal); font-weight: 600; }
+.pp-ex-demo-none { color: var(--text-tertiary); }
+.pp-ex-unlink { color: var(--rose); }
+.pp-ex-linked { font-size: 11px; color: var(--nc-teal); letter-spacing: .04em; }
+.pp-ex-suggest {
+  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 9999; max-height: 220px; overflow: auto;
+  background: var(--bg-raised); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: var(--shadow-lg);
+}
+@media (max-width: 340px) { .pp-ex-fields { grid-template-columns: 1fr 1fr; } }
+/* desktop and tablet: the whole exercise is one line, with the fold underneath */
+@media (min-width: 900px) {
+  .pp-ex { grid-template-columns: 24px minmax(220px, 1fr) 290px auto; }
+  .pp-ex-name { grid-column: 2; grid-row: 1; }
+  .pp-ex-fields { grid-column: 3; grid-row: 1; grid-template-columns: 56px 88px 70px 56px; }
+  .pp-ex-actions { grid-column: 4; grid-row: 1; padding-top: 18px; }
+  .pp-ex-num { padding-top: 30px; }
+  .pp-ex-more { grid-column: 2 / -1; grid-row: 2; }
+  .pp-ex-more > summary { padding-right: 0; }
+}
+
+/* Advanced insights: four gauges. Four across needs about 560px; below that the fourth (Performance) was cut off the screen and the card would not
+   scroll to it. Two by two on phones and small tablets. */
+.nc-gauges-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+@media (max-width: 768px) { .nc-gauges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -99,7 +99,7 @@
   function _gaugesGrid(row) {
     const deltaSign = row.delta_7d_routine > 0 ? '+' : '';
     return `
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px">
+      <div class="nc-gauges-grid">
         ${_gaugeCard('Overall',     row.overall,     'Composite of the three')}
         ${_gaugeCard('Compliance',  row.compliance,  `${row.workouts_completed_30d} workouts · ${row.routine_days_logged_30d} routine days`)}
         ${_gaugeCard('Recovery',    row.recovery,    row.recovery == null ? 'No training in the last 30 days' : `${row.workouts_abandoned_30d} abandoned · ${row.alt_requests_30d} alt requests`)}

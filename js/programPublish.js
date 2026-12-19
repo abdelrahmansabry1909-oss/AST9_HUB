@@ -422,23 +422,32 @@
       </div>`;
   }
 
+  // Which "Notes & demo" panels the coach has open, so adding or moving an exercise does not fold them shut again.
+  const _moreOpen = new Set();
+
   function _sectionEditor(wi, key, title, list) {
+    const rows = list || [];
+    const addBtn = (cls) => `<button type="button" class="btn btn-ghost btn-sm ${cls}" data-add="${wi}:${key}">+ Add exercise</button>`;
     return `
-      <div style="margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">${esc(title)}</span>
-          <button class="btn btn-ghost btn-sm" data-add="${wi}:${key}">+ Add exercise</button>
+      <div class="pp-section">
+        <div class="pp-section-head">
+          <span class="pp-section-title">${esc(title)}</span>
+          ${addBtn('')}
         </div>
         <div>
-          ${(list || []).map((ex, i) => _exerciseRow(wi, key, ex, i)).join('')}
+          ${rows.map((ex, i) => _exerciseRow(wi, key, ex, i)).join('')}
         </div>
+        ${rows.length ? `<div class="pp-section-foot">${addBtn('pp-add-bottom')}</div>` : ''}
       </div>`;
   }
 
   function _exerciseRow(wi, key, ex, i) {
-    const f = (field, val, ph, w, extra = '') =>
+    const rk = `${wi}:${key}:${i}`;
+    // A real <input> per field, labelled. The labels are what tell a coach on a phone that "3" is sets and "5 breaths" is reps.
+    const f = (field, val, ph, extra = '') =>
       `<input data-w="${wi}" data-ex="${key}" data-i="${i}" data-f="${field}" value="${esc(val)}"
-        placeholder="${esc(ph)}" class="form-input" style="${w}" ${extra}/>`;
+        placeholder="${esc(ph)}" class="form-input" ${extra}/>`;
+    const field = (field, label, val) => `<label class="pp-ex-field"><span>${label}</span>${f(field, val, label)}</label>`;
     // Feature 5 — show a small library badge when exercise_id is set so
     // the coach can see at a glance which rows are library-backed.
     const linked = !!ex.exercise_id;
@@ -448,50 +457,42 @@
     const _demoUrl = (typeof ExerciseLibrary !== 'undefined' && ExerciseLibrary.sanitizeUrl)
       ? ExerciseLibrary.sanitizeUrl(ex.video_url) : (ex.video_url || null);
     const hasVideo = !!_demoUrl;
+    const hasNotes = !!String(ex.notes || '').trim();
+    const open = _moreOpen.has(rk) || hasNotes || hasVideo;
     return `
-      <div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;flex-wrap:wrap;
-                  padding:8px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--bg-raised)"
-           data-row="${wi}:${key}:${i}">
-        <span style="font-size:11px;color:var(--text-tertiary);width:18px;text-align:center;padding-top:9px">${i + 1}</span>
-        <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:6px;position:relative">
-          <div style="display:flex;gap:6px;align-items:center">
-            ${f('name', ex.name, 'Exercise name', 'font-weight:600;flex:1', 'autocomplete="off"')}
-            <button type="button" class="btn btn-ghost btn-sm" data-pick="${wi}:${key}:${i}"
-                    title="Pick from Library"
-                    style="white-space:nowrap;padding:6px 9px">📚 Library</button>
+      <div class="pp-ex" data-row="${rk}">
+        <span class="pp-ex-num">${i + 1}</span>
+        <div class="pp-ex-name">
+          ${f('name', ex.name, 'Exercise name', 'autocomplete="off" style="font-weight:600"')}
+          <button type="button" class="btn btn-ghost btn-sm pp-ex-lib" data-pick="${rk}" title="Pick from Library" aria-label="Pick from Library"><span aria-hidden="true">📚</span><span class="pp-ex-lib-t"> Library</span></button>
+          <div data-suggest="${rk}" class="hidden pp-ex-suggest"></div>
+        </div>
+        <div class="pp-ex-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-up="${rk}" title="Move up" aria-label="Move up">▲</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-down="${rk}" title="Move down" aria-label="Move down">▼</button>
+          <button type="button" class="btn btn-ghost btn-sm pp-ex-rm" data-rm="${rk}" title="Remove" aria-label="Remove exercise">✕</button>
+        </div>
+        <div class="pp-ex-fields">
+          ${field('sets', 'Sets', ex.sets)}
+          ${field('reps', 'Reps', ex.reps)}
+          ${field('tempo', 'Tempo', ex.tempo)}
+          ${field('rest', 'Rest', ex.rest)}
+        </div>
+        <details class="pp-ex-more" data-more="${rk}" ${open ? 'open' : ''}>
+          <summary>Notes &amp; demo${hasNotes || hasVideo ? ' <span class="pp-ex-dot" aria-label="has content"></span>' : ''}</summary>
+          <div class="pp-ex-more-body">
+            ${linked ? `<div class="pp-ex-linked">◈ linked · ${esc(ex.exercise_id).slice(0, 8)}…</div>` : ''}
+            <div class="pp-ex-demo">
+              ${hasVideo
+                ? `<span class="pp-ex-demo-ok">▶ Demo linked</span>
+                   <button type="button" class="btn btn-ghost btn-sm" data-linkdemo="${rk}" title="Choose a different demo video">Change</button>
+                   <button type="button" class="btn btn-ghost btn-sm pp-ex-unlink" data-unlinkdemo="${rk}" title="Remove the demo video">Unlink</button>`
+                : `<button type="button" class="btn btn-ghost btn-sm" data-linkdemo="${rk}" title="Attach a demo video from the library — keeps this exercise name">▶ Link demo</button>
+                   <span class="pp-ex-demo-none">no demo video</span>`}
+            </div>
+            <label class="pp-ex-field pp-ex-notes"><span>Coaching notes</span>${f('notes', ex.notes, 'Cues, regressions, what to watch for')}</label>
           </div>
-          ${linked ? `<div style="font-size:11px;color:var(--nc-teal,#14b8a6);letter-spacing:.04em">
-            ◈ linked · ${esc(ex.exercise_id).slice(0,8)}…
-          </div>` : ''}
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px">
-            ${hasVideo
-              ? `<span style="color:var(--nc-teal,#14b8a6);font-weight:600">▶ Demo linked</span>
-                 <button type="button" class="btn btn-ghost btn-sm" data-linkdemo="${wi}:${key}:${i}"
-                         title="Choose a different demo video" style="padding:2px 8px;font-size:11px">Change</button>
-                 <button type="button" class="btn btn-ghost btn-sm" data-unlinkdemo="${wi}:${key}:${i}"
-                         title="Remove the demo video" style="padding:2px 8px;font-size:11px;color:var(--rose)">Unlink</button>`
-              : `<button type="button" class="btn btn-ghost btn-sm" data-linkdemo="${wi}:${key}:${i}"
-                         title="Attach a demo video from the library — keeps this exercise name" style="padding:2px 8px;font-size:11px">▶ Link demo</button>
-                 <span style="color:var(--text-tertiary)">no demo video</span>`}
-          </div>
-          ${f('notes', ex.notes, 'Coaching notes', 'font-size:12px')}
-          <div data-suggest="${wi}:${key}:${i}" class="hidden"
-               style="position:absolute;left:0;right:78px;top:36px;background:var(--bg-raised,#0f172a);
-                      border:1px solid var(--border-subtle);border-radius:8px;max-height:220px;
-                      overflow:auto;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.45)"></div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${f('sets',  ex.sets,  'Sets',  'width:56px')}
-          ${f('reps',  ex.reps,  'Reps',  'width:88px')}
-          ${f('tempo', ex.tempo, 'Tempo', 'width:70px')}
-          ${f('rest',  ex.rest,  'Rest',  'width:56px')}
-        </div>
-        <div style="display:flex;flex-direction:column;gap:2px">
-          <button class="btn btn-ghost btn-sm" data-up="${wi}:${key}:${i}" title="Move up" style="padding:1px 8px;line-height:1.2">▲</button>
-          <button class="btn btn-ghost btn-sm" data-down="${wi}:${key}:${i}" title="Move down" style="padding:1px 8px;line-height:1.2">▼</button>
-        </div>
-        <button class="btn btn-ghost btn-sm" data-rm="${wi}:${key}:${i}" title="Remove"
-          style="color:var(--rose);padding:6px 9px">✕</button>
+        </details>
       </div>`;
   }
 
@@ -520,11 +521,15 @@
       }
     });
     // ── add ───────────────────────────────────────────────────
-    panel.querySelector(`[data-add="${wi}:${key}"]`)?.addEventListener('click', () => {
+    panel.querySelectorAll(`[data-add="${wi}:${key}"]`).forEach((addBtn) => addBtn.addEventListener('click', () => {
       _program.workouts[wi][key].push({
         exercise_id: null, name: '', sets: '', reps: '', tempo: '', rest: '', notes: '',
       });
       _drawProgram();
+    }));
+    // remember which "Notes & demo" panels are open, so a redraw (add / move / remove) leaves them as the coach had them
+    panel.querySelectorAll(`details[data-more^="${wi}:${key}:"]`).forEach((d) => {
+      d.addEventListener('toggle', () => { if (d.open) _moreOpen.add(d.dataset.more); else _moreOpen.delete(d.dataset.more); });
     });
     // ── remove ────────────────────────────────────────────────
     panel.querySelectorAll(`[data-rm^="${wi}:${key}:"]`).forEach((btn) => {
