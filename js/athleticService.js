@@ -393,7 +393,7 @@ const AthleticService = (() => {
         container.appendChild(btn);
       });
     } catch (e) {
-      container.innerHTML = '<div style="font-size:11px;color:#F5426C">Load error.</div>';
+      container.innerHTML = '<div style="font-size:11px;color:var(--rose)">Load error.</div>';
     }
   }
 
@@ -457,7 +457,7 @@ const AthleticService = (() => {
       row.style.display = 'flex';
       row.style.gap = '8px';
       row.style.alignItems = 'center';
-      row.style.background = 'rgba(255, 255, 255, 0.01)';
+      row.style.background = 'var(--bg-raised)';
       row.style.border = '1px solid var(--nc-border)';
       row.style.padding = '8px';
       row.style.borderRadius = '8px';
@@ -501,8 +501,8 @@ const AthleticService = (() => {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn btn-secondary btn-xs';
-        delBtn.style.borderColor = '#F5426C';
-        delBtn.style.color = '#F5426C';
+        delBtn.style.borderColor = 'var(--rose)';
+        delBtn.style.color = 'var(--rose)';
         delBtn.textContent = '✕';
         delBtn.onclick = () => {
           activeBattery.test_order.splice(idx, 1);
@@ -709,14 +709,14 @@ const AthleticService = (() => {
 
       const titleDiv = document.createElement('div');
       titleDiv.innerHTML = `
-        <span class="badge" style="background:rgba(225,29,72,0.12);color:#FB7185;margin-right:8px;font-size:11px">${t.category}</span>
+        <span class="badge" style="background:color-mix(in srgb,var(--rose) 12%,transparent);color:var(--rose);margin-right:8px;font-size:11px">${t.category}</span>
         <strong style="color:var(--nc-text-primary);font-size:14px">${t.test_key || 'Unnamed Parameter'}</strong>
       `;
       header.appendChild(titleDiv);
 
       const delBtn = document.createElement('button');
       delBtn.className = 'btn btn-ghost btn-xs';
-      delBtn.style.color = '#F5426C';
+      delBtn.style.color = 'var(--rose)';
       delBtn.textContent = '✕ Remove';
       delBtn.onclick = () => {
         activeAssessmentTests.splice(idx, 1);
@@ -787,7 +787,7 @@ const AthleticService = (() => {
       bestDiv.style.display = 'flex';
       bestDiv.style.alignItems = 'center';
       bestDiv.style.justifyContent = 'center';
-      bestDiv.style.background = 'rgba(255,255,255,0.01)';
+      bestDiv.style.background = 'var(--bg-raised)';
       bestDiv.style.border = '1px dashed var(--nc-border)';
       bestDiv.style.borderRadius = '10px';
       bestDiv.style.padding = '8px';
@@ -797,7 +797,7 @@ const AthleticService = (() => {
       bestLabel.style.textAlign = 'center';
       bestLabel.innerHTML = `
         <span style="font-size:11px;color:var(--nc-text-muted);display:block;text-transform:uppercase">Best Trial</span>
-        <strong class="best-value" style="font-size:16px;color:#FB7185">-</strong>
+        <strong class="best-value" style="font-size:16px;color:var(--rose)">-</strong>
       `;
       bestDiv.appendChild(bestLabel);
       inputsRow.appendChild(bestDiv);
@@ -1110,11 +1110,11 @@ const AthleticService = (() => {
     }
 
     const flagsHtml = Array.isArray(p.current_flags) && p.current_flags.length > 0
-      ? p.current_flags.map(f => `<span class="badge" style="background:rgba(225,29,72,0.12);color:#FB7185;margin-right:4px">${f}</span>`).join('')
+      ? p.current_flags.map(f => `<span class="badge" style="background:color-mix(in srgb,var(--rose) 12%,transparent);color:var(--rose);margin-right:4px">${f}</span>`).join('')
       : 'None';
 
     const compHtml = Array.isArray(p.competition_dates) && p.competition_dates.length > 0
-      ? p.competition_dates.map(d => `<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--nc-text-secondary);margin-right:4px">${d}</span>`).join('')
+      ? p.competition_dates.map(d => `<span class="badge" style="background:var(--bg-hover);color:var(--nc-text-secondary);margin-right:4px">${d}</span>`).join('')
       : 'None';
 
     el.innerHTML = `
@@ -1136,7 +1136,7 @@ const AthleticService = (() => {
 
     if (!sessions || sessions.length === 0) {
       el.innerHTML = `
-        <div style="text-align:center;padding:20px 12px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:rgba(255,255,255,0.01)">
+        <div style="text-align:center;padding:20px 12px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:var(--bg-raised)">
           <span style="font-size:24px;margin-bottom:6px;display:block">⏱</span>
           <strong style="font-size:12px;color:var(--nc-text-primary)">No Assessments Yet</strong>
           <p style="margin:4px 0 0;font-size:11px;color:var(--nc-text-muted);line-height:1.4">Use the Telemetry Lab to record this athlete's first session.</p>
@@ -1147,10 +1147,10 @@ const AthleticService = (() => {
     el.innerHTML = sessions.map(s => {
       const date = new Date(s.assessed_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
       return `
-        <div style="background:rgba(255,255,255,0.01);border:1px solid var(--nc-border);border-radius:10px;padding:10px">
+        <div style="background:var(--bg-raised);border:1px solid var(--nc-border);border-radius:10px;padding:10px">
           <div style="display:flex;justify-content:space-between;font-size:12px">
             <strong style="color:var(--nc-text-primary)">${date}</strong>
-            <span class="badge" style="background:rgba(20,184,166,0.1);color:#2DD4BF">${PHASE_LABELS[s.season_phase] || s.season_phase}</span>
+            <span class="badge" style="background:color-mix(in srgb,var(--nc-teal) 10%,transparent);color:var(--nc-teal)">${PHASE_LABELS[s.season_phase] || s.season_phase}</span>
           </div>
           ${s.notes ? `<div style="font-size:11px;color:var(--nc-text-muted);margin-top:6px;line-height:1.4">${s.notes}</div>` : ''}
         </div>
@@ -1166,13 +1166,13 @@ const AthleticService = (() => {
 
     if (!results || results.length === 0) {
       ledger.innerHTML = `
-        <div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:12px;background:rgba(255,255,255,0.01)">
+        <div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:12px;background:var(--bg-raised)">
           <span style="font-size:24px;margin-bottom:8px;display:block">📊</span>
           <strong style="color:var(--nc-text-primary)">No Test Data Found</strong>
           <p style="margin:4px 0 0;font-size:11.5px;color:var(--nc-text-muted);line-height:1.4">Once an assessment is completed, raw results will compile here.</p>
         </div>`;
       symmetry.innerHTML = `
-        <div style="text-align:center;padding:24px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:rgba(255,255,255,0.01)">
+        <div style="text-align:center;padding:24px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:var(--bg-raised)">
           <span style="font-size:24px;margin-bottom:8px;display:block">⚖️</span>
           <strong style="color:var(--nc-text-primary)">No Lateral Testing Data</strong>
           <p style="margin:4px 0 0;font-size:11px;color:var(--nc-text-muted);line-height:1.4">Run unilateral tests (Left vs Right) to screen for bilateral asymmetries.</p>
@@ -1196,12 +1196,12 @@ const AthleticService = (() => {
       const rows = catsMap[catName].map(r => `
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:6px 0">
           <span style="color:var(--nc-text-secondary)">${r.test_key} ${(r.side || '').toLowerCase() !== 'bilateral' ? `(${(r.side || '').charAt(0).toUpperCase()})` : ''}</span>
-          <strong style="color:#FB7185">${r.raw_value} ${r.unit}</strong>
+          <strong style="color:var(--rose)">${r.raw_value} ${r.unit}</strong>
         </div>
       `).join('');
 
       return `
-        <div style="background:rgba(255,255,255,0.01);border:1px solid var(--nc-border);border-radius:12px;padding:14px">
+        <div style="background:var(--bg-raised);border:1px solid var(--nc-border);border-radius:12px;padding:14px">
           <h4 style="margin:0 0 10px;font-size:12.5px;color:var(--nc-text-primary);border-bottom:1px solid var(--nc-border);padding-bottom:6px">${catName}</h4>
           <div style="display:flex;flex-direction:column">${rows}</div>
         </div>
@@ -1234,16 +1234,16 @@ const AthleticService = (() => {
         const rightPct = maxVal > 0 ? (rightVal / maxVal) * 100 : 0;
 
         symmetryRows.push(`
-          <div style="background:rgba(255,255,255,0.01);border:1px solid var(--nc-border);border-radius:10px;padding:12px">
+          <div style="background:var(--bg-raised);border:1px solid var(--nc-border);border-radius:10px;padding:12px">
             <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px">
               <strong>${testKey}</strong>
-              <span style="font-size:11px;color:#FB7185">${percentDiff}% Variance</span>
+              <span style="font-size:11px;color:var(--rose)">${percentDiff}% Variance</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <!-- Left Bar -->
               <div style="display:flex;align-items:center;gap:10px">
                 <span style="font-size:11px;color:var(--nc-text-muted);width:12px">L</span>
-                <div style="flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden">
+                <div style="flex:1;height:8px;background:var(--bg-hover);border-radius:4px;overflow:hidden">
                   <div style="width:${leftPct}%;height:100%;background:linear-gradient(90deg, #E11D48, #FB7185)"></div>
                 </div>
                 <span style="font-size:11px;font-weight:600;width:45px;text-align:right">${leftVal} ${left.unit}</span>
@@ -1251,7 +1251,7 @@ const AthleticService = (() => {
               <!-- Right Bar -->
               <div style="display:flex;align-items:center;gap:10px">
                 <span style="font-size:11px;color:var(--nc-text-muted);width:12px">R</span>
-                <div style="flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden">
+                <div style="flex:1;height:8px;background:var(--bg-hover);border-radius:4px;overflow:hidden">
                   <div style="width:${rightPct}%;height:100%;background:linear-gradient(90deg, #9F1239, #E11D48)"></div>
                 </div>
                 <span style="font-size:11px;font-weight:600;width:45px;text-align:right">${rightVal} ${right.unit}</span>
@@ -1285,14 +1285,14 @@ const AthleticService = (() => {
       // Update dashboard welcome panel
       container.innerHTML = `
         <div style="text-align:left;width:100%">
-          <h3 style="margin-top:0;font-size:16px;color:#FB7185">High-Performance Roster Stats</h3>
+          <h3 style="margin-top:0;font-size:16px;color:var(--rose)">High-Performance Roster Stats</h3>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px">
-            <div style="background:rgba(255,255,255,0.01);border:1px solid var(--nc-border);border-radius:12px;padding:16px">
-              <span style="font-size:24px;font-weight:800;color:#FB7185">${assessmentsCount || 0}</span>
+            <div style="background:var(--bg-raised);border:1px solid var(--nc-border);border-radius:12px;padding:16px">
+              <span style="font-size:24px;font-weight:800;color:var(--rose)">${assessmentsCount || 0}</span>
               <div style="font-size:11.5px;color:var(--nc-text-secondary);margin-top:4px">Completed Assessments</div>
             </div>
-            <div style="background:rgba(255,255,255,0.01);border:1px solid var(--nc-border);border-radius:12px;padding:16px">
-              <span style="font-size:24px;font-weight:800;color:#FB7185">${batteriesCount || 0}</span>
+            <div style="background:var(--bg-raised);border:1px solid var(--nc-border);border-radius:12px;padding:16px">
+              <span style="font-size:24px;font-weight:800;color:var(--rose)">${batteriesCount || 0}</span>
               <div style="font-size:11.5px;color:var(--nc-text-secondary);margin-top:4px">Testing Batteries Available</div>
             </div>
           </div>
@@ -1316,7 +1316,7 @@ const AthleticService = (() => {
     const picker = document.getElementById('obs-tags-picker');
     if (picker) {
       picker.innerHTML = FINDING_TAGS.map(tag => `
-        <label style="display:flex;align-items:center;gap:6px;font-size:11px;background:rgba(255,255,255,0.03);border:1px solid var(--nc-border);padding:4px 8px;border-radius:12px;cursor:pointer;white-space:nowrap">
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;background:var(--bg-raised);border:1px solid var(--nc-border);padding:4px 8px;border-radius:12px;cursor:pointer;white-space:nowrap">
           <input type="checkbox" name="obs-tag-checkbox" value="${tag}" style="margin:0" />
           <span>${TAG_LABELS[tag] || tag}</span>
         </label>
@@ -1480,7 +1480,7 @@ const AthleticService = (() => {
 
       renderObservationsList(data || []);
     } catch (e) {
-      list.innerHTML = `<div style="font-size:11px;color:#F5426C;text-align:center;padding:12px">Load failed: ${e.message}</div>`;
+      list.innerHTML = `<div style="font-size:11px;color:var(--rose);text-align:center;padding:12px">Load failed: ${e.message}</div>`;
     }
   }
 
@@ -1491,7 +1491,7 @@ const AthleticService = (() => {
 
     if (observations.length === 0) {
       list.innerHTML = `
-        <div style="text-align:center;padding:32px 12px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:rgba(255,255,255,0.01)">
+        <div style="text-align:center;padding:32px 12px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:var(--bg-raised)">
           <span style="font-size:24px;margin-bottom:6px;display:block">👁</span>
           <strong style="font-size:12px;color:var(--nc-text-primary)">No Observations Recorded</strong>
           <p style="margin:4px 0 0;font-size:11px;color:var(--nc-text-muted)">Record the first observation for this session using the form on the left.</p>
@@ -1512,7 +1512,7 @@ const AthleticService = (() => {
       delBtn.style.position = 'absolute';
       delBtn.style.top = '10px';
       delBtn.style.right = '10px';
-      delBtn.style.color = '#F5426C';
+      delBtn.style.color = 'var(--rose)';
       delBtn.style.padding = '2px 6px';
       delBtn.style.fontSize = '12px';
       delBtn.innerHTML = '✕';
@@ -1528,12 +1528,12 @@ const AthleticService = (() => {
       if (o.observed_range_value != null) {
         const refText = o.passive_reference_value != null ? ` (Ref: ${o.passive_reference_value}${o.range_unit || ''})` : '';
         rangeLine = `<div style="font-size:11.5px;margin-top:6px">
-          <strong>Range:</strong> <span style="color:#FB7185">${o.observed_range_value}${o.range_unit || ''}</span>${refText}
+          <strong>Range:</strong> <span style="color:var(--rose)">${o.observed_range_value}${o.range_unit || ''}</span>${refText}
         </div>`;
       }
 
       const tagsHtml = Array.isArray(o.finding_tags) && o.finding_tags.length > 0
-        ? o.finding_tags.map(t => `<span class="badge" style="background:rgba(225,29,72,0.1);color:#FB7185;margin-right:4px;margin-bottom:4px;font-size:11px;padding:2px 6px">${TAG_LABELS[t] || t}</span>`).join('')
+        ? o.finding_tags.map(t => `<span class="badge" style="background:color-mix(in srgb,var(--rose) 12%,transparent);color:var(--rose);margin-right:4px;margin-bottom:4px;font-size:11px;padding:2px 6px">${TAG_LABELS[t] || t}</span>`).join('')
         : '';
 
       const notes = [
@@ -1545,18 +1545,18 @@ const AthleticService = (() => {
       card.insertAdjacentHTML('beforeend', `
         <div style="padding-right:20px">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-            <span class="badge" style="background:rgba(225,29,72,0.12);color:#FB7185;font-size:11px">${domainText}</span>
-            ${o.quality_rating && o.quality_rating !== 'not_assessed' ? `<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--nc-text-secondary);font-size:11px">${o.quality_rating}</span>` : ''}
-            ${o.pain_flag ? `<span class="badge" style="background:#210D11;color:#F5426C;font-size:11px;font-weight:700">⚠️ PAIN</span>` : ''}
+            <span class="badge" style="background:color-mix(in srgb,var(--rose) 12%,transparent);color:var(--rose);font-size:11px">${domainText}</span>
+            ${o.quality_rating && o.quality_rating !== 'not_assessed' ? `<span class="badge" style="background:var(--bg-hover);color:var(--nc-text-secondary);font-size:11px">${o.quality_rating}</span>` : ''}
+            ${o.pain_flag ? `<span class="badge" style="background:color-mix(in srgb,var(--rose) 12%,transparent);color:var(--rose);font-size:11px;font-weight:700">⚠️ PAIN</span>` : ''}
           </div>
           <div style="font-size:12.5px;font-weight:600;color:var(--nc-text-primary)">
             ${o.region} ${o.joint ? `(${o.joint})` : ''} ${o.chain ? `[${o.chain} chain]` : ''}
           </div>
           ${sidePlaneInfo ? `<div style="font-size:11px;color:var(--nc-text-muted);margin-top:2px">${sidePlaneInfo}</div>` : ''}
           ${rangeLine}
-          ${o.asymmetry_pct != null ? `<div style="font-size:11px;margin-top:4px">Asymmetry: <strong style="color:#FB7185">${o.asymmetry_pct}%</strong></div>` : ''}
+          ${o.asymmetry_pct != null ? `<div style="font-size:11px;margin-top:4px">Asymmetry: <strong style="color:var(--rose)">${o.asymmetry_pct}%</strong></div>` : ''}
           ${tagsHtml ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap">${tagsHtml}</div>` : ''}
-          ${notes ? `<div style="font-size:11.5px;color:var(--nc-text-secondary);margin-top:8px;border-top:1px solid rgba(255,255,255,0.03);padding-top:6px">${notes}</div>` : ''}
+          ${notes ? `<div style="font-size:11.5px;color:var(--nc-text-secondary);margin-top:8px;border-top:1px solid var(--border-subtle);padding-top:6px">${notes}</div>` : ''}
         </div>
       `);
 
@@ -1737,7 +1737,7 @@ const AthleticService = (() => {
       grid.style.display = 'none';
       container.style.display = 'block';
       container.innerHTML = `
-        <div style="text-align:center;padding:24px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:rgba(255,255,255,0.01)">
+        <div style="text-align:center;padding:24px;color:var(--nc-text-secondary);border:1px dashed var(--nc-border);border-radius:10px;background:var(--bg-raised)">
           <span style="font-size:24px;margin-bottom:8px;display:block">⚖️</span>
           <strong style="color:var(--nc-text-primary)">No Movement Observations</strong>
           <p style="margin:4px 0 0;font-size:11px;color:var(--nc-text-muted);line-height:1.4">Once observations are recorded in the Telemetry Lab, summaries will render here.</p>
@@ -1771,9 +1771,9 @@ const AthleticService = (() => {
       .map(o => {
         const sideText = o.side && o.side !== 'na' ? ` (${o.side.toUpperCase()})` : '';
         const passText = o.passive_reference_value != null ? ` / Ref: ${o.passive_reference_value}${o.range_unit || ''}` : '';
-        return `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.02)">
+        return `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border-subtle)">
           <span>${o.region} ${o.joint ? `(${o.joint})` : ''}${sideText}</span>
-          <strong style="color:#FB7185">${o.observed_range_value}${o.range_unit || ''}${passText}</strong>
+          <strong style="color:var(--rose)">${o.observed_range_value}${o.range_unit || ''}${passText}</strong>
         </div>`;
       }).join('') || '<div style="color:var(--nc-text-muted)">No dynamic ROM data logged.</div>';
     document.getElementById('profile-obs-rom').innerHTML = romHtml;
@@ -1795,13 +1795,13 @@ const AthleticService = (() => {
 
     const ratingLines = Object.keys(ratingsCount).map(r => {
       const label = r.charAt(0).toUpperCase() + r.slice(1);
-      return `<span style="background:rgba(255,255,255,0.05);padding:2px 6px;border-radius:4px;white-space:nowrap">${label}: ${ratingsCount[r]}</span>`;
+      return `<span style="background:var(--bg-hover);padding:2px 6px;border-radius:4px;white-space:nowrap">${label}: ${ratingsCount[r]}</span>`;
     }).join(' ') || '<span style="color:var(--nc-text-muted)">No rating distribution.</span>';
 
     const avgAsymmetry = asymmetryCount > 0 ? (asymmetrySum / asymmetryCount).toFixed(1) : null;
-    const asymmetryLine = avgAsymmetry ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.05)">
-      <span>Avg Side Variance:</span> <strong style="color:#FB7185">${avgAsymmetry}%</strong> <span style="color:var(--nc-text-muted);font-size:11px">(${asymmetryCount} checks)</span>
-    </div>` : '<div style="color:var(--nc-text-muted);margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.05)">No side asymmetry logged.</div>';
+    const asymmetryLine = avgAsymmetry ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle)">
+      <span>Avg Side Variance:</span> <strong style="color:var(--rose)">${avgAsymmetry}%</strong> <span style="color:var(--nc-text-muted);font-size:11px">(${asymmetryCount} checks)</span>
+    </div>` : '<div style="color:var(--nc-text-muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle)">No side asymmetry logged.</div>';
 
     document.getElementById('profile-obs-control').innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px">${ratingLines}</div>
@@ -1822,13 +1822,13 @@ const AthleticService = (() => {
     const topTags = Object.keys(tagsCount)
       .sort((a, b) => tagsCount[b] - tagsCount[a])
       .slice(0, 3)
-      .map(t => `<span class="badge" style="background:rgba(225,29,72,0.1);color:#FB7185;margin-right:4px;margin-bottom:4px;font-size:11px;padding:2px 5px">${TAG_LABELS[t] || t} (${tagsCount[t]})</span>`)
+      .map(t => `<span class="badge" style="background:color-mix(in srgb,var(--rose) 12%,transparent);color:var(--rose);margin-right:4px;margin-bottom:4px;font-size:11px;padding:2px 5px">${TAG_LABELS[t] || t} (${tagsCount[t]})</span>`)
       .join('');
 
     document.getElementById('profile-obs-flags').innerHTML = `
-      <div style="display:flex;justify-content:space-between;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.05)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border-subtle)">
         <span>Pain Flags Raised:</span>
-        <strong style="${painCount > 0 ? 'color:#F5426C' : 'color:var(--nc-text-muted)'}">${painCount}</strong>
+        <strong style="${painCount > 0 ? 'color:var(--rose)' : 'color:var(--nc-text-muted)'}">${painCount}</strong>
       </div>
       <div><small style="color:var(--nc-text-muted);display:block;margin-bottom:4px">Key Findings:</small></div>
       <div style="display:flex;flex-wrap:wrap;margin-top:4px">${topTags || '<span style="color:var(--nc-text-muted)">None</span>'}</div>

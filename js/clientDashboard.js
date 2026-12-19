@@ -42,12 +42,7 @@ const ClientDashboard = (() => {
   }
 
   // ── Subscription pill (header, compact) ──
-  const PILL_TONE = {
-    teal:  'background:rgba(20,184,166,.14);color:#14B8A6;border:1px solid rgba(20,184,166,.35)',
-    amber: 'background:rgba(245,158,11,.14);color:#F59E0B;border:1px solid rgba(245,158,11,.35)',
-    rose:  'background:rgba(244,63,94,.14);color:#F5426C;border:1px solid rgba(244,63,94,.35)',
-    gray:  'background:rgba(148,163,184,.10);color:#94A3B8;border:1px solid rgba(148,163,184,.25)',
-  };
+  const PILL_TONE = { teal: 'nc-tone--teal', amber: 'nc-tone--amber', rose: 'nc-tone--rose', gray: 'nc-tone--gray' };   // shared classes in styles.css
   function _getState() {
     if (typeof Auth === 'undefined' || !Auth.getSubscriptionState) return null;
     return Auth.getSubscriptionState();
@@ -58,9 +53,9 @@ const ClientDashboard = (() => {
     const pill = (typeof SubscriptionService !== 'undefined')
       ? SubscriptionService.formatPill(state) : { label: 'Subscription', tone: 'gray' };
     const style = PILL_TONE[pill.tone] || PILL_TONE.gray;
-    return `<div title="Subscription status"
+    return `<div title="Subscription status" class="nc-tone ${style}"
       style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
-             font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;${style}">
+             font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase">
       <span style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7"></span>${_esc(pill.label)}</div>`;
   }
 
@@ -253,13 +248,13 @@ const ClientDashboard = (() => {
 
   function _momentumChip(m) {
     const map = {
-      up:   { t: '↑ trending up', c: '#14B8A6', bg: 'rgba(20,184,166,.14)', bd: 'rgba(20,184,166,.30)' },
-      down: { t: '↓ easing',      c: '#F59E0B', bg: 'rgba(245,158,11,.14)', bd: 'rgba(245,158,11,.30)' },
-      flat: { t: 'steady',        c: '#94A3B8', bg: 'rgba(148,163,184,.10)', bd: 'rgba(148,163,184,.22)' },
+      up:   { t: '↑ trending up', cls: 'nc-tone--teal' },
+      down: { t: '↓ easing',      cls: 'nc-tone--amber' },
+      flat: { t: 'steady',        cls: 'nc-tone--gray' },
     };
     const x = map[m] || map.flat;
-    return `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
-            font-size:11px;font-weight:700;background:${x.bg};color:${x.c};border:1px solid ${x.bd}">${x.t}</span>`;
+    return `<span class="nc-tone ${x.cls}" style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
+            font-size:11px;font-weight:700">${x.t}</span>`;
   }
 
   // One plain-language reason — data-aware where it helps, never clinical.

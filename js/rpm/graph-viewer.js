@@ -120,7 +120,7 @@
       _maybeFireCelebration();
     } catch (e) {
       console.error('[viewer] load failed:', e);
-      root.innerHTML = `<div class="nc-rpm-empty"><span class="nc-rpm-empty-icon">⚠</span><p style="color:#FCA5A5">Could not load your graph. Please refresh.</p></div>`;
+      root.innerHTML = `<div class="nc-rpm-empty"><span class="nc-rpm-empty-icon">⚠</span><p style="color:var(--rose)">Could not load your graph. Please refresh.</p></div>`;
     }
   }
 

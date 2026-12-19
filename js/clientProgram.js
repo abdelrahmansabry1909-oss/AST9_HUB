@@ -40,10 +40,10 @@
 
   // ── Status vocabulary (words, never percentages) ──
   const STATUS = {
-    completed:   { label: 'Completed',       fg: '#14B8A6', bg: 'rgba(20,184,166,.14)',  bd: 'rgba(20,184,166,.35)', dot: '✓' },
-    in_progress: { label: 'In Progress',     fg: '#F59E0B', bg: 'rgba(245,158,11,.14)',  bd: 'rgba(245,158,11,.35)', dot: '●' },
+    completed:   { label: 'Completed',       cls: 'nc-tone--teal',  dot: '✓' },
+    in_progress: { label: 'In Progress',     cls: 'nc-tone--amber', dot: '●' },
     today:       { label: "Today's Session", fg: '#052e2b', bg: '#14B8A6',               bd: '#14B8A6',              dot: '→' },
-    upcoming:    { label: 'Upcoming',        fg: '#94A3B8', bg: 'rgba(148,163,184,.10)', bd: 'rgba(148,163,184,.22)', dot: '·' },
+    upcoming:    { label: 'Upcoming',        cls: 'nc-tone--gray',  dot: '·' },
   };
   const GROUP = {
     warmup:   { label: 'Warm Up',      color: 'var(--nc-teal,#14B8A6)' },
@@ -159,8 +159,10 @@
   }
   function _statusBadge(key) {
     const s = STATUS[key];
-    return `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
-            font-size:11px;font-weight:700;letter-spacing:.03em;background:${s.bg};color:${s.fg};border:1px solid ${s.bd}">
+    const tone = s.cls ? `nc-tone ${s.cls}` : '';
+    const solid = s.cls ? '' : `background:${s.bg};color:${s.fg};border:1px solid ${s.bd}`;   // "today" stays the solid brand chip
+    return `<span class="${tone}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+            font-size:11px;font-weight:700;letter-spacing:.03em;${solid}">
             <span aria-hidden="true">${s.dot}</span>${s.label}</span>`;
   }
 
@@ -262,8 +264,8 @@
         </div>
         <div class="cp-day-grid" style="display:flex;flex-direction:column;gap:10px">${cards}</div>
         ${(S.p.exclusions && S.p.exclusions.length) ? `
-          <div style="margin-top:14px;padding:11px 14px;border-radius:var(--nc-r-lg,16px);background:rgba(244,63,94,.08);
-                      border:1px solid rgba(244,63,94,.22);font-size:12px;color:#F5426C">
+          <div style="margin-top:14px;padding:11px 14px;border-radius:var(--nc-r-lg,16px);background:color-mix(in srgb,var(--rose) 8%,transparent);
+                      border:1px solid color-mix(in srgb,var(--rose) 22%,transparent);font-size:12px;color:var(--rose)">
             <b>Avoid for now:</b> ${esc(S.p.exclusions.join(' · '))}
           </div>` : ''}
       </div>`;
