@@ -160,7 +160,15 @@ export class ZoneStage {
         if (this.director) this.director.setZoneDone(key, done);
       }
     });
+    this._markNext();
     this._refreshJourney();
+  }
+
+  // The first region that is not finished carries a "Start here / Up next" mark, so the list never feels blind.
+  _markNext() {
+    let next = null;
+    this.stages.forEach((stage, key) => { if (!next && !this._done[key]) next = key; });
+    this.stages.forEach((stage, key) => stage.root.classList.toggle('is-next', key === next));
   }
 
   _refreshJourney() {

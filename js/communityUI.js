@@ -606,13 +606,19 @@ const CommunityUI = (() => {
     const canPost = ['client','coach','admin'].includes(Auth.getRole());
 
     el.innerHTML = `
+      <div class="comm-section-header" style="align-items:flex-start">
+        <div>
+          <h2 class="comm-section-title">Client Feed</h2>
+          <p class="page-subtitle" style="margin:4px 0 0">Share progress, ask a question or offer support. Posts are seen by the client, their coach and the admin.</p>
+        </div>
+      </div>
       ${canPost ? `
       <div class="card" style="margin-bottom:var(--sp-4)">
         <div class="form-group" style="margin-bottom:10px">
           <textarea id="new-post-content" class="form-input" style="min-height:72px" placeholder="Share your progress, ask a question, or offer support..."></textarea>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <div style="display:flex;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${['progress','question','support','milestone'].map(t =>
               `<button class="btn btn-ghost btn-xs post-type-btn" data-type="${t}" onclick="CommunityUI.setPostType('${t}')">${t}</button>`
             ).join('')}

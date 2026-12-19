@@ -9,7 +9,7 @@ const PREMIUM = read('css/neucore-premium.css');
 const SHELL = read('css/mobile-shell.css');
 
 test('Messages on a phone: short list, taller thread, one-line composer at 16px', () => {
-  assert.match(STYLES, /\.comm-conv-list \{ max-height: 148px; overscroll-behavior: contain; \}/);
+  assert.match(STYLES, /\.comm-conv-list \{ max-height: min\(272px, 42vh\); overflow-y: auto; overscroll-behavior: contain; \}/);
   assert.match(STYLES, /\.comm-thread-panel \{ height: 380px; \}/);
   assert.match(STYLES, /\.thread-input \{ height: 44px;[^}]*font-size: 16px;/);
 });
