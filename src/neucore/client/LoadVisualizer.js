@@ -33,9 +33,10 @@ const TINT_B = {
 };
 
 export class LoadVisualizer {
-  constructor(hostEl, profile) {
+  constructor(hostEl, profile, opts = {}) {
     this.host    = hostEl;
     this.profile = profile;
+    this.static  = !!opts.static;   // still front view: no turning, no zoom, no taps
     this.state   = 'A';
     this._disposed = false;
     this._buildToken = 0;
@@ -107,7 +108,21 @@ export class LoadVisualizer {
     this.skeleton.setSkinVisible?.(false);
     this.skeleton.setHotspotsVisible?.(true);
 
+    if (this.static) this._freezeFront();
     this._applyColors();
+  }
+
+  // A still, straight-on view. The page around it carries the numbers, so the figure does not need to move.
+  _freezeFront() {
+    const bc = this.bodyCanvas;
+    if (!bc || !bc.controls) return;
+    bc.holdAutoRotate = true;
+    bc.camera.position.set(0, 0.95, 3.6);
+    bc.controls.target.set(0, 0.9, 0);
+    bc.controls.autoRotate = false;
+    bc.controls.enabled = false;
+    bc.controls.update();
+    if (bc.renderer && bc.renderer.domElement) bc.renderer.domElement.style.pointerEvents = 'none';
   }
 
   // ── Coloring ─────────────────────────────────────────────────────
