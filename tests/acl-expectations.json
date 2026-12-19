@@ -639,6 +639,21 @@
     "decision": "approved"
   },
   {
+    "signature": "tg_client_post_notify()",
+    "name": "tg_client_post_notify",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false
+    },
+    "rationale": "This feed notification function is invoked only by the client_posts insert trigger.",
+    "source": "20261222000000_client_post_notify.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
     "signature": "tg_appt_touch()",
     "name": "tg_appt_touch",
     "security": "INVOKER",
