@@ -739,7 +739,7 @@
 
           <!-- Integrated Recommended Workflow Guide -->
           <div class="nc-quickstart-bar-integrated">
-            <span class="nc-quickstart-title">Recommended Workflow:</span>
+            <span class="nc-quickstart-title">Recommended workflow</span>
             <div class="nc-quickstart-steps-integrated">
               <span class="step-item" onclick="Dashboard.showSection('clients')">
                 <span class="step-badge">1</span> Add Client
@@ -751,6 +751,10 @@
               <span class="step-arrow">→</span>
               <span class="step-item" onclick="Dashboard.showSection('programs')">
                 <span class="step-badge">3</span> Assign Program
+              </span>
+              <span class="step-arrow">→</span>
+              <span class="step-item step-item--end">
+                <span class="step-badge">4</span> Finish
               </span>
             </div>
           </div>
@@ -1624,7 +1628,7 @@
       <!-- Feature 8 · S3 — coach "Needs Attention" triage (reads v_client_pulse) -->
       <div id="clients-needs-attention"></div>
 
-      <div class="card">
+      <div class="card nc-stack-card">
         <div class="table-wrap">
           <table class="nc-stack-table">
             <thead><tr><th>Client</th><th>Email</th><th>Phase</th><th>Subscription</th><th>Coach</th><th>Actions</th></tr></thead>
@@ -3977,7 +3981,7 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/bodyMap3D.v2.js"></script>
 <!-- Phase 3 modules -->
 <script src="js/community.js?v=20260616d"></script>
-<script src="js/communityUI.js?v=20261218b"></script>
+<script src="js/communityUI.js?v=20261223a"></script>
 <!-- Feature 7 — shared assessment→hologram loader (used by client dashboard + coach Recovery modal) -->
 <script src="js/assessmentSnapshot.js?v=20261221b"></script>
 <script src="js/clientUtil.js?v=20261221a"></script>

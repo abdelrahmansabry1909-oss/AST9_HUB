@@ -1767,7 +1767,7 @@ body.nc-bright .mob-nav-btn.active {
    90px composer pushed Send under the bottom bar. Now: a short list, a taller thread, a one-line composer that grows,
    16px text (so iOS does not zoom on focus), and scroll boxes that do not hand their scroll to the page. */
 @media (max-width: 768px) {
-  .comm-conv-list { max-height: 148px; overscroll-behavior: contain; }
+  .comm-conv-list { max-height: min(272px, 42vh); overflow-y: auto; overscroll-behavior: contain; }
   .comm-thread-panel { height: 380px; }
   .comm-thread-panel.is-collapsed { height: auto; }
   .thread-messages { overscroll-behavior: contain; }

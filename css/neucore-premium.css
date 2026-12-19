@@ -6291,6 +6291,66 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-actions .btn
   }
 }
 
+/* ═════════ Phone round 3 (owner phone test, 2026-12-19) ═════════
+   Existing tokens only: --nc-border-strong, --nc-teal, --nc-text-*, --bg-surface. */
+
+/* Client list on a phone: each client is its own card, with room around the rows, and long values wrap instead of being cut. */
+@media (max-width: 700px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table tbody tr { padding: 16px 4px 12px; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table tbody td { padding: 6px 0 !important; overflow-wrap: anywhere; min-width: 0; text-align: right; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table tbody td:first-child { text-align: left; padding-bottom: 10px !important; }
+  /* Long values (email, coach) get their own line under the label so they are never cut or broken mid-word. */
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table td[data-label="Email"]::before,
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table td[data-label="Coach"]::before { flex: 0 0 auto; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table tbody td[data-label="Email"],
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table tbody td[data-label="Coach"] { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; overflow-wrap: anywhere; }
+  /* The list sits straight on the page: the outer frame around the cards is removed so there is no second box. */
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .card.nc-stack-card { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-card .table-wrap { padding: 0 !important; border: 0 !important; background: transparent !important; overflow: visible; }
+  /* The row heads: a small teal marker, heavier text, so they read as labels and not as faint noise. */
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-stack-table td::before {
+    flex: 0 0 104px; text-align: left; text-transform: uppercase; letter-spacing: .04em;
+    font-size: 11px; font-weight: 700; color: var(--nc-text-secondary);
+  }
+}
+
+/* Assessment region heads: the first unfinished region is marked, so the list does not look blind. */
+body.nc-bright #tab-objective .zone-stage.is-next { border-color: var(--nc-teal); box-shadow: 0 0 0 1px var(--nc-teal); }
+body.nc-bright #tab-objective .zone-stage.is-next .zone-stage-num { background: var(--nc-teal); border-color: var(--nc-teal); color: var(--bg-surface); }
+body.nc-bright #tab-objective .zone-stage.is-next .zone-stage-label::after {
+  content: "Start here"; margin-left: 8px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em; background: var(--nc-teal); color: var(--bg-surface);
+}
+body.nc-bright #tab-objective .zone-stage.is-next.done .zone-stage-label::after { content: none; }
+
+/* Client Feed: stronger borders on the composer, post cards, type buttons and the text box. */
+body.nc-bright #comm-client-feed .card,
+body.nc-bright #comm-client-feed .post-card { border: 1.5px solid var(--nc-border-strong) !important; }
+
+/* Recommended workflow on the dashboard: four equal steps on a phone, no wasted rows. */
+body.nc-bright #section-dashboard .nc-quickstart-steps-integrated .step-item--end { cursor: default !important; }
+body.nc-bright #section-dashboard .nc-quickstart-steps-integrated .step-item--end:hover { background: transparent !important; color: var(--dash-text-secondary) !important; }
+@media (max-width: 640px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-dashboard .nc-quickstart-bar-integrated { display: block !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-dashboard .nc-quickstart-title { display: block !important; font-size: 13px !important; margin-bottom: 10px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-dashboard .nc-quickstart-steps-integrated { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-dashboard .nc-quickstart-steps-integrated .step-arrow { display: none !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-dashboard .nc-quickstart-steps-integrated .step-item {
+    display: flex !important; min-height: 44px; padding: 8px 10px !important;
+  }
+}
+
+/* Phone menu: the Sign out button must sit above the bottom tab bar, and the profile block gets its own clean layout
+   (avatar, name and role on one line; the bell on the right; the labelled Sign out below replaces the small icon). */
+@media (max-width: 768px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nc-drawer-signout { margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .user-card { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 12px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .user-card .user-details { flex: 1 1 auto !important; min-width: 0 !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .user-card .user-name { font-size: 15px; font-weight: 600; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .user-card .user-card-actions { display: flex !important; flex: 0 0 auto !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .user-card .user-card-actions button.logout-icon { display: none !important; }
+}
+
 /* Movement Simulation on phones: colours. The banner and cards sit on the Porcelain page here, so they take the theme tokens only: surface, border, the
    three text inks, teal for normal, rose for weak or at risk, amber for over or compensating. The one literal left is the joint dot, which matches the
    joint's marker in the 3D view. Desktop keeps the dark overlay over the 3D view. Tapping a card still opens the full detail. */
