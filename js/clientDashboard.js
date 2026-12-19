@@ -70,7 +70,7 @@ const ClientDashboard = (() => {
         <circle id="cd-dial-arc" cx="100" cy="100" r="${r}" fill="none" stroke="${color}" stroke-width="14"
                 stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}"
                 data-target="${off.toFixed(2)}"
-                style="transition:stroke-dashoffset 900ms cubic-bezier(0.16,1,0.3,1);filter:drop-shadow(0 0 10px ${color}66)"/>
+                style="transition:stroke-dashoffset 900ms cubic-bezier(0.16,1,0.3,1);filter:drop-shadow(0 0 10px color-mix(in srgb,${color} 40%,transparent))"/>
       </svg>`;
   }
 
@@ -136,7 +136,7 @@ const ClientDashboard = (() => {
     if (!el) return;
     const hasScore = row && row.recovery != null;
     const score = hasScore ? Math.round(Number(row.recovery)) : null;
-    const band  = hasScore ? _recoveryBand(score) : { color: '#67E8F9', word: 'Not yet', message: 'Your recovery score appears after your first workout.' };
+    const band  = hasScore ? _recoveryBand(score) : { color: 'var(--nc-band-cyan,#67E8F9)', word: 'Not yet', message: 'Your recovery score appears after your first workout.' };
     const stage = _journeyStage(profile?.current_phase);
 
     el.innerHTML = `
@@ -199,10 +199,10 @@ const ClientDashboard = (() => {
   }
 
   function _ctaButton({ label, sub, tone, tab, openProgram }) {
-    const bg = tone === 'primary' ? 'var(--nc-teal,#14B8A6)'
+    const bg = tone === 'primary' ? 'var(--nc-accent-fill,#14B8A6)'
              : tone === 'done'    ? 'rgba(20,184,166,.12)'
              : 'rgba(148,163,184,.10)';
-    const fg = tone === 'primary' ? '#052e2b' : 'var(--nc-text-primary,#F8FAFC)';
+    const fg = tone === 'primary' ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-primary,#F8FAFC)';
     const border = tone === 'primary' ? 'none' : '1px solid var(--nc-border,rgba(255,255,255,.08))';
     const subColor = tone === 'primary' ? 'rgba(5,46,43,.75)' : 'var(--nc-text-secondary,#94A3B8)';
     const icon = tone === 'done' ? '✓' : '→';
@@ -240,10 +240,10 @@ const ClientDashboard = (() => {
   // nothing) on error / no row so Today never breaks.
   const PULSE = {
     new:        { word: 'Getting started', color: 'var(--nc-cyan,#67E8F9)', action: { label: 'Begin your session',  tab: 'train', openProgram: true } },
-    on_track:   { word: 'On track',        color: 'var(--nc-teal,#14B8A6)', action: { label: 'Continue today',     tab: 'train', openProgram: true } },
+    on_track:   { word: 'On track',        color: 'var(--nc-accent-fill,#14B8A6)', action: { label: 'Continue today',     tab: 'train', openProgram: true } },
     slipping:   { word: 'Keep momentum',   color: 'var(--nc-gold,#D4AF37)', action: { label: 'Ease back in',       tab: 'train', openProgram: true } },
-    at_risk:    { word: 'Let’s reconnect', color: '#F59E0B',                action: { label: 'Start gently',       tab: 'train', openProgram: true } },
-    regressing: { word: 'Let’s check in',  color: '#5A9BD4',                action: { label: 'Message your coach', tab: 'coach' } },
+    at_risk:    { word: 'Let’s reconnect', color: 'var(--nc-band-amber,#F59E0B)',                action: { label: 'Start gently',       tab: 'train', openProgram: true } },
+    regressing: { word: 'Let’s check in',  color: 'var(--nc-band-blue,#5A9BD4)',                action: { label: 'Message your coach', tab: 'coach' } },
   };
 
   function _momentumChip(m) {

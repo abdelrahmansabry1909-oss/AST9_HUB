@@ -84,6 +84,16 @@ body.nc-bright.nc-client.nc-client-light {   /* Light view for clients: opt-in c
   --nc-teal:          #043927;
   --nc-accent-fill:   var(--emerald-700);   /* fill behind accent buttons; its text is --nc-on-accent */
   --nc-on-accent:     #FFFFFF;
+  /* Light-view values for hues the client screens used as literals. Defined only here: in Dark these tokens do not exist,
+     so the client files fall back to the literal they always had. Every text hue is at least 4.5:1 on white. */
+  --nc-today-fill:      var(--emerald-700);
+  --nc-accent-gradient: linear-gradient(135deg, var(--emerald-700), var(--nc-teal));
+  --nc-band-teal:       #0F766E;
+  --nc-band-lime:       #4D7C0F;
+  --nc-band-amber:      var(--amber-700);
+  --nc-band-orange:     #C2410C;
+  --nc-band-cyan:       #0E7490;
+  --nc-band-blue:       #1D4ED8;
 
   /* Adaptive surface primitives — ink on porcelain (client modules) */
   --nc-fill-1: rgba(0, 0, 0, 0.03);

@@ -40,7 +40,7 @@
   function _stepper(idx) {
     return `<div style="display:flex;gap:6px;margin-top:14px">${
       STAGES.map((s, i) => `<div title="${_esc(s)}" aria-hidden="true"
-        style="flex:1;height:6px;border-radius:99px;background:${i <= idx ? 'var(--nc-teal,#14B8A6)' : 'var(--nc-track)'};
+        style="flex:1;height:6px;border-radius:99px;background:${i <= idx ? 'var(--nc-accent-fill,#14B8A6)' : 'var(--nc-track)'};
                ${i === idx ? 'box-shadow:0 0 10px rgba(20,184,166,.5)' : ''}"></div>`).join('')
     }</div>`;
   }
@@ -85,7 +85,7 @@
           <div style="font-size:18px;font-weight:700;color:var(--nc-text-primary,#F8FAFC);margin-top:2px">Today’s session</div>
           <div style="font-size:13px;color:var(--nc-text-secondary,#94A3B8);margin-top:4px">Move, breathe, reset. A few calm minutes.</div>
           <button id="ct-start" type="button"
-            style="margin-top:16px;width:100%;min-height:60px;border:0;border-radius:var(--nc-r-lg,16px);background:var(--nc-teal,#14B8A6);color:#052e2b;
+            style="margin-top:16px;width:100%;min-height:60px;border:0;border-radius:var(--nc-r-lg,16px);background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);
                    display:flex;align-items:center;justify-content:space-between;padding:14px 20px;cursor:pointer;
                    box-shadow:var(--nc-shadow-teal,0 0 40px rgba(20,184,166,.18));-webkit-tap-highlight-color:transparent">
             <span id="ct-start-label" style="font-size:16px;font-weight:700">Start session</span>
