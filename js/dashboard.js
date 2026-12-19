@@ -195,6 +195,7 @@ const Dashboard = (() => {
     'dashboard', 'client-dashboard',
     'client-train', 'client-progress', 'client-coach', 'client-settings',
     'my-graph', 'nutrition-plan', 'case-studies', 'community', 'services',
+    'daily-routine',                 // clients keep their own check-in page (the section already mounts the client tracker)
   ]);
   const ADMIN_ONLY_SECTIONS = new Set(['coaches', 'admin-business', 'settings']);
   const ATHLETIC_SECTIONS = new Set([
@@ -243,7 +244,7 @@ const Dashboard = (() => {
     const sectionId   = (id === 'dashboard' && isClient) ? 'client-dashboard' : id;
 
     const section = document.getElementById('section-' + sectionId);
-    const navItem = document.getElementById('nav-' + id);
+    const navItem = document.getElementById(isClient && id === 'daily-routine' ? 'nav-client-routine' : 'nav-' + id);
     if (section) section.classList.add('active');
     if (navItem)  navItem.classList.add('active');
 
@@ -457,7 +458,11 @@ const Dashboard = (() => {
       DailyRoutine.mountCoachView(host);
     } else {
       if (sub) sub.textContent = 'Move. Breathe. Reset. — your check-ins are shared with your coach.';
-      DailyRoutine.mountTracker(host);
+      // Read-only when the subscription has lapsed: the routine stays viewable but check-ins are disabled (this guard used to live on the Train page).
+      const subState = (typeof Auth !== 'undefined' && Auth.getSubscriptionState) ? Auth.getSubscriptionState() : null;
+      const canWrite = (typeof SubscriptionService !== 'undefined' && SubscriptionService.canWrite)
+        ? SubscriptionService.canWrite(subState) : true;
+      DailyRoutine.mountTracker(host, { clientId: Auth.getUser?.()?.id, readOnly: !canWrite });
     }
   }
 

@@ -6944,3 +6944,8 @@ body:has(.modal-overlay:not(.hidden)) { overflow: hidden; }
   .pp-ex-more { grid-column: 2 / -1; grid-row: 2; }
   .pp-ex-more > summary { padding-right: 0; }
 }
+
+/* Advanced insights: four gauges. Four across needs about 560px; below that the fourth (Performance) was cut off the screen and the card would not
+   scroll to it. Two by two on phones and small tablets. */
+.nc-gauges-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+@media (max-width: 768px) { .nc-gauges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

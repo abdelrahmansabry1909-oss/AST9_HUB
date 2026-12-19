@@ -138,3 +138,39 @@ test('graph: desktop phases rise step by step with a line through them; phones g
   assert.match(STYLES, /margin-left: calc\(var\(--rise, 1\) \* 28px\)/);
   assert.match(STYLES, /\.nc-dgraph-line, \.nc-dgraph-block::after \{ display: none; \}/);
 });
+
+// ── 7-10. Client lane ───────────────────────────────────────────────────────
+test('client: Advanced insights gauges are 2x2 on phones (not four across), via a class not an inline style', () => {
+  const pe = read('js/progressionEngine.js');
+  assert.match(pe, /<div class="nc-gauges-grid">/);
+  assert.ok(!/grid-template-columns:repeat\(4,1fr\)/.test(pe));
+  assert.match(STYLES, /@media \(max-width: 768px\) \{ \.nc-gauges-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \} \}/);
+});
+test('client: More-sheet icons are the outline family (no dollar sign for Nutrition, no play triangle for Services)', () => {
+  assert.ok(!HTML.includes('M12 2v20M17 5H9.5'), 'dollar-sign path gone');
+  assert.ok(!HTML.includes('points="5 3 19 12 5 21 5 3"'), 'play-triangle gone');
+  const sheet = HTML.slice(HTML.indexOf('id="nc-more-sheet"'), HTML.indexOf('id="nc-more-sheet"') + 6000);
+  for (const sec of ['nutrition-plan', 'services', 'my-graph', 'daily-routine']) assert.ok(sheet.includes(`data-section="${sec}"`), sec);
+  assert.ok(sheet.includes('M11 20A7 7 0 0 1 9.8 6.1'), 'Nutrition is a leaf');
+  assert.ok(sheet.includes('points="12 2 2 7 12 12 22 7 12 2"'), 'Services is layers');
+});
+test('client: "Train" is "Workout" in the tab bar, sidebar and top nav; Today CTAs say workout', () => {
+  assert.match(HTML, /data-tab="train"[^>]*><svg[^>]*>[^]*?<\/svg>Workout<\/button>/);
+  assert.match(HTML, /id="nav-client-train"[^>]*title="Workout"/);
+  assert.match(HTML, /data-tab="client-train">Workout<\/button>/);
+  const cd = read('js/clientDashboard.js');
+  assert.ok(cd.includes('Start today’s workout') && cd.includes('Begin your workout'));
+  assert.ok(!cd.includes('Start today’s session'));
+});
+test('client: Daily Routine is its own page; the Workout page starts the program, not the routine', () => {
+  assert.match(HTML, /id="nav-client-routine"[^>]*showSection\('daily-routine'\)/);
+  assert.match(HTML, /data-section="daily-routine"/);
+  const dash = read('js/dashboard.js');
+  assert.match(dash, /'daily-routine',\s+\/\/ clients keep their own check-in page/);   // in CLIENT_SAFE_SECTIONS, or clients are bounced to Today
+  assert.match(dash, /isClient && id === 'daily-routine' \? 'nav-client-routine'/);
+  assert.match(dash, /DailyRoutine\.mountTracker\(host, \{ clientId: Auth\.getUser\?\.\(\)\?\.id, readOnly: !canWrite \}\)/, 'lapsed subscription stays read-only');
+  const ct = read('js/clientTrain.js');
+  assert.ok(!ct.includes('mountTracker') && !ct.includes('ct-session'), 'routine no longer mounted on the Workout page');
+  assert.match(ct, /Start workout/);
+  assert.match(ct, /openPlan\(true\)/);
+});
