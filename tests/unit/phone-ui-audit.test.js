@@ -81,3 +81,26 @@ test('charts: every chart says why it is empty, the all-zero gait case is explai
   assert.match(STYLES, /#section-progress \.page-actions select \{ flex: 1 1 200px; min-width: 0; max-width: 100%; \}/);
   assert.ok(HTML.includes('js/charts.js?v=20261220a'));
 });
+
+// ── 4. Reactive Graph ───────────────────────────────────────────────────────
+test('graph: below 900px the timeline stacks (A, one row per phase, B) so the phase track can never get 0px', () => {
+  const i = STYLES.indexOf('@media (max-width: 900px) {\n  /* The timeline is one row');
+  assert.ok(i > 0, 'the stacking media query exists');
+  const block = STYLES.slice(i, STYLES.indexOf('\n}\n', i + 1000) + 3);
+  assert.match(block, /\.nc-dgraph-timeline-wrap \{ flex-direction: column;/);
+  assert.match(block, /\.nc-dgraph-track \{ flex-direction: column;/);
+  assert.match(block, /width: auto !important; min-width: 0 !important;/, 'overrides the desktop inline percentage width');
+  assert.match(block, /\.nc-dgraph-rail-ticks \{ display: none; \}/);
+  assert.match(block, /\.nc-dgraph-addphase \{ flex: 1 1 100%;/);
+});
+test('graph: no fixed card height, the Add phase button is in the flow, and text wraps instead of being cut', () => {
+  assert.ok(!/height: clamp\(480px, 62vh, 760px\)/.test(STYLES));
+  assert.match(STYLES, /\.nc-dgraph-addphase \{\s*position: static;/);
+  assert.match(STYLES, /\.nc-dgraph-block-title \{[^}]*-webkit-line-clamp: 2;/);
+  assert.ok(!/\.nc-dgraph-block-title \{[^}]*white-space: nowrap/.test(STYLES));
+  assert.match(STYLES, /\.nc-dgraph-block-header \{[^}]*flex-wrap: wrap;/);
+  const gb = read('js/rpm/graph-builder.js');
+  assert.match(gb, /<span title="\$\{escHtml\(pa \|\| ''\)\}">/);
+  assert.match(gb, /<span title="\$\{escHtml\(pb \|\| ''\)\}">/);
+  assert.ok(HTML.includes('js/rpm/graph-builder.js?v=20261220a'));
+});

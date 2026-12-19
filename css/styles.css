@@ -5245,14 +5245,14 @@ body.nc-bright .mob-nav-btn.active {
 .nc-dgraph {
   position: relative;
   width: 100%;
-  height: clamp(480px, 62vh, 760px);
+  min-height: 260px;                      /* was a fixed clamp(480px, 62vh, 760px): over half the card was empty */
   border-radius: var(--r-lg);
   background: var(--bg-surface, #FFFFFF);
   border: 1px solid var(--hairline, #D6E2DB);
   padding: 24px 28px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 8px;
   box-shadow: 0 1px 2px rgba(11,36,27,0.04);
   overflow: hidden;
 }
@@ -5302,7 +5302,7 @@ body.nc-bright .mob-nav-btn.active {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  width: 120px;
+  width: 140px;
   flex-shrink: 0;
   z-index: 10;
 }
@@ -5350,9 +5350,10 @@ body.nc-bright .mob-nav-btn.active {
   color: var(--text-primary, #0B241B);
   line-height: 1.35;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 6;                 /* was 2: 'knee swelling afte...'. The full text is also the hover / long-press title. */
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 /* Track Container & Rail Ticks */
@@ -5419,7 +5420,8 @@ body.nc-bright .mob-nav-btn.active {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  flex-wrap: wrap;                        /* a narrow block drops the duration under the number instead of cutting it */
+  gap: 4px 6px;
 }
 .nc-dgraph-block-idx {
   width: 22px; height: 22px;
@@ -5441,8 +5443,6 @@ body.nc-bright .mob-nav-btn.active {
   border-radius: 999px;
   border: 1px solid rgba(4,120,87,0.20);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .nc-dgraph-block-dur.is-unscheduled {
   color: var(--text-tertiary, #54705F);
@@ -5455,15 +5455,15 @@ body.nc-bright .mob-nav-btn.active {
   color: var(--text-primary, #0B241B);
   line-height: 1.3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;   /* two lines, not 'Calm & prote…' */
+  overflow-wrap: anywhere;
 }
 .nc-dgraph-block-sub {
   font-size: 11px;
   color: var(--text-secondary, #3D5A4C);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 
 /* Rail Ticks along bottom of track (outside blocks) */
@@ -5729,13 +5729,31 @@ body.nc-bright .mob-nav-btn.active {
 }
 /* "+ Add phase" floating button on the graph */
 .nc-dgraph-addphase {
-  position: absolute;
-  bottom: 14px; right: 14px;
-  z-index: 5;
+  position: static;                       /* was absolute bottom-right: it floated over the card's content */
+  margin-left: auto;
+  min-height: 40px;
 }
 
-@media (max-width: 640px) {
-  .nc-dgraph-endpoint-label { max-width: 120px; }
+@media (max-width: 900px) {
+  /* The timeline is one row (Point A 120px, the phase track, Point B 120px). Below this width the track got ~0px and its five phases were
+     invisible. Stack it: Point A, then one full-width row per phase, then Point B. */
+  .nc-dgraph { padding: 18px 16px; }
+  .nc-dgraph-head { align-items: flex-start; }
+  .nc-dgraph-addphase { flex: 1 1 100%; margin-left: 0; min-height: 44px; }
+  .nc-dgraph-timeline-wrap { flex-direction: column; align-items: stretch; gap: 12px; margin: 8px 0 0; }
+  .nc-dgraph-endpoint { flex-direction: row; align-items: center; width: 100%; gap: 12px; }
+  .nc-dgraph-endpoint-label { flex: 1; max-width: none; text-align: left; }
+  .nc-dgraph-track-container { overflow: visible; padding-bottom: 0; }
+  .nc-dgraph-track { flex-direction: column; min-height: 0; }
+  .nc-dgraph-block {
+    width: auto !important; min-width: 0 !important; flex: 0 0 auto !important;   /* the inline % width is for the desktop row */
+    border-right: 0; border-bottom: 1px solid var(--border-strong, #B9CDC2); gap: 8px; min-height: 44px;
+  }
+  .nc-dgraph-block:first-child { border-radius: 11px 11px 0 0; }
+  .nc-dgraph-block:last-child  { border-radius: 0 0 11px 11px; border-bottom: 0; }
+  .nc-dgraph-block:only-child  { border-radius: 11px; }
+  .nc-dgraph-block-title { font-size: 14px; }
+  .nc-dgraph-rail-ticks { display: none; }         /* the weeks are in each row; a horizontal week rail means nothing when stacked */
 }
 
 /* ═══════════════════════════════════════════════════════════════

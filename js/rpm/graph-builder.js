@@ -864,7 +864,7 @@
               <span class="nc-dgraph-endpoint-dot">A</span>
               <div class="nc-dgraph-endpoint-label">
                 <small>Point A · Initial State</small>
-                <span>${escHtml(pa || 'Set Point A in left panel')}</span>
+                <span title="${escHtml(pa || '')}">${escHtml(pa || 'Set Point A in left panel')}</span>
               </div>
             </div>
 
@@ -911,7 +911,7 @@
               <span class="nc-dgraph-endpoint-dot">B</span>
               <div class="nc-dgraph-endpoint-label">
                 <small>Point B · Outcome</small>
-                <span>${escHtml(pb || 'Set Point B in left panel')}</span>
+                <span title="${escHtml(pb || '')}">${escHtml(pb || 'Set Point B in left panel')}</span>
               </div>
             </div>
           </div>
