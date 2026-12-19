@@ -149,6 +149,6 @@ test('step 5: the control is injected for clients only, so coach and admin DOM i
 });
 
 test('step 7: the docs say what ships (Dark default, Light opt-in) and point at the plan', () => {
-  assert.match(read('DESIGN.md'), /Correction, 2026-12-19[\s\S]*Dark is the\s+default; Light \(Porcelain\) is opt-in/);
+  assert.match(read('DESIGN.md'), /Correction, 2026-12-19[\s\S]*Dark is the[\s>]+default; Light \(Porcelain\) is opt-in/);
   assert.match(read('docs/DECISIONS.md'), /Amendment, 2026-12-19 \(owner decision\)[\s\S]*Dark as the default client view/);
 });
