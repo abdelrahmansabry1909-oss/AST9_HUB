@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// The coach-lane pills and error text used literal pale colours (1.6-2.5:1 on the light theme). They now use shared
+// tone classes and theme tokens. These tests keep the literals from coming back in the places that were cleaned.
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const CSS = read('css/styles.css');
+
+test('shared tone classes exist and use theme tokens only', () => {
+  const block = CSS.slice(CSS.indexOf('STATUS TONES'));
+  for (const t of ['teal', 'amber', 'rose', 'gray']) assert.ok(block.includes(`.nc-tone--${t}`), `.nc-tone--${t} missing`);
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(block), 'the tone block must not contain literal hex colours');
+});
+
+test('the status pills use the shared classes instead of their own colour strings', () => {
+  assert.match(read('js/dashboard.js'), /toneClass = \{ teal: 'nc-tone--teal'/);
+  assert.match(read('js/appointments.js'), /scheduled: 'nc-tone--teal', completed: 'nc-tone--gray', cancelled: 'nc-tone--rose'/);
+  assert.match(read('js/exerciseInstructions.js'), /tones = \{ teal: 'nc-tone--teal', gray: 'nc-tone--gray' \}/);
+});
+
+test('cleaned files no longer contain the pale literals', () => {
+  const pale = /#(f59e0b|94a3b8|f43f5e|f87171|FCA5A5|FB7185|FBBF24)\b/i;
+  for (const f of ['js/dashboard.js', 'js/appointments.js', 'js/exerciseInstructions.js', 'js/communityUI.js',
+    'js/rpm/approval.js', 'js/rpm/graph-viewer.js', 'js/rpm/graph-builder.js', 'js/workoutSession.js']) {
+    const lines = read(f).split('\n').filter((l) => pale.test(l) && !/var\(--[a-z-]+,\s*#/.test(l));
+    assert.deepEqual(lines.map((l) => l.trim().slice(0, 80)), [], `${f} still has a pale literal`);
+  }
+});
+
+test('every changed script has a fresh cache-busting version in app.html', () => {
+  const app = read('app.html');
+  for (const [f, v] of [['js/dashboard.js', '20261219c'], ['js/clients.js', '20261219b'], ['js/appointments.js', '20261218a'],
+    ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20261218a'], ['js/communityUI.js', '20261218b'],
+    ['js/rpm/graph-builder.js', '20261219a'], ['js/rpm/graph-viewer.js', '20261218a'], ['js/rpm/approval.js', '20261218a']]) {
+    assert.ok(app.includes(`${f}?v=${v}`), `${f}?v=${v} missing`);
+  }
+});
+
+test('athletic lane: pale rose/teal text and white-alpha surfaces now use theme tokens', () => {
+  const js = read('js/athleticService.js');
+  assert.ok(!/#(F5426C|FB7185|2DD4BF|210D11)\b/i.test(js.replace(/linear-gradient\([^)]*\)/g, '')), 'no pale literals outside the data-bar gradients');
+  assert.ok(!/rgba\(255,\s?255,\s?255,\s?0\.0[1235]\)/.test(js), 'no white-alpha surfaces (invisible on the light theme)');
+  assert.ok(read('app.html').includes('js/athleticService.js?v=20261218a'));
+});
+
+test('gait cards: no emoji headings, and no label smaller than 11px or fainter than 0.8 alpha', () => {
+  const g = read('src/neucore/gait/PhaseAnalysisOverlay.js');
+  const body = g.slice(g.indexOf('export function findWorstPhase'));
+  for (const e of ['⚠', '⚡', '💥']) assert.ok(!body.includes(e), `${e} must be an SVG icon`);
+  assert.match(g, /const _ico = \(body\) =>/);
+  assert.ok(!/font-size:(9|10)px/.test(g), 'labels must be at least 11px');
+  assert.ok(!/color:rgba\([0-9, ]+,0\.[0-7]\d?\)/.test(body.replace(/\$\{barColor\}/g, '')), 'label text must be at least 0.8 alpha');
+});
+
+test('client lane: status pills, momentum chip and the exclusions note use the shared tone classes and tokens', () => {
+  const dash = read('js/clientDashboard.js'), prog = read('js/clientProgram.js'), progress = read('js/clientProgress.js');
+  assert.match(dash, /PILL_TONE = \{ teal: 'nc-tone--teal'/);
+  assert.match(dash, /up:\s+\{ t: '↑ trending up', cls: 'nc-tone--teal' \}/);
+  assert.match(prog, /completed:\s+\{ label: 'Completed',\s+cls: 'nc-tone--teal'/);
+  assert.match(prog, /today:\s+\{ label: "Today's Session", fg: 'var\(--nc-on-accent,#052e2b\)'/, 'the solid "today" brand chip keeps its Dark ink as the fallback');
+  for (const [name, src] of [['clientDashboard', dash], ['clientProgram', prog], ['clientProgress', progress]]) {
+    assert.ok(!/color:#(F5426C|2DD4BF)\b/i.test(src), `${name} still has a pale text literal`);
+  }
+  const app = read('app.html');
+  for (const f of ['clientProgram', 'clientDashboard', 'clientProgress']) assert.ok(app.includes(`js/${f}.js?v=20261219a`), `${f} not bumped`);
+});

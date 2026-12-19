@@ -829,7 +829,7 @@
               : r.status === 'active'
               ? `<span class="badge badge-pending badge-dot">In progress</span>`
               : r.end_reason === 'auto_finished_2h'
-              ? `<span class="badge badge-expired" style="background:rgba(239,68,68,0.08);color:#f87171;border:1px solid rgba(239,68,68,0.2)">Auto-finished after 2h</span>`
+              ? `<span class="badge badge-expired" style="background:color-mix(in srgb,var(--rose) 8%,transparent);color:var(--rose);border:1px solid color-mix(in srgb,var(--rose) 22%,transparent)">Auto-finished after 2h</span>`
               : `<span class="badge badge-expired">Abandoned</span>`;
             return `
               <tr style="border-top:1px solid var(--border-subtle)">
@@ -871,7 +871,7 @@
           <span style="font-size:11px;color:var(--text-tertiary)">${esc(when)} · ${dur} · intensity ${session.intensity_rating ?? '—'}/10</span>
         </div>
         ${session.end_reason === 'auto_finished_2h' ? `
-          <div style="margin: 0 16px 12px 16px; padding:10px 12px; border-radius:8px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); font-size:12.5px; color:#f87171;">
+          <div style="margin: 0 16px 12px 16px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb,var(--rose) 8%,transparent); border:1px solid color-mix(in srgb,var(--rose) 22%,transparent); font-size:12.5px; color:var(--rose);">
             ℹ️ This workout was auto-finished after 2 hours of inactivity.
           </div>
         ` : ''}

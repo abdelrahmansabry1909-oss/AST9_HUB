@@ -3,20 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url);
-const calloutFile = 'src/neucore/gait/PhaseAnalysisOverlay.js';
-const calloutReason = 'Three.js skeleton callout labels are a separate follow-up.';
-const ALLOWLIST = [
-  { file: calloutFile, snippet: 'font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(0,212,255,0.5);margin-bottom:3px', reason: calloutReason },
-  { file: calloutFile, snippet: 'color:#FF2D78;font-size:9px', reason: calloutReason },
-  { file: calloutFile, snippet: 'color:#FACC15;font-size:9px', reason: calloutReason },
-  { file: calloutFile, snippet: 'font-size:10px;color:rgba(120,180,210,0.5);margin-top:2px', reason: calloutReason },
-  { file: calloutFile, snippet: 'font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:rgba(0,212,255,0.4)', reason: calloutReason },
-  { file: calloutFile, snippet: 'font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(0,212,255,0.4);margin-bottom:6px', reason: calloutReason },
-  { file: calloutFile, snippet: 'font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,140,0,0.55);margin-bottom:4px', reason: calloutReason },
-  { file: calloutFile, snippet: 'font-size:10px;color:rgba(255,200,100,0.72);padding:1px 0;line-height:1.4', reason: calloutReason },
-  { file: calloutFile, snippet: 'font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,45,120,0.5);margin-bottom:4px', reason: calloutReason },
-  { file: calloutFile, snippet: 'font-size:10px;color:rgba(255,110,110,0.68);padding:1px 0;line-height:1.4', reason: calloutReason },
-];
+// The gait card labels were the last exceptions; they are now 11px, so nothing is exempt.
+const ALLOWLIST = [];
 
 function jsFiles(directory) {
   return readdirSync(new URL(directory, root), { withFileTypes: true }).flatMap((entry) => {

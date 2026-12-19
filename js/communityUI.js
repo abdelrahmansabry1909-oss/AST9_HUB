@@ -159,6 +159,10 @@ const CommunityUI = (() => {
       <div class="thread-header">
         ${_avatar(partnerName, 'var(--teal)')}
         <div class="thread-partner-name">${_esc(partnerName)}</div>
+        <button type="button" class="thread-collapse" id="thread-collapse" aria-expanded="true" aria-controls="thread-messages"
+          aria-label="Collapse conversation" onclick="CommunityUI.toggleThread()">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
       </div>
       <div class="thread-messages" id="thread-messages">
         ${messages.length ? messages.map(m => _msgBubble(m)).join('') : `
@@ -200,6 +204,16 @@ const CommunityUI = (() => {
     if (el) el.scrollTop = el.scrollHeight;
   }
 
+  // Collapse the open conversation to its header (so the list gets the room), and expand it again.
+  function toggleThread() {
+    const panel = document.getElementById('thread-panel');
+    const btn = document.getElementById('thread-collapse');
+    if (!panel || !btn) return;
+    const collapsed = panel.classList.toggle('is-collapsed');
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    btn.setAttribute('aria-label', collapsed ? 'Expand conversation' : 'Collapse conversation');
+    if (!collapsed) _scrollThread();
+  }
   async function sendThreadMsg(partnerId) {
     const input = document.getElementById('thread-msg-input');
     const content = input?.value?.trim();
@@ -455,7 +469,7 @@ const CommunityUI = (() => {
         ${showBadge ? `<div style="margin-bottom:8px">${_caseStatusBadge(status)}</div>` : ''}
         ${s.description ? `<p class="case-share-desc">${_esc(s.description)}</p>` : ''}
         ${status === 'rejected' && s.review_note
-          ? `<p class="case-share-desc" style="color:#FCA5A5;font-size:12px"><b>Admin note:</b> ${_esc(s.review_note)}</p>` : ''}
+          ? `<p class="case-share-desc" style="color:var(--rose);font-size:12px"><b>Admin note:</b> ${_esc(s.review_note)}</p>` : ''}
         ${tags.length ? `<div class="case-share-tags">${tags.map(t => `<span class="case-tag">${_esc(t)}</span>`).join('')}</div>` : ''}
       </div>`;
   }
@@ -516,7 +530,7 @@ const CommunityUI = (() => {
     try {
       pending = await Community.loadPendingCaseShares();
     } catch(e) {
-      el.innerHTML = `<div class="card"><p style="color:#FCA5A5;padding:12px">Could not load case-study submissions.</p></div>`;
+      el.innerHTML = `<div class="card"><p style="color:var(--rose);padding:12px">Could not load case-study submissions.</p></div>`;
       return;
     }
 
@@ -963,7 +977,7 @@ const CommunityUI = (() => {
 
   return {
     // Messaging
-    renderMessaging, openConversation, sendThreadMsg,
+    renderMessaging, openConversation, sendThreadMsg, toggleThread,
     openNewMsgModal, closeNewMsgModal, sendNewMsg,
     // Referrals
     renderReferrals, openReferralModal, closeReferralModal, submitReferral, respondRef,

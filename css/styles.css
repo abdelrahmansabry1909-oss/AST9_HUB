@@ -1,3 +1,9 @@
+.nc-loader-word {
+  font-family: 'Sora', 'Inter', system-ui, sans-serif !important;
+  font-size: 32px; font-weight: 700; letter-spacing: -0.03em;
+  color: var(--ld-on); line-height: 1;
+  padding-left: 0;
+}
 /* ═══════════════════════════════════════════════════════════════
    AST9 ELITE CLINICAL PLATFORM — DESIGN SYSTEM v3
    Aesthetic: Premium Dark Clinical SaaS · Teal + Cyan + Gold
@@ -83,6 +89,10 @@
   --nc-border-glow:   rgba(16, 185, 129, 0.30);
   --nc-teal:          #10B981;
   --nc-teal-glow:     rgba(16, 185, 129, 0.18);
+  --nc-accent-fill:   var(--nc-teal);       /* Dark view: unchanged. Light view overrides both in neucore-premium.css */
+  --nc-on-accent:     #052e2b;
+  --brand-core:          #14B8A6;   /* the teal of "Core" in the NeuCore wordmark, on dark grounds */
+  --brand-core-on-light: #0F9488;   /* the same teal, deepened so the wordmark holds on white and porcelain */
   --nc-cyan:          #34D399;
   --nc-cyan-glow:     rgba(52, 211, 153, 0.16);
   --nc-gold:          #D4AF37;
@@ -252,7 +262,7 @@ body {
   color: #F4F7FB; padding-left: 0.16em;
 }
 .nc-loader-word-accent {
-  color: var(--ld-green);
+  color: var(--brand-core);
 }
 .nc-loader-sub {
   font-size: 11px; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase;
@@ -858,12 +868,18 @@ textarea.form-input { resize: vertical; min-height: 88px; line-height: 1.6; }
   display: flex; gap: 2px;
   border-bottom: 1px solid var(--border-subtle);
   margin-bottom: var(--sp-6);
+  /* Scrolls sideways when the tabs do not fit (Community, the athletic wizard, telemetry). It used to overflow the
+     page by up to 140px on a phone, and the labels wrapped onto two lines. Only #session-tabs had this fix. */
+  overflow-x: auto; flex-wrap: nowrap;
+  scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
 }
+.tab-row::-webkit-scrollbar { display: none; }
 .tab-btn {
   padding: 9px 16px; font-size: 13px; font-weight: 600;
   color: var(--text-secondary); cursor: pointer; border: none;
   background: transparent; border-bottom: 2px solid transparent;
-  margin-bottom: -1px; transition: all var(--t-base);
+  margin-bottom: 0;   /* was -1px: a scrolling row clips that 1px overlap */
+  flex: none; white-space: nowrap; transition: all var(--t-base);
   font-family: var(--font-body);
 }
 .tab-btn:hover { color: var(--text-primary); }
@@ -1350,7 +1366,19 @@ tbody td:first-child { color: var(--text-primary); font-weight: 600; }
   display: flex; align-items: center; gap: 10px;
   padding: 14px 18px; border-bottom: 1px solid var(--border-subtle);
 }
-.thread-partner-name { font-size: 14px; font-weight: 600; }
+.thread-partner-name { font-size: 14px; font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* Collapse / expand the open conversation. Toggled by a class (not a forced display), so script can still hide the parts. */
+.thread-collapse {
+  flex: none; width: 44px; height: 44px; margin: -8px -8px -8px 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; color: var(--text-secondary); border-radius: var(--r-md); cursor: pointer;
+}
+.thread-collapse:hover { color: var(--text-primary); background: var(--bg-hover); }
+.thread-collapse svg { transition: transform var(--t-base); }
+.comm-thread-panel.is-collapsed .thread-collapse svg { transform: rotate(-90deg); }
+.comm-thread-panel.is-collapsed .thread-messages,
+.comm-thread-panel.is-collapsed .thread-input-row { display: none; }
+@media (prefers-reduced-motion: reduce) { .thread-collapse svg { transition: none; } }
 .thread-messages {
   flex: 1; overflow-y: auto; padding: 16px 18px;
   display: flex; flex-direction: column; gap: 10px;
@@ -1668,7 +1696,14 @@ tbody td:first-child { color: var(--text-primary); font-weight: 600; }
   transition: color var(--t-base); box-sizing: border-box; overflow: hidden; white-space: nowrap;
 }
 .mob-nav-btn.active { color: var(--lime); }
-.mob-nav-icon { font-size: 18px; line-height: 1; }
+/* Bottom bar icons: the same outline icon set as the sidebar (they were text glyphs, 9-11px tall and unrelated shapes). The
+   active tab gets a soft pill behind its icon, so the current screen is not told by colour alone. */
+.mob-nav-btn { min-height: 48px; }
+.mob-nav-icon { display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 999px; transition: background var(--t-base); }
+.mob-nav-icon svg { width: 22px; height: 22px; flex: none; }
+.mob-nav-label { font-size: 12px; font-weight: 600; line-height: 1.1; }
+body.nc-bright .mob-nav-btn.active .mob-nav-icon { background: var(--nc-teal-tint); }
+@media (prefers-reduced-motion: reduce) { .mob-nav-icon { transition: none; } }
 
 body.nc-bright .mobile-bottom-nav {
   background: #FFFFFF !important;
@@ -1720,6 +1755,25 @@ body.nc-bright .mob-nav-btn.active {
   .thread-messages { padding: 10px 12px; }
   .page-title { font-size: 22px; }
 }
+/* Chats on a phone. Messages: the thread was 223px tall under a 220px conversation list (two small scroll boxes) and the
+   90px composer pushed Send under the bottom bar. Now: a short list, a taller thread, a one-line composer that grows,
+   16px text (so iOS does not zoom on focus), and scroll boxes that do not hand their scroll to the page. */
+@media (max-width: 768px) {
+  .comm-conv-list { max-height: 148px; overscroll-behavior: contain; }
+  .comm-thread-panel { height: 380px; }
+  .comm-thread-panel.is-collapsed { height: auto; }
+  .thread-messages { overscroll-behavior: contain; }
+  .thread-input-row { align-items: flex-end; }
+  .thread-input { height: 44px; min-height: 44px; max-height: 120px; field-sizing: content; font-size: 16px; }
+}
+/* Long words, URLs and pasted text must wrap inside a bubble, in both chats. */
+.msg-bubble, .nc-chat-bubble { overflow-wrap: anywhere; }
+.nc-chat-thread { overscroll-behavior: contain; }
+.nc-chat-compose { align-items: flex-end; }
+@media (pointer: coarse) {
+  .nc-chat-input { font-size: 16px; min-height: 44px; }
+  .nc-chat-send, .nc-chat-toggle { min-height: 44px; }
+}
 
 /* Touch-friendly: bigger tap targets on mobile */
 @media (hover: none) and (pointer: coarse) {
@@ -1738,9 +1792,11 @@ body.nc-bright .mob-nav-btn.active {
   position: sticky; top: 0; z-index: 180;
 }
 .mobile-logo {
-  font-family: var(--font-display); font-size: 18px; font-weight: 800;
-  letter-spacing: -0.5px; color: var(--text-primary);
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: 'Sora', var(--font-display); font-size: 17px; font-weight: 700;
+  letter-spacing: -0.025em; line-height: 1; color: var(--text-primary);
 }
+.mobile-logo img { width: 34px; height: auto; flex: none; }   /* flex items are blockified; a display here would defeat the on-dark / on-light switch */
 /* Override hamburger position when inside mobile-topbar */
 .mobile-topbar .hamburger {
   position: static; display: flex;
@@ -2033,6 +2089,64 @@ body.nc-bright .mob-nav-btn.active {
 }
 .stat-card:hover::after { transform: translateX(100%); }
 
+/* "Needs attention" client row (Dashboard and Clients). It used to be one non-wrapping flex row whose action buttons kept
+   their full 448px, so on a phone the text column was left about 60px wide (one word per line) and the page scrolled
+   sideways or clipped the buttons. Now the text keeps at least 200px and the buttons drop to their own line. */
+.nc-attn-row {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-2, 8px) var(--sp-3, 12px);
+  padding: var(--sp-3, 12px) 0; border-bottom: 1px solid var(--border-subtle);
+}
+.nc-attn-row:last-child { border-bottom: 0; }
+.nc-attn-row .avatar { flex: 0 0 auto; }
+.nc-attn-main { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.nc-attn-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nc-attn-name { font-weight: 600; font-size: 13px; color: var(--text-primary); }
+.nc-attn-reason { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.nc-attn-recency { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+.nc-attn-actions { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 1 auto; }
+@media (max-width: 640px) {
+  .nc-attn-actions { flex: 1 1 100%; }
+  .nc-attn-actions .btn { flex: 1 1 calc(50% - 3px); justify-content: center; }
+}
+@media (pointer: coarse) { .nc-attn-actions .btn-xs { min-height: 44px; } }
+
+/* A data table that becomes a stack of labelled cards on a phone (the Clients list is 958px wide: its first column was
+   squeezed and its buttons were clipped). Each cell carries data-label (set in js/clients.js). */
+@media (max-width: 700px) {
+  .nc-stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .nc-stack-table, .nc-stack-table tbody, .nc-stack-table tr, .nc-stack-table td { display: block; width: 100%; box-sizing: border-box; }
+  .nc-stack-table tr { padding: var(--sp-3, 12px) 0; border-bottom: 1px solid var(--border-subtle); }
+  .nc-stack-table td { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, 12px); padding: var(--sp-1, 4px) 0; border: 0; }
+  .nc-stack-table td::before { content: attr(data-label); flex: 0 0 92px; font-size: 12px; color: var(--text-tertiary); }
+  .nc-stack-table td:not([data-label])::before { display: none; }
+  .nc-stack-table td[colspan] { display: table-cell; }
+}
+
+/* Assessment pop panel content (dark theme default; the light theme overrides in neucore-premium.css) */
+.ap-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.ap-title { margin: 0; font-size: 16px; font-weight: 500; color: rgba(200,240,255,0.95); outline: none; }
+.ap-close { background: none; border: none; cursor: pointer; color: rgba(0,212,255,0.5);
+  min-width: 44px; min-height: 44px; display: grid; place-items: center; margin: -10px -10px -10px 0; }
+.ap-section { margin-bottom: 14px; }
+.ap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ap-label { font-size: 11px; color: rgba(0,212,255,0.6); margin-bottom: 6px; }
+.ap-row .ap-label { margin-bottom: 0; }
+.ap-read { display: flex; align-items: baseline; gap: 6px; color: rgba(200,240,255,0.95); }
+.ap-sev { font-size: 12px; margin-left: 2px; }
+.ap-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: rgba(0,212,255,0.45); }
+.ap-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid currentColor; align-self: center; }
+.ap-rom { margin-top: 6px; display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 8px; }   /* 112px = the width the Objective tab gives .rom-input */
+@media (max-width: 340px) { .ap-rom { grid-template-columns: 1fr; gap: 4px; } }
+.ap-rom-label { display: flex; flex-direction: column; font-size: 11px; color: rgba(0,212,255,0.6); }
+.ap-norm { color: rgba(0,212,255,0.35); }
+.ap-input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; background: rgba(0,212,255,0.06);
+  border: 0.5px solid rgba(0,212,255,0.25); border-radius: 6px; padding: 3px 8px;
+  color: rgba(200,240,255,0.9); font-size: 14px; text-align: right; outline: none; }
+.ap-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-save { width: 100%; margin-top: 12px; text-align: center; min-height: 44px; }
+@media (pointer: coarse) { .ap-pills .nc-pill { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .pop-panel { transition: none !important; } }
+
 /* ── KINESIS / POP-OUT JOINT CARD UPGRADE ──────────────── */
 /* .pop-panel keeps its own spring entrance from PopPanel.js; we only re-skin */
 .pop-panel,
@@ -2242,7 +2356,7 @@ body.nc-bright .mob-nav-btn.active {
 }
 
 .nc-login-wordmark {
-  font-family: var(--font-display);
+  font-family: 'Sora', var(--font-display);
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -2405,7 +2519,7 @@ body.nc-bright .mob-nav-btn.active {
 
 /* ── NEUCORE SIDEBAR WORDMARK (overrides AST9 style) ──── */
 .sidebar-wordmark.nc-sidebar-wordmark {
-  font-family: var(--font-display);
+  font-family: 'Sora', var(--font-display);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -2415,8 +2529,8 @@ body.nc-bright .mob-nav-btn.active {
   gap: 10px;
 }
 .sidebar-wordmark.nc-sidebar-wordmark .nc-sidebar-mark {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: auto;
   border-radius: 7px;
   background: radial-gradient(circle at 30% 30%, var(--nc-cyan), var(--nc-teal) 60%, #0a4a44 100%);
   box-shadow: 0 0 16px var(--nc-teal-glow), 0 0 0 1px var(--nc-fg-10) inset;
@@ -2507,9 +2621,18 @@ body.nc-bright .mob-nav-btn.active {
   box-shadow: 0 20px 60px rgba(0,0,0,0.5);
   transition: transform 0.4s var(--ease-out);
   text-decoration: none;
+  color: inherit;   /* an anchor: without this it showed the browser default link blue */
   display: block;
 }
 @media (min-width: 1024px) { .nc-case-card { width: 360px; height: 500px; } }
+/* Phone: pull out by the page's own 16px gutter (not 24px), and never let a card be wider than the screen. */
+@media (max-width: 768px) {
+  .nc-carousel-viewport { margin: 0 calc(var(--sp-4) * -1); }
+  .nc-carousel-track { padding: 0 var(--sp-4); }
+  .nc-case-card { width: min(320px, calc(100vw - 56px)); }
+}
+/* The drag is handled with pointer events; without this a horizontal swipe is claimed by the browser and cancelled. */
+.nc-carousel-viewport { touch-action: pan-y; }
 
 .nc-case-card:hover { transform: translateY(-6px); }
 
@@ -6179,14 +6302,8 @@ body.nc-bright .mob-nav-btn.active {
    rounded rect with a dark "N". The old navy/cyan SVG is gone, so the
    `.nc-loader-mark svg` rule above it no longer matches anything. */
 .nc-loader-mark {
-  width: 58px; height: 48px;
+  display: block; width: 92px; height: auto; aspect-ratio: 420 / 245;
   margin-bottom: 0;
-  border-radius: 13px;
-  background: var(--ld-green);
-  color: #04120E;
-  display: grid; place-items: center;
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 26px; font-weight: 800; line-height: 1;
   filter: drop-shadow(0 10px 28px rgba(67, 211, 155, 0.28)) !important;
   animation: nc-loader-pulse 2s ease-in-out infinite alternate;
 }
@@ -6683,3 +6800,42 @@ body.nc-bright .mob-nav-btn.active {
 
 
 
+
+/* ═════════════════════════════════════════════════
+   PHONE POLISH (step 5): rows of buttons that could not wrap, settings that squeezed their label, viewport units that
+   ignore the phone's address bar, a page that scrolled behind an open modal, and headings that broke badly.
+══════════════════════════════════════════════════ */
+.page-header { flex-wrap: wrap; }
+.page-header-left { flex: 1 1 auto; min-width: 0; }   /* auto, not a pixel basis: the header turns into a column on phones */
+.page-actions { flex-wrap: wrap; max-width: 100%; }
+.page-header-right { min-width: 0; max-width: 100%; }   /* holds a scrolling .tab-row on the Telemetry Lab: without this it grew to the row's full width */
+.card-header { flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
+.modal-footer { flex-wrap: wrap; }
+.comm-section-header { flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
+.setting-row { flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.setting-label { flex: 1 1 220px; min-width: 0; }
+
+/* dvh follows the visible viewport on a phone; the vh lines above stay as the fallback. */
+.modal { max-height: 90dvh; overscroll-behavior: contain; }
+.comm-msg-layout { height: calc(100dvh - 220px); }
+@media (max-width: 768px) { .comm-msg-layout { height: auto; } }
+
+/* The page behind an open modal no longer scrolls (CSS only; every modal is a .modal-overlay that gains .hidden when shut). */
+body:has(.modal-overlay:not(.hidden)) { overflow: hidden; }
+
+/* Headings break evenly instead of leaving one orphan word. */
+.page-title, .card-title, .comm-section-title, .empty-title { text-wrap: balance; }
+.page-subtitle, .empty-desc, .setting-label p { text-wrap: pretty; }
+
+/* ═════════════════════════════════════════════════
+   STATUS TONES. One definition for the pills that four files each painted with their own literal colours (pale amber/rose/
+   grey on the light theme were 1.6-2.5:1). The colours are theme tokens, so each theme gets its own readable shade.
+══════════════════════════════════════════════════ */
+.nc-tone { border: 1px solid; }
+.nc-tone--teal  { color: var(--nc-teal);        background: color-mix(in srgb, var(--nc-teal) 12%, transparent);        border-color: color-mix(in srgb, var(--nc-teal) 35%, transparent); }
+.nc-tone--amber { color: var(--amber);          background: color-mix(in srgb, var(--amber) 6%, transparent);           border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+.nc-tone--rose  { color: var(--rose);           background: color-mix(in srgb, var(--rose) 12%, transparent);           border-color: color-mix(in srgb, var(--rose) 35%, transparent); }
+.nc-tone--gray  { color: var(--text-tertiary);  background: color-mix(in srgb, var(--text-tertiary) 10%, transparent);  border-color: color-mix(in srgb, var(--text-tertiary) 28%, transparent); }
+
+/* The teal of "Core" in the wordmark (login, sidebar, top bar). Light grounds use the deepened teal. */
+.nc-wordmark-core { color: var(--brand-core); }

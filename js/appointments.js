@@ -178,13 +178,9 @@
   let _coachHost = null;
 
   const _statusPill = (s) => {
-    const map = {
-      scheduled: 'background:rgba(20,184,166,.14);color:var(--nc-teal,#14b8a6);border:1px solid rgba(20,184,166,.35)',
-      completed: 'background:rgba(148,163,184,.12);color:#94a3b8;border:1px solid rgba(148,163,184,.30)',
-      cancelled: 'background:rgba(244,63,94,.12);color:#f43f5e;border:1px solid rgba(244,63,94,.30)',
-    };
-    return `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
-      font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;${map[s] || map.completed}">${esc(s)}</span>`;
+    const map = { scheduled: 'nc-tone--teal', completed: 'nc-tone--gray', cancelled: 'nc-tone--rose' };
+    return `<span class="nc-tone ${map[s] || map.completed}" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+      font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">${esc(s)}</span>`;
   };
 
   function _card(a) {
@@ -197,10 +193,10 @@
       ? `<button class="btn btn-primary btn-sm" onclick="Appointments.startCall('${a.id}')">▶ Start Call</button>` : '';
     const editBtn    = live ? `<button class="btn btn-ghost btn-sm" onclick="Appointments.edit('${a.id}')">Edit</button>` : '';
     const doneBtn    = live ? `<button class="btn btn-ghost btn-sm" onclick="Appointments.markComplete('${a.id}')">Mark done</button>` : '';
-    const cancelBtn  = live ? `<button class="btn btn-ghost btn-sm" style="color:#f43f5e" onclick="Appointments.cancelPrompt('${a.id}')">Cancel</button>` : '';
+    const cancelBtn  = live ? `<button class="btn btn-ghost btn-sm" style="color:var(--rose)" onclick="Appointments.cancelPrompt('${a.id}')">Cancel</button>` : '';
     const notes      = a.notes ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:8px;line-height:1.5">${esc(a.notes)}</div>` : '';
     const reason     = (a.status === 'cancelled' && a.cancellation_reason)
-      ? `<div style="font-size:12px;color:#f43f5e;margin-top:6px">Reason: ${esc(a.cancellation_reason)}</div>` : '';
+      ? `<div style="font-size:12px;color:var(--rose);margin-top:6px">Reason: ${esc(a.cancellation_reason)}</div>` : '';
     return `
       <div class="card" style="padding:16px;margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">

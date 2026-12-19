@@ -28,7 +28,7 @@
 <!-- Inter is added to the SAME request rather than a second one; it is used
      only by the boot splash, which mirrors the landing page's identity. The
      app shell itself stays on Hanken Grotesk. -->
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=Inter:wght@600;700;800&family=Sora:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css?v=20260704a"/>
   <link rel="stylesheet" href="css/styles_holographic.css"/>
   <link rel="stylesheet" href="css/neucore-design-system.css"/>
@@ -36,7 +36,10 @@
   <link rel="stylesheet" href="css/client-theme.css?v=20260704a"/>
   <!-- Phase G — premium identity + executive dashboard (loaded last; wins on tokens) -->
   <link rel="stylesheet" href="css/neucore-premium.css?v=20260629c"/>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='b' x1='0' y1='0' x2='40' y2='40' gradientUnits='userSpaceOnUse'><stop stop-color='%231A2748'/><stop offset='1' stop-color='%230A1024'/></linearGradient><linearGradient id='g' x1='10' y1='9' x2='30' y2='31' gradientUnits='userSpaceOnUse'><stop stop-color='%23F6E27A'/><stop offset='.5' stop-color='%23D4AF37'/><stop offset='1' stop-color='%23B8860B'/></linearGradient></defs><rect x='2' y='2' width='36' height='36' rx='11' fill='url(%23b)'/><path d='M13 28V13l14 14V12' fill='none' stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/><circle cx='27' cy='12' r='2.7' fill='%232DD4BF'/></svg>"/>
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml"/>
+  <link rel="icon" href="brand/favicon-32.png" type="image/png" sizes="32x32"/>
+  <link rel="icon" href="brand/favicon-16.png" type="image/png" sizes="16x16"/>
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png"/>
 </head>
 <!-- Default service lane. Every lane show/hide rule in neucore-premium.css is
      scoped under body.service-rehab / body.service-athletic, so with no class
@@ -59,9 +62,9 @@
   <div class="nc-loader-grid"></div>
   <div class="nc-loader-content">
     <div class="nc-loader-brand">
-      <span class="nc-loader-mark" aria-hidden="true">N</span>
+      <img class="nc-loader-mark" src="brand/neucore-mark-full.svg" alt="" width="92" height="54" decoding="async"/>
       <div class="nc-loader-titles">
-        <div class="nc-loader-word">NEU<span class="nc-loader-word-accent">CORE</span></div>
+        <div class="nc-loader-word">Neu<span class="nc-loader-word-accent">Core</span></div>
         <div class="nc-loader-sub">Movement Operating System</div>
       </div>
     </div>
@@ -71,7 +74,7 @@
 </div>
 
 <!-- TOASTS -->
-<div id="toast-container"></div>
+<div id="toast-container" role="status" aria-live="polite"></div>
 
 <!-- ═══════════════════════ LOGIN — NeuCore redesign ═══════════════════════ -->
 <div id="screen-login" class="hidden nc-login">
@@ -81,25 +84,9 @@
     <div class="nc-login-form-side">
       <div class="nc-login-card">
         <div class="nc-login-brand">
-          <span class="nc-login-mark nc-brandmark-glow" aria-hidden="true">
-            <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore">
-              <defs>
-                <linearGradient id="ncRoyalLg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#043927"/><stop offset="1" stop-color="#002215"/>
-                </linearGradient>
-                <linearGradient id="ncRoyalLgG" x1="10" y1="9" x2="30" y2="31" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#A7F3D0"/><stop offset=".5" stop-color="#10B981"/><stop offset="1" stop-color="#059669"/>
-                </linearGradient>
-              </defs>
-              <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="url(#ncRoyalLg)"/>
-              <rect x="2.5" y="2.5" width="35" height="35" rx="10" fill="none" stroke="url(#ncRoyalLgG)" stroke-width="1" opacity=".75"/>
-              <path d="M13 28V13l14 14V12" fill="none" stroke="url(#ncRoyalLgG)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="27" cy="12" r="2.6" fill="#10B981"/>
-              <circle cx="27" cy="12" r="5" fill="none" stroke="#10B981" stroke-width="1" opacity=".5"/>
-            </svg>
-          </span>
+          <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-on-light.svg" alt="" width="64" height="37" decoding="async"/></span>
           <div>
-            <div class="nc-login-wordmark">NEU<span style="color:#10B981">CORE</span></div>
+            <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
             <div class="nc-login-tagline">Movement Operating System</div>
           </div>
         </div>
@@ -264,9 +251,9 @@
   <div class="nc-login-glow nc-login-glow--rose" style="background:radial-gradient(circle,rgba(244,63,94,0.18),transparent 60%)"></div>
   <div class="nc-login-card" style="max-width:480px;text-align:center">
     <div class="nc-login-brand" style="justify-content:center">
-      <span class="nc-login-mark" aria-hidden="true"></span>
+      <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-full.svg" alt="" width="64" height="37" decoding="async"/></span>
       <div>
-        <div class="nc-login-wordmark">NEUCORE</div>
+        <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
         <div class="nc-login-tagline">Subscription Inactive</div>
       </div>
     </div>
@@ -301,9 +288,9 @@
   <div class="nc-login-glow nc-login-glow--teal" style="background:radial-gradient(circle,rgba(45,212,191,0.18),transparent 60%)"></div>
   <div class="nc-login-card" style="max-width:520px;text-align:left">
     <div class="nc-login-brand" style="justify-content:center;margin-bottom:20px">
-      <span class="nc-login-mark" aria-hidden="true" style="background: linear-gradient(135deg, #F6E27A, #D4AF37);"></span>
+      <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-full.svg" alt="" width="64" height="37" decoding="async"/></span>
       <div>
-        <div class="nc-login-wordmark">NEUCORE</div>
+        <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
         <div class="nc-login-tagline">Legal Acceptance Required</div>
       </div>
     </div>
@@ -379,15 +366,9 @@
   <div class="nc-login-glow nc-login-glow--cyan"></div>
   <div class="nc-login-card" style="max-width:480px;text-align:center">
     <div class="nc-login-brand" style="justify-content:center">
-      <span class="nc-login-mark nc-brandmark-glow" aria-hidden="true">
-        <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore">
-          <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="#12203B"/>
-          <path d="M13 28V13l14 14V12" fill="none" stroke="#D4AF37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="27" cy="12" r="2.6" fill="#2DD4BF"/>
-        </svg>
-      </span>
+      <span class="nc-login-mark" aria-hidden="true"><img src="brand/neucore-mark-full.svg" alt="" width="64" height="37" decoding="async"/></span>
       <div>
-        <div class="nc-login-wordmark">NEUCORE</div>
+        <div class="nc-login-wordmark">Neu<span class="nc-wordmark-core">Core</span></div>
         <div class="nc-login-tagline">Verify your email</div>
       </div>
     </div>
@@ -417,22 +398,8 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="sidebar-wordmark nc-sidebar-wordmark">
-        <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true">
-          <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore">
-            <defs>
-              <linearGradient id="ncRoyalSb" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#1A2748"/><stop offset="1" stop-color="#0A1024"/></linearGradient>
-              <linearGradient id="ncRoyalSbG" x1="10" y1="9" x2="30" y2="31" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#F6E27A"/><stop offset=".5" stop-color="#D4AF37"/><stop offset="1" stop-color="#B8860B"/></linearGradient>
-            </defs>
-            <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="url(#ncRoyalSb)"/>
-            <rect x="2.5" y="2.5" width="35" height="35" rx="10" fill="none" stroke="url(#ncRoyalSbG)" stroke-width="1" opacity=".75"/>
-            <path d="M13 28V13l14 14V12" fill="none" stroke="url(#ncRoyalSbG)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="27" cy="12" r="2.6" fill="#2DD4BF"/>
-            <circle cx="27" cy="12" r="5" fill="none" stroke="#2DD4BF" stroke-width="1" opacity=".5"/>
-          </svg>
-        </span>
-        <span>NEUCORE</span>
+        <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true"><img class="nc-mark-on-dark" src="brand/neucore-mark-flat.svg" alt="" width="38" height="22" decoding="async"/><img class="nc-mark-on-light" src="brand/neucore-mark-flat-light.svg" alt="" width="38" height="22" decoding="async"/></span>
+        <span>Neu<span class="nc-wordmark-core">Core</span></span>
       </div>
       <div class="sidebar-sub nc-sidebar-sub">Movement Operating System</div>
       <!-- SERVICE SWITCHER -->
@@ -649,22 +616,8 @@
       <div class="nc-topbar-left" style="display:flex;align-items:center">
         <!-- Client Desktop Brand Logo -->
         <div class="nc-topbar-brand" style="display:none;align-items:center;gap:10px;margin-right:24px">
-          <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true" style="width:32px;height:32px;display:inline-block">
-            <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NeuCore" style="width:100%;height:100%">
-              <defs>
-                <linearGradient id="ncRoyalTopbar" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#1A2748"/><stop offset="1" stop-color="#0A1024"/></linearGradient>
-                <linearGradient id="ncRoyalTopbarG" x1="10" y1="9" x2="30" y2="31" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#F6E27A"/><stop offset=".5" stop-color="#D4AF37"/><stop offset="1" stop-color="#B8860B"/></linearGradient>
-              </defs>
-              <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="url(#ncRoyalTopbar)"/>
-              <rect x="2.5" y="2.5" width="35" height="35" rx="10" fill="none" stroke="url(#ncRoyalTopbarG)" stroke-width="1" opacity=".75"/>
-              <path d="M13 28V13l14 14V12" fill="none" stroke="url(#ncRoyalTopbarG)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="27" cy="12" r="2.6" fill="#2DD4BF"/>
-              <circle cx="27" cy="12" r="5" fill="none" stroke="#2DD4BF" stroke-width="1" opacity=".5"/>
-            </svg>
-          </span>
-          <span style="font-family:'Hanken Grotesk','Inter',sans-serif;font-weight:700;font-size:16px;letter-spacing:-0.01em;color:var(--nc-text-primary,#F8FAFC)">NEU<span style="color:#14B8A6">CORE</span></span>
+          <span class="nc-sidebar-mark nc-brandmark-glow" aria-hidden="true" style="width:38px;height:auto;display:inline-block"><img class="nc-mark-on-dark" src="brand/neucore-mark-flat.svg" alt="" width="38" height="22" decoding="async"/><img class="nc-mark-on-light" src="brand/neucore-mark-flat-light.svg" alt="" width="38" height="22" decoding="async"/></span>
+          <span style="font-family:'Sora','Inter',sans-serif;font-weight:700;font-size:17px;letter-spacing:-0.025em;color:var(--nc-text-primary,#F8FAFC)">Neu<span class="nc-wordmark-core">Core</span></span>
         </div>
 
         <div class="nc-topbar-search">
@@ -701,7 +654,7 @@
       <button class="hamburger" id="hamburger-btn" onclick="Dashboard.toggleSidebar()" aria-label="Menu">
         <span></span><span></span><span></span>
       </button>
-      <div class="mobile-logo" style="font-family:'Hanken Grotesk','Inter',sans-serif;letter-spacing:-0.02em">NEU<span style="color:#14B8A6">CORE</span></div>
+      <div class="mobile-logo"><img class="nc-mark-on-dark" src="brand/neucore-mark-flat.svg" alt="" width="34" height="20" decoding="async"/><img class="nc-mark-on-light" src="brand/neucore-mark-flat-light.svg" alt="" width="34" height="20" decoding="async"/><span>Neu<span class="nc-wordmark-core">Core</span></span></div>
       <div style="width:40px"></div>
     </div>
 
@@ -753,7 +706,7 @@
       <!-- Status Banner -->
       <div class="nc-status-banner nc-reveal" id="dash-status-banner">
         <div class="nc-status-banner-content">
-          <span class="badge" style="background:rgba(20,184,166,0.1); color:var(--nc-teal); border: 1px solid rgba(20,184,166,0.2);">ACTIVE</span>
+          <span class="badge" style="background:color-mix(in srgb,var(--nc-teal) 10%,transparent); color:var(--nc-teal); border: 1px solid rgba(20,184,166,0.2);">ACTIVE</span>
           <span class="text">Workspace status is fully configured. All client seats are operational.</span>
         </div>
         <button class="btn-close" onclick="this.parentElement.remove()" style="background:none; border:none; color:inherit; cursor:pointer;">×</button>
@@ -960,13 +913,13 @@
           <p class="page-subtitle">Complete all tabs then generate the program</p>
         </div>
       </div>
-      <div class="tab-row" id="session-tabs">
-        <button class="tab-btn active" data-tab="tab-info">① Client Info</button>
-        <button class="tab-btn" data-tab="tab-subjective">② Subjective</button>
-        <button class="tab-btn" data-tab="tab-objective">③ Objective</button>
-        <button class="tab-btn" data-tab="tab-graph">④ Reactive Graph</button>
-        <button class="tab-btn" data-tab="tab-generate">⑤ Generate</button>
-        <button class="tab-btn role-coach-admin" data-tab="tab-sprint">⑥ Sprint</button>
+      <div class="tab-row" id="session-tabs" role="tablist" aria-label="Assessment steps">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-info">① Client Info</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-subjective">② Subjective</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-objective">③ Objective</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-graph">④ Reactive Graph</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-generate">⑤ Generate</button>
+        <button class="tab-btn role-coach-admin" role="tab" aria-selected="false" data-tab="tab-sprint">⑥ Sprint</button>
       </div>
 
       <div class="tab-panel role-coach-admin" id="tab-sprint"></div>
@@ -1070,7 +1023,7 @@
               <div class="ta-cta-title">Import from transcript</div>
               <div class="ta-cta-sub">Paste an assessment-call transcript to draft the subjective fields. You review every suggestion before anything is applied.</div>
             </div>
-            <button class="btn btn-sm btn-primary" onclick="TranscriptAssistant.open()">📝 Import from transcript</button>
+            <button class="btn btn-sm btn-ghost" onclick="TranscriptAssistant.open()">📝 Import from transcript</button>
           </div>
           <div id="nc-wizard-root">
             <div class="nc-subj-no-client">
@@ -1094,7 +1047,7 @@
 
         <div style="display:flex;justify-content:space-between;margin-top:var(--sp-4)">
           <button class="btn btn-ghost" onclick="UI.goTab('session-tabs','tab-info')">← Back</button>
-          <button class="btn btn-primary" onclick="UI.goTab('session-tabs','tab-objective')">Next: Objective →</button>
+          <button class="btn btn-secondary" onclick="UI.goTab('session-tabs','tab-objective')">Next: Objective →</button>
         </div>
       </div>
 
@@ -1194,101 +1147,96 @@
 
           <!-- HIP (full width) -->
           <div class="card" data-zone="hips" style="grid-column:span 2">
-            <div class="assess-section-head">🏋️ Hip — Enter degrees. Type "P" or -1 for pain.</div>
-            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:end">
-              <div></div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px">Left (°)</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px">Right (°)</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px">Norm</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px">Note</div>
+            <div class="assess-section-head">🏋️ Hip — Enter degrees. Type -1 if the movement is painful.</div>
+            <div class="ns-lr ns-lr--x ns-lr--s" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:end">
+              <div class="ns-hide-sm"></div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px">Left (°)</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px">Right (°)</div>
+              <div class="ns-h ns-x" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px">Norm</div>
+              
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">IR</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">IR</div>
               <input id="ns-hip-ir-l" type="number" class="form-input" placeholder="e.g. 28"/>
               <input id="ns-hip-ir-r" type="number" class="form-input" placeholder="e.g. 40"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">35–45°</div>
-              <div style="font-size:11px;color:var(--text-tertiary)">Seated 90/90</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">35–45° · Seated 90/90</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">ER</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">ER</div>
               <input id="ns-hip-er-l" type="number" class="form-input" placeholder="e.g. 42"/>
               <input id="ns-hip-er-r" type="number" class="form-input" placeholder="e.g. 48"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">45–60°</div>
-              <div style="font-size:11px;color:var(--text-tertiary)">Seated 90/90</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">45–60° · Seated 90/90</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">Flexion</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">Flexion</div>
               <input id="ns-hip-flex-l" type="number" class="form-input" placeholder="e.g. 115"/>
               <input id="ns-hip-flex-r" type="number" class="form-input" placeholder="e.g. 125"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">120–135°</div>
-              <div style="font-size:11px;color:var(--text-tertiary)">Supine, knee-to-chest</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">120–135° · Supine, knee-to-chest</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">Extension</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">Extension</div>
               <input id="ns-hip-ext-l" type="number" class="form-input" placeholder="e.g. 8"/>
               <input id="ns-hip-ext-r" type="number" class="form-input" placeholder="e.g. 12"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">10–15°</div>
-              <div style="font-size:11px;color:var(--text-tertiary)">Prone, knee bent 90°</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">10–15° · Prone, knee bent 90°</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">Abduction</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">Abduction</div>
               <input id="ns-hip-abd-l" type="number" class="form-input" placeholder="e.g. 38"/>
               <input id="ns-hip-abd-r" type="number" class="form-input" placeholder="e.g. 45"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">40–50°</div>
-              <div style="font-size:11px;color:var(--text-tertiary)">Sidelying, test leg up</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">40–50° · Sidelying, test leg up</div>
             </div>
           </div>
 
           <!-- SPINE — pain checkboxes feed into scoring engine -->
           <div class="card" data-zone="spine">
             <div class="assess-section-head">🧠 Spine — Check box if movement is painful</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
+            <div class="ns-chips" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <label class="ns-chip" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
                 <input type="checkbox" id="ns-sp-flex-pain" style="width:15px;height:15px;accent-color:var(--rose)"/>
                 <span style="font-size:12px;font-weight:600">Flexion — Pain</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
+              <label class="ns-chip" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
                 <input type="checkbox" id="ns-sp-ext-pain" style="width:15px;height:15px;accent-color:var(--rose)"/>
                 <span style="font-size:12px;font-weight:600">Extension — Pain</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
+              <label class="ns-chip" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
                 <input type="checkbox" id="ns-sp-lfl-pain" style="width:15px;height:15px;accent-color:var(--rose)"/>
                 <span style="font-size:12px;font-weight:600">Lat Flex L — Pain</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
+              <label class="ns-chip" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
                 <input type="checkbox" id="ns-sp-lfr-pain" style="width:15px;height:15px;accent-color:var(--rose)"/>
                 <span style="font-size:12px;font-weight:600">Lat Flex R — Pain</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
+              <label class="ns-chip" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
                 <input type="checkbox" id="ns-sp-rotl-pain" style="width:15px;height:15px;accent-color:var(--rose)"/>
                 <span style="font-size:12px;font-weight:600">Rotation L — Pain</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
+              <label class="ns-chip" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;background:var(--bg-raised);border-radius:8px;border:1px solid var(--border-subtle)">
                 <input type="checkbox" id="ns-sp-rotr-pain" style="width:15px;height:15px;accent-color:var(--rose)"/>
                 <span style="font-size:12px;font-weight:600">Rotation R — Pain</span>
               </label>
             </div>
             <div class="form-group" style="margin-top:12px">
               <label class="form-label">Additional Spine Notes</label>
-              <input id="ns-sp-notes" class="form-input" placeholder="e.g. Flat L4-5 segment, R lateral shift on flexion"/>
+              <input id="ns-sp-notes" class="form-input ns-x" placeholder="e.g. Flat L4-5 segment, R lateral shift on flexion"/>
             </div>
           </div>
 
           <!-- SHOULDER -->
           <div class="card" data-zone="shoulders">
             <div class="assess-section-head">💪 Shoulder (degrees)</div>
-            <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
+            <div class="ns-lr" style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
               <div></div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
-              <div style="font-size:11px;color:var(--text-secondary)">Flex</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Flex</div>
               <input id="ns-sh-flex-l" type="number" class="form-input" placeholder="160–180°"/>
               <input id="ns-sh-flex-r" type="number" class="form-input" placeholder="160–180°"/>
-              <div style="font-size:11px;color:var(--text-secondary)">Ext</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Ext</div>
               <input id="ns-sh-ext-l" type="number" class="form-input" placeholder="50–60°"/>
               <input id="ns-sh-ext-r" type="number" class="form-input" placeholder="50–60°"/>
-              <div style="font-size:11px;color:var(--text-secondary)">IR</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">IR</div>
               <input id="ns-sh-ir-l" type="number" class="form-input" placeholder="70–90°"/>
               <input id="ns-sh-ir-r" type="number" class="form-input" placeholder="70–90°"/>
-              <div style="font-size:11px;color:var(--text-secondary)">ER</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">ER</div>
               <input id="ns-sh-er-l" type="number" class="form-input" placeholder="80–100°"/>
               <input id="ns-sh-er-r" type="number" class="form-input" placeholder="80–100°"/>
-              <div style="font-size:11px;color:var(--text-secondary)">Abd</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Abd</div>
               <input id="ns-sh-abd-l" type="number" class="form-input" placeholder="180°"/>
               <input id="ns-sh-abd-r" type="number" class="form-input" placeholder="180°"/>
             </div>
@@ -1312,14 +1260,14 @@
           <!-- ELBOW (bilateral) -->
           <div class="card" data-zone="neck-arms">
             <div class="assess-section-head">💪 Elbow (degrees)</div>
-            <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
+            <div class="ns-lr" style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
               <div></div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
-              <div style="font-size:11px;color:var(--text-secondary)">Flex</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Flex</div>
               <input id="ns-elbow-flex-l" type="number" class="form-input" placeholder="145°"/>
               <input id="ns-elbow-flex-r" type="number" class="form-input" placeholder="145°"/>
-              <div style="font-size:11px;color:var(--text-secondary)">Ext</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Ext</div>
               <input id="ns-elbow-ext-l" type="number" class="form-input" placeholder="0–10°"/>
               <input id="ns-elbow-ext-r" type="number" class="form-input" placeholder="0–10°"/>
             </div>
@@ -1328,14 +1276,14 @@
           <!-- WRIST (bilateral) -->
           <div class="card" data-zone="neck-arms">
             <div class="assess-section-head">🤲 Wrist (degrees)</div>
-            <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
+            <div class="ns-lr" style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
               <div></div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
-              <div style="font-size:11px;color:var(--text-secondary)">Flex</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Flex</div>
               <input id="ns-wrist-flex-l" type="number" class="form-input" placeholder="80°"/>
               <input id="ns-wrist-flex-r" type="number" class="form-input" placeholder="80°"/>
-              <div style="font-size:11px;color:var(--text-secondary)">Ext</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Ext</div>
               <input id="ns-wrist-ext-l" type="number" class="form-input" placeholder="70°"/>
               <input id="ns-wrist-ext-r" type="number" class="form-input" placeholder="70°"/>
             </div>
@@ -1347,11 +1295,11 @@
                thoracic spine is invisible to the analysis. -->
           <div class="card" data-zone="spine">
             <div class="assess-section-head">🫁 Thoracic Spine (degrees)</div>
-            <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
+            <div class="ns-lr" style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:end;margin-bottom:4px">
               <div></div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
-              <div style="font-size:11px;color:var(--text-secondary)">Rotation</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
+              <div class="ns-rl" style="font-size:11px;color:var(--text-secondary)">Rotation</div>
               <input id="ns-thor-rot-l" type="number" class="form-input" placeholder="30°"/>
               <input id="ns-thor-rot-r" type="number" class="form-input" placeholder="30°"/>
             </div>
@@ -1380,14 +1328,14 @@
 
           <!-- LOAD TOLERANCE (full width, structured) -->
           <div class="card" data-zone="integration" style="grid-column:span 2">
-            <div class="assess-section-head">⚖️ Load Tolerance Tests — 0=Pain · 1=Severe comp · 2=Mild comp · 3=Clean</div>
-            <div style="display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;align-items:end;margin-bottom:8px">
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Test</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left (0–3)</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right (0–3)</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Notes</div>
+            <div class="assess-section-head">⚖️ Load Tolerance Tests — 0 Pain · 1 Severe compensation · 2 Mild compensation · 3 Clean</div>
+            <div class="ns-lr ns-lr--x" style="display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;align-items:end;margin-bottom:8px">
+              <div class="ns-h ns-hide-sm" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Test</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
+              <div class="ns-h ns-x" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Notes</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Squat</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Squat</div>
               <select id="ns-sl-squat-l" class="form-input">
                 <option value="">—</option>
                 <option value="3">3 — Clean</option>
@@ -1402,9 +1350,9 @@
                 <option value="1">1 — Severe</option>
                 <option value="0">0 — Pain</option>
               </select>
-              <input id="ns-sl-squat-notes" class="form-input" placeholder="e.g. R Trendelenburg, knee valgus"/>
+              <input id="ns-sl-squat-notes" class="form-input ns-x" placeholder="e.g. R Trendelenburg, knee valgus"/>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL RDL</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL RDL</div>
               <select id="ns-sl-rdl-l" class="form-input">
                 <option value="">—</option>
                 <option value="3">3 — Clean</option>
@@ -1419,44 +1367,44 @@
                 <option value="1">1 — Severe</option>
                 <option value="0">0 — Pain</option>
               </select>
-              <input id="ns-sl-rdl-notes" class="form-input" placeholder="e.g. R lateral trunk shift"/>
+              <input id="ns-sl-rdl-notes" class="form-input ns-x" placeholder="e.g. R lateral trunk shift"/>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">OH Squat</div>
-              <select id="ns-oh-squat" class="form-input">
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">OH Squat</div>
+              <select id="ns-oh-squat" class="form-input ns-both">
                 <option value="">—</option>
                 <option value="3">3 — Clean</option>
                 <option value="2">2 — Mild</option>
                 <option value="1">1 — Severe</option>
                 <option value="0">0 — Pain</option>
               </select>
-              <div></div>
-              <input id="ns-oh-squat-notes" class="form-input" placeholder="e.g. bilateral heel rise, forward lean"/>
+              <div class="ns-hide-sm"></div>
+              <input id="ns-oh-squat-notes" class="form-input ns-x" placeholder="e.g. bilateral heel rise, forward lean"/>
             </div>
           </div>
 
           <!-- NEUROLOGY (full width) -->
           <div class="card" data-zone="integration" style="grid-column:span 2">
             <div class="assess-section-head">🧬 Neurology / Balance</div>
-            <div style="display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;align-items:end;margin-bottom:8px">
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Test</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Norm</div>
+            <div class="ns-lr ns-lr--x" style="display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:10px;align-items:end;margin-bottom:8px">
+              <div class="ns-h ns-hide-sm" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Test</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Left</div>
+              <div class="ns-h" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Right</div>
+              <div class="ns-h ns-x" style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-tertiary)">Norm</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Balance — Eyes Open (s)</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Balance — Eyes Open (s)</div>
               <input id="ns-bal-eo-l" type="number" class="form-input" placeholder="e.g. 22"/>
               <input id="ns-bal-eo-r" type="number" class="form-input" placeholder="e.g. 30"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">≥ 30 seconds</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">≥ 30 seconds</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Balance — Eyes Closed (s)</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Balance — Eyes Closed (s)</div>
               <input id="ns-bal-ec-l" type="number" class="form-input" placeholder="e.g. 6"/>
               <input id="ns-bal-ec-r" type="number" class="form-input" placeholder="e.g. 10"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">≥ 10 seconds</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">≥ 10 seconds</div>
 
-              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Reach Forward (% leg)</div>
+              <div class="ns-rl" style="font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 0">SL Reach Forward (% leg)</div>
               <input id="ns-reach-l" type="number" class="form-input" placeholder="e.g. 65"/>
               <input id="ns-reach-r" type="number" class="form-input" placeholder="e.g. 72"/>
-              <div style="font-size:11px;color:var(--text-tertiary)">≥ 70% leg length</div>
+              <div class="ns-x" style="font-size:11px;color:var(--text-tertiary)">≥ 70% leg length</div>
             </div>
           </div>
 
@@ -1668,7 +1616,7 @@
 
       <div class="card">
         <div class="table-wrap">
-          <table>
+          <table class="nc-stack-table">
             <thead><tr><th>Client</th><th>Email</th><th>Phase</th><th>Subscription</th><th>Coach</th><th>Actions</th></tr></thead>
             <tbody id="clients-tbody">
               <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-tertiary)">Loading clients...</td></tr>
@@ -2426,7 +2374,7 @@
       <div id="story-access-denied-state" class="card glass-card" style="display:none;padding:48px;text-align:center;border:1px solid #F5426C">
         <div class="empty-state">
           <span class="empty-icon" style="font-size:36px">🔒</span>
-          <div class="empty-title" style="color:#F5426C">Access Denied</div>
+          <div class="empty-title" style="color:var(--rose)">Access Denied</div>
           <p class="empty-desc">Row-Level Security restrictions prevent reading/writing this athlete's story profile.</p>
         </div>
       </div>
@@ -2610,7 +2558,7 @@
         <div id="assess-access-denied-state" class="card glass-card" style="display:none;padding:48px;text-align:center;border:1px solid #F5426C">
           <div class="empty-state">
             <span class="empty-icon" style="font-size:36px">🔒</span>
-            <div class="empty-title" style="color:#F5426C">Access Denied</div>
+            <div class="empty-title" style="color:var(--rose)">Access Denied</div>
             <p class="empty-desc">Row-Level Security restrictions prevent recording assessments for this athlete.</p>
           </div>
         </div>
@@ -2630,7 +2578,7 @@
             </div>
           </div>
 
-          <h3 class="nc-section-head" style="margin:24px 0 16px;color:#FB7185">Testing Grid</h3>
+          <h3 class="nc-section-head" style="margin:24px 0 16px;color:var(--rose)">Testing Grid</h3>
           <div id="assess-test-list" style="display:grid;grid-template-columns:1fr;gap:20px">
             <!-- Dynamically populated card rows -->
           </div>
@@ -2667,7 +2615,7 @@
             <!-- Editor Form (Hidden by default) -->
             <div id="battery-editor-form" style="display:none">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--nc-border);padding-bottom:12px">
-                <h3 id="battery-editor-title" style="margin:0;font-size:16px;color:#FB7185">Edit Battery</h3>
+                <h3 id="battery-editor-title" style="margin:0;font-size:16px;color:var(--rose)">Edit Battery</h3>
                 <span id="battery-system-badge" class="badge badge-expired" style="display:none">System Default (Locked)</span>
               </div>
 
@@ -2696,7 +2644,7 @@
               </div>
 
               <div id="battery-editor-actions" style="display:flex;justify-content:space-between;align-items:center;margin-top:32px;border-top:1px solid var(--nc-border);padding-top:20px">
-                <button class="btn btn-secondary" style="border-color:#F5426C;color:#F5426C" id="bat-delete-btn" onclick="AthleticService.deleteBattery()">Delete Battery</button>
+                <button class="btn btn-secondary" style="border-color:var(--rose);color:var(--rose)" id="bat-delete-btn" onclick="AthleticService.deleteBattery()">Delete Battery</button>
                 <div style="display:flex;gap:12px">
                   <button class="btn btn-secondary" id="bat-add-row-btn" onclick="AthleticService.addTestToBattery()">+ Add Test Row</button>
                   <button class="btn btn-primary" id="bat-save-btn" onclick="AthleticService.saveBattery()">Save Battery</button>
@@ -2746,7 +2694,7 @@
         <div id="obs-access-denied-state" class="card glass-card" style="display:none;padding:48px;text-align:center;border:1px solid #F5426C">
           <div class="empty-state">
             <span class="empty-icon" style="font-size:36px">🔒</span>
-            <div class="empty-title" style="color:#F5426C">Access Denied</div>
+            <div class="empty-title" style="color:var(--rose)">Access Denied</div>
             <p class="empty-desc">Row-Level Security restrictions prevent recording observations for this athlete.</p>
           </div>
         </div>
@@ -2757,7 +2705,7 @@
           <div class="card glass-card" style="padding:20px;margin-bottom:24px;border:1px solid var(--nc-border)">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
               <strong style="color:var(--nc-text-primary)">Session Context Info</strong>
-              <span id="obs-session-phase-badge" class="badge" style="background:rgba(20,184,166,0.1);color:#2DD4BF"></span>
+              <span id="obs-session-phase-badge" class="badge" style="background:color-mix(in srgb,var(--nc-teal) 10%,transparent);color:var(--nc-teal)"></span>
             </div>
             <div style="font-size:12.5px;color:var(--nc-text-secondary);display:grid;grid-template-columns:1fr 1fr;gap:12px">
               <div><strong>Testing Conditions:</strong> <span id="obs-session-conditions-text">None</span></div>
@@ -2768,7 +2716,7 @@
           <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start">
             <!-- Left: Add New Observation Form -->
             <div class="card glass-card" style="padding:24px">
-              <h3 style="margin:0 0 20px;font-size:15px;color:#FB7185;border-bottom:1px solid var(--nc-border);padding-bottom:8px">Record Movement Observation</h3>
+              <h3 style="margin:0 0 20px;font-size:15px;color:var(--rose);border-bottom:1px solid var(--nc-border);padding-bottom:8px">Record Movement Observation</h3>
               
               <form id="obs-form" onsubmit="event.preventDefault(); AthleticService.saveMovementObservation();">
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
@@ -2883,7 +2831,7 @@
                 <div class="form-group" style="margin-bottom:16px">
                   <label class="form-label" style="display:flex;align-items:center;gap:8px">
                     <input type="checkbox" id="obs-pain-flag" style="margin:0" />
-                    <span style="color:#FB7185;font-weight:600">Flag Pain / Discomfort during movement</span>
+                    <span style="color:var(--rose);font-weight:600">Flag Pain / Discomfort during movement</span>
                   </label>
                 </div>
 
@@ -2916,7 +2864,7 @@
             <!-- Right: Ledger / Recent observations -->
             <div style="display:flex;flex-direction:column;gap:20px">
               <div class="card glass-card" style="padding:24px">
-                <h3 style="margin:0 0 16px;font-size:15px;color:#FB7185;border-bottom:1px solid var(--nc-border);padding-bottom:8px">Recorded Observations</h3>
+                <h3 style="margin:0 0 16px;font-size:15px;color:var(--rose);border-bottom:1px solid var(--nc-border);padding-bottom:8px">Recorded Observations</h3>
                 <div id="obs-ledger-list" style="display:flex;flex-direction:column;gap:12px;max-height:680px;overflow-y:auto;padding-right:4px">
                   <!-- observations loaded here -->
                 </div>
@@ -2979,7 +2927,7 @@
       <div id="profile-access-denied-state" class="card glass-card" style="display:none;padding:48px;text-align:center;border:1px solid #F5426C">
         <div class="empty-state">
           <span class="empty-icon" style="font-size:36px">🔒</span>
-          <div class="empty-title" style="color:#F5426C">Access Denied</div>
+          <div class="empty-title" style="color:var(--rose)">Access Denied</div>
           <p class="empty-desc">Row-Level Security restrictions prevent viewing this athlete's profile.</p>
         </div>
       </div>
@@ -3026,25 +2974,25 @@
               </div>
               <div id="profile-observations-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
                 <div class="card glass-card" style="padding:16px">
-                  <h4 style="margin:0 0 10px;font-size:12px;color:#FB7185">Movement Notes</h4>
+                  <h4 style="margin:0 0 10px;font-size:12px;color:var(--rose)">Movement Notes</h4>
                   <div id="profile-obs-notes" style="font-size:11.5px;color:var(--nc-text-secondary);display:flex;flex-direction:column;gap:8px">
                     —
                   </div>
                 </div>
                 <div class="card glass-card" style="padding:16px">
-                  <h4 style="margin:0 0 10px;font-size:12px;color:#FB7185">Dynamic ROM & Reference</h4>
+                  <h4 style="margin:0 0 10px;font-size:12px;color:var(--rose)">Dynamic ROM & Reference</h4>
                   <div id="profile-obs-rom" style="font-size:11.5px;color:var(--nc-text-secondary);display:flex;flex-direction:column;gap:8px">
                     —
                   </div>
                 </div>
                 <div class="card glass-card" style="padding:16px">
-                  <h4 style="margin:0 0 10px;font-size:12px;color:#FB7185">Control & Symmetry</h4>
+                  <h4 style="margin:0 0 10px;font-size:12px;color:var(--rose)">Control & Symmetry</h4>
                   <div id="profile-obs-control" style="font-size:11.5px;color:var(--nc-text-secondary);display:flex;flex-direction:column;gap:8px">
                     —
                   </div>
                 </div>
                 <div class="card glass-card" style="padding:16px">
-                  <h4 style="margin:0 0 10px;font-size:12px;color:#FB7185">Pain & Fatigue Flags</h4>
+                  <h4 style="margin:0 0 10px;font-size:12px;color:var(--rose)">Pain & Fatigue Flags</h4>
                   <div id="profile-obs-flags" style="font-size:11.5px;color:var(--nc-text-secondary);display:flex;flex-direction:column;gap:8px">
                     —
                   </div>
@@ -3081,7 +3029,7 @@
         </div>
 
         <!-- Future Roadmap Placeholders -->
-        <h3 class="nc-section-head" style="margin:32px 0 16px;color:#FB7185">Next-Gen Intelligence Modules</h3>
+        <h3 class="nc-section-head" style="margin:32px 0 16px;color:var(--rose)">Next-Gen Intelligence Modules</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:20px">
           
           <div class="card glass-card" style="padding:24px">
@@ -3211,20 +3159,20 @@
        clients see Home + Community + Notifications instead of the
        coach-only Session/Programs that used to render blank for them. -->
   <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
-    <button class="mob-nav-btn active" id="mobnav-dashboard" onclick="Dashboard.showSection('dashboard');_setMobNav('dashboard')">
-      <span>⬡</span><span>Home</span>
+    <button class="mob-nav-btn active" aria-current="page" id="mobnav-dashboard" onclick="Dashboard.showSection('dashboard');_setMobNav('dashboard')">
+      <span class="mob-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="mob-nav-label">Home</span>
     </button>
     <button class="mob-nav-btn role-coach-admin" id="mobnav-session" onclick="Dashboard.showSection('new-session');_setMobNav('session')">
-      <span>✦</span><span>Session</span>
+      <span class="mob-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span class="mob-nav-label">Session</span>
     </button>
     <button class="mob-nav-btn" id="mobnav-community" onclick="Dashboard.showSection('community');_setMobNav('community')">
-      <span>◈</span><span>Community</span>
+      <span class="mob-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="mob-nav-label">Community</span>
     </button>
     <button class="mob-nav-btn role-coach-admin" id="mobnav-programs" onclick="Dashboard.showSection('programs');_setMobNav('programs')">
-      <span>◌</span><span>Programs</span>
+      <span class="mob-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span><span class="mob-nav-label">Programs</span>
     </button>
     <button class="mob-nav-btn role-client-only" id="mobnav-notifications" onclick="Dashboard.showSection('notifications');_setMobNav('notifications')">
-      <span>◔</span><span>Inbox</span>
+      <span class="mob-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="mob-nav-label">Inbox</span>
     </button>
   </nav>
 
@@ -3944,8 +3892,9 @@ window._setLastGait = (gait) => { _lastGait = gait; };
 // Mobile bottom nav active state
 function _setMobNav(key) {
   document.querySelectorAll('.mob-nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.mob-nav-btn').forEach(b => b.removeAttribute('aria-current'));
   const btn = document.getElementById('mobnav-' + key);
-  if (btn) btn.classList.add('active');
+  if (btn) { btn.classList.add('active'); btn.setAttribute('aria-current', 'page'); }
 }
 
 // Community badge refresh — called after login
@@ -3992,9 +3941,9 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/pdfExport.js?v=20260619a"></script>
 <script src="js/subscriptionService.js?v=20260622a"></script>
 <script src="js/auth.js?v=20260701b"></script>
-<script src="js/dashboard.js?v=20261214b"></script>
+<script src="js/dashboard.js?v=20261219c"></script>
 <script src="js/a11yClickables.js?v=20261214a"></script>
-<script src="js/clients.js?v=20260802b"></script>
+<script src="js/clients.js?v=20261219b"></script>
 <script src="js/subscriptions.js?v=20260614p6"></script>
 <script src="js/packages.js"></script>
 <script src="js/paymentUI.js?v=20261214b"></script>
@@ -4005,10 +3954,10 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/integrationEngine.js?v=20261214b"></script>
 <script src="js/panelFold.js?v=20260826a"></script>
 <script src="js/programGenerator.js?v=20261214b"></script>
-<script src="js/dailyRoutine.js"></script>
-<script src="js/exerciseInstructions.js?v=20261214b"></script>
+<script src="js/dailyRoutine.js?v=20261219b"></script>
+<script src="js/exerciseInstructions.js?v=20261218a"></script>
 <script src="js/exercisePicker.js?v=20260619a"></script>
-<script src="js/workoutSession.js?v=20261214b"></script>
+<script src="js/workoutSession.js?v=20261218a"></script>
 <script src="js/notificationsService.js?v=20261214b"></script>
 <script src="js/altExerciseRequest.js?v=20261214b"></script>
 <script src="js/progressionEngine.js?v=20261214b"></script>
@@ -4016,34 +3965,34 @@ setInterval(() => { if (!document.hidden) _refreshApprovalsBadge(); }, 60_000);
 <script src="js/bodyMap3D.v2.js"></script>
 <!-- Phase 3 modules -->
 <script src="js/community.js?v=20260616d"></script>
-<script src="js/communityUI.js?v=20261214b"></script>
+<script src="js/communityUI.js?v=20261218b"></script>
 <!-- Feature 7 — shared assessment→hologram loader (used by client dashboard + coach Recovery modal) -->
 <script src="js/assessmentSnapshot.js"></script>
-<script src="js/clientUtil.js"></script>
-<script src="js/clientProgram.js?v=20261214b"></script>
-<script src="js/clientDashboard.js?v=20261214b"></script>
-<script src="js/clientTrain.js"></script>
-<script src="js/trainingProgress.js?v=20261217f"></script>
-<script src="js/clientProgress.js?v=20261217a"></script>
-<script src="js/clientCoach.js"></script>
-<script src="js/clientShell.js?v=20260704a"></script>
+<script src="js/clientUtil.js?v=20261219a"></script>
+<script src="js/clientProgram.js?v=20261219a"></script>
+<script src="js/clientDashboard.js?v=20261219a"></script>
+<script src="js/clientTrain.js?v=20261219a"></script>
+<script src="js/trainingProgress.js?v=20261220a"></script>
+<script src="js/clientProgress.js?v=20261219a"></script>
+<script src="js/clientCoach.js?v=20261219a"></script>
+<script src="js/clientShell.js?v=20261219a"></script>
 <script src="js/exerciseLibrary.js?v=20261214b"></script>
 <script src="js/exerciseUI.js?v=20261214b"></script>
-<script src="js/appointments.js?v=20261214b"></script>
+<script src="js/appointments.js?v=20261218a"></script>
 <script src="js/adminBusiness.js?v=20260801c"></script>
 <script src="js/coachProfile.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/progressReport.js?v=20261214b"></script>
 <script src="js/platformExtras.js"></script>
-<script src="js/rpm/subjective.js"></script>
+<script src="js/rpm/subjective.js?v=20261219a"></script>
 <script src="js/transcriptAssistant.js"></script>
 <script src="js/rpm/graph.js?v=20260802a"></script>
 <script src="js/rpm/chat.js"></script>
 <script src="js/rpm/feedback.js"></script>
-<script src="js/rpm/graph-builder.js?v=20260804b"></script>
-<script src="js/rpm/graph-viewer.js"></script>
-<script src="js/rpm/approval.js"></script>
-<script src="js/athleticService.js?v=20261214b"></script>
+<script src="js/rpm/graph-builder.js?v=20261219a"></script>
+<script src="js/rpm/graph-viewer.js?v=20261218a"></script>
+<script src="js/rpm/approval.js?v=20261218a"></script>
+<script src="js/athleticService.js?v=20261218a"></script>
 <script type="module">
   window.loadSprintView = () => import('./src/neucore/simulation/SprintView.js');
 </script>
@@ -4255,11 +4204,21 @@ const UI = {
 
   goTab(tabRowId, panelId) {
     const row = document.getElementById(tabRowId);
-    if (row) row.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === panelId));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === panelId));
+    if (row) row.querySelectorAll('.tab-btn').forEach(b => { const on = b.dataset.tab === panelId; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    // Only this tab area's panels: toggling every .tab-panel in the page blanked the New Session panels after visiting Community.
+    const scope = (row && row.closest('.section')) || document;
+    scope.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === panelId));
+    // A scrolling tab row: keep the tab that was just chosen on screen.
+    const shown = row && row.querySelector('.tab-btn.active');
+    if (shown && shown.scrollIntoView) shown.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     // New Session — Reactive Graph tab boots the builder (also fires via the Next button)
     if (tabRowId === 'session-tabs' && panelId === 'tab-graph' && typeof RPMGraphBuilder !== 'undefined') {
       RPMGraphBuilder.init();
+    }
+    // The Sprint tab mounts only while it is the active tab, so it must be refreshed here too: the tab-level Next button
+    // reaches it through goTab and never took the click path that refreshed it, which left the tab empty.
+    if (tabRowId === 'session-tabs' && panelId === 'tab-sprint' && typeof Dashboard !== 'undefined') {
+      Dashboard.refreshSprintView();
     }
   },
 
@@ -4419,6 +4378,7 @@ document.addEventListener('DOMContentLoaded', () => {
     row.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         UI.goTab(row.id, btn.dataset.tab);
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // rows without an id (athletic wizard, telemetry) too
         // Community sub-tabs: lazy-render the selected panel
         if (row.id === 'community-tabs' && typeof CommunityUI !== 'undefined') {
           const tabFnMap = {

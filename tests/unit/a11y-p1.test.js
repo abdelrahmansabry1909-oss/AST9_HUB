@@ -5,13 +5,16 @@ import { readFileSync, readdirSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const html = read('app.html');
 const premium = read('css/neucore-premium.css');
-const bright = 'body.nc-bright:not(.nc-client)';
+const brightTokens = 'body.nc-bright:not(.nc-client)';                       // the token blocks keep their own two-selector form
+const bright = 'body.nc-bright:is(:not(.nc-client), .nc-client-light)';      // every component rule (same specificity, now also Light clients)
 
 function rules(css) {
   return [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map((match) => ({ selector: match[1].trim(), declarations: match[2] }));
 }
 
+// Splits a selector list on top-level commas only, so :is(:not(.nc-client), .nc-client-light) stays in one piece.
+const splitTop = (sel) => { const parts = []; let depth = 0, cur = ''; for (const ch of sel) { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts; };
 function luminance(hex) {
   const channels = hex.replace('#', '').match(/../g).map((channel) => {
     const srgb = parseInt(channel, 16) / 255;
@@ -23,7 +26,8 @@ function luminance(hex) {
 for (const [file, count] of [['neucore-premium.css', 2], ['neucore-design-system.css', 1]]) {
   test(`${file}: every light muted token meets AA on all three light surfaces`, () => {
     const muted = rules(read(`css/${file}`))
-      .filter((rule) => rule.selector === bright)
+      // The token blocks now also serve a client who chose the Light view (docs/CLIENT_LIGHT_THEME_PLAN.md).
+      .filter((rule) => rule.selector === brightTokens || rule.selector.replace(/\r\n/g, '\n') === `${brightTokens},\nbody.nc-bright.nc-client.nc-client-light`)
       .flatMap((rule) => [...rule.declarations.matchAll(/--(?:nc-text-muted|text-tertiary)\s*:\s*(#[\da-f]{6})\s*;/gi)]);
     assert.equal(muted.length, count * 2, 'must inspect every light token and legacy alias');
     for (const [, color] of muted) {
@@ -55,7 +59,7 @@ test('shared accent text has a bright-only ink override', () => {
     '.nc-quickstart-steps .step-badge', '.nc-schedule-item .time', '.badge-info',
     '.sidebar .user-card #notif-bell.logout-icon'
   ]) {
-    const override = rules(premium).find((rule) => rule.selector.split(',')
+    const override = rules(premium).find((rule) => splitTop(rule.selector)
       .some((part) => part.trim() === `${bright} ${selector}`));
     assert.ok(override, selector);
     assert.match(override.declarations, /(?:^|;)\s*color:\s*var\(--nc-indigo-ink\)/);
@@ -99,9 +103,9 @@ test('every important bright outline reset has a later equally specific keyboard
   const resets = parsed.filter((rule) => /outline:\s*(?:none|0)\s*!important/.test(rule.declarations));
   assert.ok(resets.length > 0);
   for (const reset of resets) {
-    for (const selector of reset.selector.split(',').map((part) => part.trim())) {
+    for (const selector of splitTop(reset.selector).map((part) => part.trim())) {
       const focused = selector.replace(/:focus(?:-visible)?/g, '') + ':focus-visible';
-      const ring = parsed.findLast((rule) => rule.selector.split(',').some((part) => part.trim() === focused));
+      const ring = parsed.findLast((rule) => splitTop(rule.selector).some((part) => part.trim() === focused));
       assert.ok(ring, focused);
       assert.ok(parsed.indexOf(ring) > parsed.indexOf(reset), focused);
       assert.match(ring.declarations, /outline:\s*2px solid var\(--nc-indigo-ink\)\s*!important/);

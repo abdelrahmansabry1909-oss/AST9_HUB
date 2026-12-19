@@ -52,10 +52,31 @@ const JOINT_FRAG = `
   uniform vec3  hotspotColor;
   uniform float painScale;
   uniform float hoverIntensity;
+  uniform float studio;
+  uniform float calm;
   varying vec3  vNormal;
   varying vec3  vPosition;
   void main() {
     vec3 viewDir  = normalize(-vPosition);
+    if (studio > 0.5) {
+      // Ring + centre dot over a pale lens. A scored joint reads by colour AND weight:
+      // the ring darkens so it holds on bone, the dot and lens grow with the score,
+      // and a high score breathes slowly. An unscored joint stays calm.
+      float e     = 1.0 - max(dot(viewDir, vNormal), 0.0);
+      float p     = clamp(painScale / 10.0, 0.0, 1.0);
+      float h     = hoverIntensity;
+      float ring  = smoothstep(0.50, 0.60, e) * (1.0 - smoothstep(0.80, 0.92, e));
+      float dotc  = 1.0 - smoothstep(0.04, 0.20 + 0.16 * p, e);
+      float lens  = (1.0 - smoothstep(0.52, 0.62, e)) * (0.55 + 0.30 * p + 0.15 * h);
+      float ink   = clamp(ring + dotc, 0.0, 1.0);
+      vec3  inkC  = painScale > 0.0 ? hotspotColor * 0.72 : hotspotColor;
+      vec3  lensC = mix(vec3(1.0), hotspotColor, p * 0.55);
+      vec3  c     = mix(lensC, inkC, ink);
+      float beat  = (p > 0.65 && calm < 0.5) ? 0.88 + 0.12 * sin(time * 4.0) : 1.0;   // no pulse for reduced motion
+      float a     = clamp(max(lens, ink) * beat, 0.0, 0.97);
+      gl_FragColor = vec4(c, a);
+      return;
+    }
     float rim     = pow(1.0 - max(dot(viewDir, vNormal), 0.0), 1.5);
     float pulse   = sin(time * 6.0 + painScale) * 0.5 + 0.5;
     float base    = mix(0.4, 1.0, painScale / 10.0);
@@ -92,6 +113,8 @@ export function createJointMaterial() {
       hotspotColor:   { value: NEUCORE_PALETTE.jointDefault.clone() },
       painScale:      { value: 0 },
       hoverIntensity: { value: 0 },
+      studio:         { value: 0 },
+      calm:           { value: 0 },
     },
     vertexShader:   VERT,
     fragmentShader: JOINT_FRAG,

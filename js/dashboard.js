@@ -59,6 +59,19 @@ const Dashboard = (() => {
       role === 'client' ? 'nc-client' : role === 'admin' ? 'nc-admin' : 'nc-coach'
     );
 
+    // Desktop rail: it expands on :hover or :focus-within. A mouse click leaves focus on the clicked item, so :focus-within kept the
+    // drawer open after the pointer had left. Release focus after a pointer click; a keyboard activation (click detail 0) keeps it,
+    // so Tab and Enter users still get the expanded drawer.
+    const railEl = document.getElementById('sidebar');
+    if (railEl && !railEl.dataset.railBlur) {
+      railEl.dataset.railBlur = '1';
+      railEl.addEventListener('click', (e) => {
+        if (e.detail === 0) return;
+        const item = e.target.closest('.nav-item, .nc-service-btn');
+        if (item) item.blur();
+      });
+    }
+
     // Wordmark
     document.getElementById('sb-avatar-char').textContent = (p?.full_name || p?.email || '?')[0].toUpperCase();
     document.getElementById('sb-user-name').textContent = p?.full_name || p?.email || '–';
@@ -388,17 +401,11 @@ const Dashboard = (() => {
     const pill = (typeof SubscriptionService !== 'undefined')
       ? SubscriptionService.formatPill(state)
       : { label: state.effective_status, tone: 'gray' };
-    const toneStyles = {
-      teal:  'background:rgba(20,184,166,.14);color:var(--nc-teal,#14b8a6);border:1px solid rgba(20,184,166,.35)',
-      amber: 'background:rgba(245,158,11,.14);color:#f59e0b;border:1px solid rgba(245,158,11,.35)',
-      rose:  'background:rgba(244,63,94,.14);color:#f43f5e;border:1px solid rgba(244,63,94,.35)',
-      gray:  'background:rgba(148,163,184,.10);color:#94a3b8;border:1px solid rgba(148,163,184,.25)',
-    };
+    const toneClass = { teal: 'nc-tone--teal', amber: 'nc-tone--amber', rose: 'nc-tone--rose', gray: 'nc-tone--gray' };
     host.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
-                     font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
-                     ${toneStyles[pill.tone] || toneStyles.gray}">
+        <span class="nc-tone ${toneClass[pill.tone] || toneClass.gray}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+                     font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">
           <span style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7"></span>
           ${pill.label}
         </span>
@@ -408,7 +415,7 @@ const Dashboard = (() => {
         <div><b style="color:var(--text-primary)">Start:</b> ${state.start_date || '—'}</div>
         <div><b style="color:var(--text-primary)">Ends:</b> ${state.end_date || '—'}</div>
         ${state.effective_status === 'grace' ? `
-          <div style="color:#f43f5e"><b>Grace until:</b> ${state.grace_until || '—'} (${state.grace_days_left} day(s) left)</div>` : ''}
+          <div style="color:var(--rose)"><b>Grace until:</b> ${state.grace_until || '—'} (${state.grace_days_left} day(s) left)</div>` : ''}
         ${state.effective_status === 'active' && state.days_remaining != null ? `
           <div><b style="color:var(--text-primary)">Days remaining:</b> ${state.days_remaining}</div>` : ''}
       </div>`;
@@ -493,7 +500,7 @@ const Dashboard = (() => {
     const { id, name } = _activeSessionClient();
     if (!id) {
       host.innerHTML = `
-        <div style="color:#FCA5A5;font-weight:500;margin-bottom:6px">⚠ No active client session.</div>
+        <div style="color:var(--rose-700);font-weight:500;margin-bottom:6px">⚠ No active client session.</div>
         <div style="color:var(--text-secondary);font-size:12px;margin-bottom:10px">
           Please start a client session first.
         </div>
@@ -758,12 +765,12 @@ Injury History: ${_gv('ns-injury')||'None'}
 🔹 SUBJECTIVE: ${_gv('ns-subjective')||'None provided'}
 
 🔹 OBJECTIVE ASSESSMENT:
-Toe Touch: ${_gv('ns-toetouch')||'–'} | Ankle Mobility: ${_gv('ns-ankle-mob')||'–'} | Pronation/Supination: ${_gv('ns-pronsup')||'–'}
+Toe Touch (0-3, -1 = pain): ${_gv('ns-toetouch-score')||'–'} | Ankle DF: L(${_gv('ns-ankle-df-l')||'–'}) R(${_gv('ns-ankle-df-r')||'–'}) | Pronation: L(${_gv('ns-pronation-l')||'–'}) R(${_gv('ns-pronation-r')||'–'}) | Supination: L(${_gv('ns-supination-l')||'–'}) R(${_gv('ns-supination-r')||'–'})
 Tibia IR: L(${_gv('ns-tib-ir-l')||'–'}) R(${_gv('ns-tib-ir-r')||'–'})
 Hip — IR: L(${_gv('ns-hip-ir-l')||'–'}) R(${_gv('ns-hip-ir-r')||'–'}) | ER: L(${_gv('ns-hip-er-l')||'–'}) R(${_gv('ns-hip-er-r')||'–'}) | Flex: L(${_gv('ns-hip-flex-l')||'–'}) R(${_gv('ns-hip-flex-r')||'–'}) | Ext: L(${_gv('ns-hip-ext-l')||'–'}) R(${_gv('ns-hip-ext-r')||'–'}) | Abd: L(${_gv('ns-hip-abd-l')||'–'}) R(${_gv('ns-hip-abd-r')||'–'})
-Spine — Flex: ${_gv('ns-sp-flex')||'–'} | Ext: ${_gv('ns-sp-ext')||'–'} | Lat Flex: L(${_gv('ns-sp-lfl')||'–'}) R(${_gv('ns-sp-lfr')||'–'}) | Rotation: L(${_gv('ns-sp-rotl')||'–'}) R(${_gv('ns-sp-rotr')||'–'})
+Spine — Lumbar Flex: ${_gv('ns-lumb-flex')||'–'} | Lumbar Ext: ${_gv('ns-lumb-ext')||'–'} | Thoracic Flex: ${_gv('ns-thor-flex')||'–'} | Thoracic Ext: ${_gv('ns-thor-ext')||'–'} | Thoracic Rotation: L(${_gv('ns-thor-rot-l')||'–'}) R(${_gv('ns-thor-rot-r')||'–'})
 Shoulder — Flex: L(${_gv('ns-sh-flex-l')||'–'}) R(${_gv('ns-sh-flex-r')||'–'}) | Ext: L(${_gv('ns-sh-ext-l')||'–'}) R(${_gv('ns-sh-ext-r')||'–'}) | IR: L(${_gv('ns-sh-ir-l')||'–'}) R(${_gv('ns-sh-ir-r')||'–'}) | ER: L(${_gv('ns-sh-er-l')||'–'}) R(${_gv('ns-sh-er-r')||'–'})
-Load Tolerance: ${_gv('ns-load')||'–'}
+Load Tolerance (0-3): SL Squat L(${_gv('ns-sl-squat-l')||'–'}) R(${_gv('ns-sl-squat-r')||'–'}) | SL RDL L(${_gv('ns-sl-rdl-l')||'–'}) R(${_gv('ns-sl-rdl-r')||'–'}) | OH Squat: ${_gv('ns-oh-squat')||'–'}
 
 🔹 TASKS: Pattern Recognition → Gait Phase Analysis → Breathing Analysis → Root Cause Chain (Foot→Tibia→Hip→Pelvis→Spine→Shoulder) → Phase Classification
 
@@ -956,6 +963,7 @@ Keep output clean, structured, and professionally precise.`;
       // generated before the save had even been attempted — and a failed save
       // looked exactly like a successful one (ISSUE_LOG #29).
       const saved = await _saveToSupabase(activeClientId, scores, program, aiText, gait, assessment);
+      if (saved?.ok) _nsMarkSaved();
 
       // Reliability Sweep / Priority B — honest toasts. Program is
       // always "generated" (engines + JSON are local), but if the
@@ -1244,10 +1252,12 @@ Keep output clean, structured, and professionally precise.`;
       });
 
       if (gaitErr) return fail('gait assessment', gaitErr);
-      // Body map state
+      // Body map state: the per-joint pain, location and angles the coach recorded on the body map. They used to be
+      // dropped here ({}), so they vanished when the page closed. The 3D layer (src/main.js) hands over a tidied copy.
+      const jointData = typeof window.NeuCoreJointData === 'function' ? window.NeuCoreJointData() : {};
       const { error: bodyMapErr } = await sb.from('body_map_states').insert({
         client_id: clientId, assessment_id: aRow.id,
-        joint_data: {}, animation_state: 'idle',
+        joint_data: jointData, animation_state: 'idle',
       });
       if (bodyMapErr) return fail('body map', bodyMapErr);
 
@@ -1409,7 +1419,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
       `;
     } catch (e) {
       el.innerHTML = `
-        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#f87171; font-size:13px; text-align:center;">
+        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:color-mix(in srgb,var(--rose) 10%,transparent); border:1px solid color-mix(in srgb,var(--rose) 25%,transparent); color:var(--rose); font-size:13px; text-align:center;">
           Could not load Program Workspace. Please refresh and try again.
         </div>
       `;
@@ -1631,7 +1641,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
       `;
     } catch (e) {
       el.innerHTML = `
-        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#f87171; font-size:13px; text-align:center;">
+        <div class="alert alert-error" style="padding:16px; border-radius:8px; background:color-mix(in srgb,var(--rose) 10%,transparent); border:1px solid color-mix(in srgb,var(--rose) 25%,transparent); color:var(--rose); font-size:13px; text-align:center;">
           Could not load Program Workspace. Please refresh and try again.
         </div>
       `;
@@ -1944,6 +1954,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
         const el = document.getElementById(id);
         if (!el) return;
         const placeholder = el.options[0];
+        const keep = el.value;   // rebuilding the list used to wipe the coach's current pick (Phase Upgrade, Add Client)
         el.innerHTML = '';
         if (placeholder) el.appendChild(placeholder);
         data.forEach(c => {
@@ -1953,6 +1964,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
           opt.dataset.phase = c.current_phase || 'Phase 1';
           el.appendChild(opt);
         });
+        if (keep && [...el.options].some(o => o.value === keep)) el.value = keep;
       });
 
       // Coach dropdown for Add Client — admin-only (BUG 4). A coach never picks
@@ -2001,10 +2013,76 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
     }
   }
 
-  function fillClientFromSelect() {
-    refreshSprintView();
+  // "+ Session" on the Clients list. It used to fill only the name and phase, so the wizard, the transcript assistant and
+  // the Reactive Graph did not know which client was open. This picks the client in the dropdown and takes the same
+  // path as choosing them by hand.
+  async function startSessionFor(clientId, name, phase) {
+    showSection('new-session');
+    const picked = () => {
+      const sel = document.getElementById('ns-client-select');
+      if (!sel || ![...sel.options].some(o => o.value === clientId)) return false;
+      sel.value = clientId;
+      fillClientFromSelect();
+      return true;
+    };
+    if (picked()) return;
+    await _populateClientSelects();          // the list may not have loaded yet
+    if (picked()) return;
+    const nameEl = document.getElementById('ns-name');
+    const phaseEl = document.getElementById('ns-phase');
+    if (nameEl) nameEl.value = name || '';
+    if (phaseEl) phaseEl.value = phase || 'Phase 1';
+  }
+  // ── Unsaved Objective entries ──────────────────────────────────
+  // The Objective form is stored only when the coach presses Generate. Switching client kept the previous client's numbers
+  // in the form, and closing the tab dropped anything typed. "Dirty" means: differs from the form's own defaults, or from
+  // the values at the last successful save. Nothing is stored anywhere new.
+  const _NS_AUTOFILLED = new Set(['ns-client-select', 'ns-name', 'ns-phase']);
+  let _nsBaseline = null;       // null = compare with the form's defaults
+  let _nsActiveClient = '';     // the client the form currently belongs to
+  const _nsFields = () => [...document.querySelectorAll('#section-new-session [id^="ns-"]')]
+    .filter(el => !_NS_AUTOFILLED.has(el.id) && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName));
+  const _nsIsToggle = (el) => el.type === 'checkbox' || el.type === 'radio';
+  const _nsDefaultOf = (el) => {
+    if (_nsIsToggle(el)) return String(el.defaultChecked);
+    if (el.tagName === 'SELECT') return (el.querySelector('option[selected]') || el.options[0] || {}).value ?? '';
+    return el.defaultValue;
+  };
+  const _nsSnapshot = () => JSON.stringify(_nsFields().map(el => [el.id, _nsIsToggle(el) ? String(el.checked) : el.value]));
+  const _nsDefaultSnapshot = () => JSON.stringify(_nsFields().map(el => [el.id, _nsDefaultOf(el)]));
+  const _nsIsDirty = () => _nsSnapshot() !== (_nsBaseline ?? _nsDefaultSnapshot());
+  const _nsMarkSaved = () => { _nsBaseline = _nsSnapshot(); };
+  function _nsClear() {
+    _nsFields().forEach(el => {
+      if (_nsIsToggle(el)) el.checked = el.defaultChecked; else el.value = _nsDefaultOf(el);
+      el.dispatchEvent(new Event('input', { bubbles: true }));   // lets the body map and scores follow the cleared form
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    window.NeuCoreResetJoints?.();
+    _nsBaseline = null;
+  }
+  window.addEventListener('beforeunload', (e) => {
+    if (_nsIsDirty()) { e.preventDefault(); e.returnValue = ''; }
+  });
+  async function fillClientFromSelect() {
     const sel = document.getElementById('ns-client-select');
     if (!sel) return;
+    const next = sel.value || '';
+    if (next !== _nsActiveClient) {
+      if (_nsIsDirty()) {
+        const ok = await askConfirm({
+          title: 'Switch client?',
+          message: 'This assessment has entries that are not saved yet. Switching to another client clears them.\n\nPress Generate first if you want to keep them.',
+          confirmLabel: 'Clear and switch',
+          cancelLabel: 'Stay on this client',
+          danger: true,
+        });
+        if (!ok) { sel.value = _nsActiveClient; return; }
+      }
+      _nsClear();
+      _nsActiveClient = next;
+    }
+    refreshSprintView();
     const opt = sel.options[sel.selectedIndex];
     if (opt?.dataset?.phase) {
       const nameEl = document.getElementById('ns-name');
@@ -2311,7 +2389,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
     refreshAfterRosterChange,
     generateProgram, buildManualProgram, previewWeb, renderProgramsList,
     exportProfessionalPDF,
-    fillClientFromSelect,
+    fillClientFromSelect, startSessionFor,
     openClientInfoTab,
     submitPhaseUpgrade, showCelebration, closeCelebration,
     openModal, closeModal, askText, askConfirm, calcSubEndDate,
