@@ -21,11 +21,9 @@ test('rest over: a banner that stays until tapped, a Web Audio beep started insi
   assert.match(src, /if \(s\.running\) \{ hideOver\(\);/);   // a new rest clears the old banner
 });
 
-test('the Workout page has its own Form check entry, shown only where the camera is supported', () => {
-  const src = read('js/clientTrain.js');
-  assert.match(src, /id="ct-formcheck"/);
-  assert.match(src, /FormCheck\.supports\(\)/);
-  assert.match(src, /FormCheck\.open\(/);
+test('the Workout page has no Form check button: the camera lives only inside each exercise of the workout', () => {
+  assert.ok(!read('js/clientTrain.js').includes('ct-formcheck'));
+  assert.match(read('js/clientProgram.js'), /FormCheck\.open\(/);
 });
 
 test('Body load map: a still figure with result boxes, real numbers only, theme tokens only', () => {

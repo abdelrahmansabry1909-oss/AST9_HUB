@@ -329,6 +329,10 @@ button { font: inherit; }
 }
 .nav-panel a:last-of-type { border-bottom: 0; }
 .nav-panel .btn { width: 100%; margin-top: 16px; }
+/* The phone menu holds only the two ways in. A `.nav-panel a` rule sets link colour, which washed out the button text: keep the button text colours. */
+.nav-panel .nav-panel-signin, .nav-panel .nav-panel-signup { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 10px; border-bottom: 0; font-size: 16px; font-weight: 600; }
+.nav-panel .nav-panel-signin { margin-top: 0; background: transparent; color: var(--on-dark); border: 1px solid var(--line-dark); }
+.nav-panel .nav-panel-signup { color: #06231A; }
 
 /* ═══ HERO ══════════════════════════════════════════════════
    Measured against the 1195 × 746 reference. Left content sits at
@@ -668,8 +672,8 @@ button { font: inherit; }
   .holo-stage::before {
     content: ''; display: block; width: 100%; max-width: 360px; aspect-ratio: 2 / 3; grid-area: 1 / 1;
     background: url('../assets/landing/movement-intelligence.jpg') 48.1% 74.3% / 360% auto no-repeat;
-    -webkit-mask-image: radial-gradient(ellipse 72% 66% at 50% 52%, #000 60%, transparent 100%);
-    mask-image: radial-gradient(ellipse 72% 66% at 50% 52%, #000 60%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 52%, #000 64%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 62% at 50% 52%, #000 64%, transparent 100%);
   }
 }
 @media (prefers-reduced-motion: reduce) { .holo-3d { transition: none; } }

@@ -2,13 +2,13 @@
 
 ## Summary
 
-The repository contains **76** forward migrations. By the
+The repository contains **77** forward migrations. By the
 `<version>_<name>.sql` / `<version>_<name>_down.sql` naming convention,
-**41 are paired** and **35 lack a paired down-file**.
+**42 are paired** and **35 lack a paired down-file**.
 
 Rollback files are split across two directories:
 `supabase/rollbacks/` contains **19** files, and
-`supabase/migrations/rollbacks/` contains **22** files. There are **0 orphan**
+`supabase/migrations/rollbacks/` contains **23** files. There are **0 orphan**
 rollback files and **0 duplicate** rollback files across the two directories.
 The directory ranges interleave, so the split follows no rule; the inventory
 must be consulted for the location of a specific rollback.
@@ -114,3 +114,4 @@ verification.
 | `20261213000000_advisor_function_followups.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **APPLIED TO PRODUCTION 2026-12-13** (owner-approved; one atomic `execute_sql` block that asserted the new body's hash and the unchanged grants, version pinned by hand). Replaces `ensure_subscription_notifications(uuid)` in place to add a caller check (the client, an admin, or the assigned coach), and pins `search_path` on it and on `rpm_touch_updated_at()`. The rollback restores production's pre-migration body, verified equal by hash. Signature and ACL are unchanged. `notify()` is deliberately not changed here; see ISSUE_LOG #30. |
 | `20261213000100_revoke_notify_from_authenticated.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **APPLIED TO PRODUCTION 2026-12-13** (owner-approved; one atomic `execute_sql` block whose self-check ran the legitimate notification paths in a sub-transaction that always rolled back, version pinned by hand). Removes EXECUTE on `notify()` from `PUBLIC`, `anon` and `authenticated` and keeps `service_role`, because the function authorizes from a caller-supplied actor (ISSUE_LOG #30). The function body is unchanged. Changes the pinned ACL contract, so `tests/acl-expectations.json` and the fingerprint move in the same commit. The rollback reopens the hole and says so. Stacked on `20261213000000`. |
 | `20261214000000_recovery_evidence_gate.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **APPLIED TO PRODUCTION 2026-12-13** (owner-approved, after the null-safe frontend was live on GitHub Pages; one atomic `execute_sql` block that asserted the live definition's md5, the unchanged columns, grants, `security_invoker` and other columns, and that NULL appears only without training evidence, then pinned the version by hand; 8 of 8 clients now read NULL). Rehearsed first in a transaction that aborted (nothing persisted). Replaces `v_client_progression` so `recovery` is NULL when a client has no session started and none completed in the last 30 days (it used to read 100 for them), and `formula_version` moves 1.1 to 1.2. Every other column, the column order and types, grants and `security_invoker` are unchanged. `overall` still embeds the old recovery term, so an idle client still scores about 45. The rollback restores production's live definition (md5 52feac83a7241d58835e64db689a2bec). The null-safe display change in `js/progressionEngine.js` and `js/clientDashboard.js` shipped first (PR #253). |
+| `20261222000000_client_post_notify.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **NOT APPLIED TO PRODUCTION.** Adds an AFTER INSERT trigger on `client_posts` that writes one inbox notification each to the assigned coach and the admin, never the author. |
