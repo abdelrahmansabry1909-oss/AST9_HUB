@@ -226,6 +226,7 @@ export class ZoneDirector {
       const t = easeInOutCubic(Math.min((now - start) / TWEEN_MS, 1));
       controls.target.lerpVectors(fromTarget, toTarget, t);
       camera.position.lerpVectors(fromPos, toPos, t);
+      this.canvas.wake?.();   // studio draws at full rate while the camera flies
       this._tweenId = t < 1 ? requestAnimationFrame(step) : null;
     };
     // Tween-lifetime rAF: updates values only — BodyCanvas's existing loop renders.

@@ -67,14 +67,14 @@
            border:1px solid var(--nc-border,rgba(255,255,255,.08));box-shadow:var(--nc-shadow-card,0 8px 32px rgba(0,0,0,.4));padding:22px">
         <div style="display:flex;align-items:center;gap:16px">
           <div aria-hidden="true" style="flex:0 0 auto;width:60px;height:60px;border-radius:var(--nc-r-full,999px);
-               display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#052e2b;
-               background:linear-gradient(135deg,var(--nc-teal,#14B8A6),var(--nc-cyan,#67E8F9));
+               display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--nc-on-accent,#052e2b);
+               background:var(--nc-accent-gradient,linear-gradient(135deg,var(--nc-teal,#14B8A6),var(--nc-cyan,#67E8F9)));
                box-shadow:var(--nc-shadow-teal,0 0 40px rgba(20,184,166,.18))">${_esc(monogram)}</div>
           <div style="min-width:0">
             <div style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nc-text-muted,#64748B)">Your coach</div>
             <div style="font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--nc-text-primary,#F8FAFC);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_esc(name)}</div>
             <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
-              <span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:var(--nc-teal,#14B8A6);box-shadow:0 0 8px rgba(20,184,166,.8)"></span>
+              <span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:var(--nc-accent-fill,#14B8A6);box-shadow:0 0 8px rgba(20,184,166,.8)"></span>
               <span style="font-size:12px;color:var(--nc-text-secondary,#94A3B8)">Guiding your recovery</span>
             </div>
           </div>
@@ -189,16 +189,16 @@
       preview = `${latest.sender_id === uid ? 'You: ' : ''}${txt}`;
     }
     const unreadBadge = unread > 0
-      ? `<span style="flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--nc-teal,#14B8A6);
-           color:#052e2b;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">${unread > 99 ? '99+' : unread}</span>`
+      ? `<span style="flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--nc-accent-fill,#14B8A6);
+           color:var(--nc-on-accent,#052e2b);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">${unread > 99 ? '99+' : unread}</span>`
       : '';
     return `
       <div style="border-radius:var(--nc-r-xl,20px);background:var(--nc-bg-card,rgba(15,23,42,.7));
            border:1px solid var(--nc-border,rgba(255,255,255,.08));box-shadow:var(--nc-shadow-card,0 8px 32px rgba(0,0,0,.4));padding:16px">
         <div style="display:flex;align-items:center;gap:12px">
           <div aria-hidden="true" style="flex:0 0 auto;width:46px;height:46px;border-radius:var(--nc-r-full,999px);
-               display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#052e2b;
-               background:linear-gradient(135deg,var(--nc-teal,#14B8A6),var(--nc-cyan,#67E8F9))">${_esc(monogram)}</div>
+               display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:var(--nc-on-accent,#052e2b);
+               background:var(--nc-accent-gradient,linear-gradient(135deg,var(--nc-teal,#14B8A6),var(--nc-cyan,#67E8F9)))">${_esc(monogram)}</div>
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:8px">
               <span style="font-size:15px;font-weight:700;color:var(--nc-text-primary,#F8FAFC);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_esc(coachName)}</span>
@@ -208,8 +208,8 @@
           </div>
         </div>
         <button type="button" data-cc-open
-          style="margin-top:14px;width:100%;min-height:52px;border:0;border-radius:var(--nc-r-lg,16px);background:var(--nc-teal,#14B8A6);
-                 color:#052e2b;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+          style="margin-top:14px;width:100%;min-height:52px;border:0;border-radius:var(--nc-r-lg,16px);background:var(--nc-accent-fill,#14B8A6);
+                 color:var(--nc-on-accent,#052e2b);font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
                  box-shadow:var(--nc-shadow-teal,0 0 40px rgba(20,184,166,.18));-webkit-tap-highlight-color:transparent">
           <span>Open Conversation</span><span aria-hidden="true">→</span></button>
       </div>`;
@@ -248,8 +248,8 @@
             style="flex:0 0 auto;width:40px;height:40px;border-radius:var(--nc-r-full,999px);border:1px solid var(--nc-border,rgba(255,255,255,.12));
                    background:transparent;color:var(--nc-text-primary,#F8FAFC);font-size:16px;cursor:pointer;-webkit-tap-highlight-color:transparent">‹</button>
           <div aria-hidden="true" style="flex:0 0 auto;width:40px;height:40px;border-radius:var(--nc-r-full,999px);
-               display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#052e2b;
-               background:linear-gradient(135deg,var(--nc-teal,#14B8A6),var(--nc-cyan,#67E8F9))">${_esc(monogram)}</div>
+               display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:var(--nc-on-accent,#052e2b);
+               background:var(--nc-accent-gradient,linear-gradient(135deg,var(--nc-teal,#14B8A6),var(--nc-cyan,#67E8F9)))">${_esc(monogram)}</div>
           <div style="min-width:0">
             <div style="font-size:16px;font-weight:700;color:var(--nc-text-primary,#F8FAFC);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_esc(coachName)}</div>
             <div style="font-size:11px;color:var(--nc-text-secondary,#94A3B8)">Your recovery coach</div>
@@ -267,8 +267,8 @@
             style="flex:1;resize:none;padding:12px;font-size:14px;border-radius:var(--nc-r-lg,16px);
                    border:1px solid var(--nc-border,rgba(255,255,255,.12));background:var(--nc-fill-1);color:var(--nc-text-primary,#F8FAFC)"></textarea>
           <button type="button" data-cc-send
-            style="flex:0 0 auto;align-self:stretch;min-width:64px;border:0;border-radius:var(--nc-r-lg,16px);background:var(--nc-teal,#14B8A6);
-                   color:#052e2b;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent">Send</button>
+            style="flex:0 0 auto;align-self:stretch;min-width:64px;border:0;border-radius:var(--nc-r-lg,16px);background:var(--nc-accent-fill,#14B8A6);
+                   color:var(--nc-on-accent,#052e2b);font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent">Send</button>
         </div>
       </div>`;
 

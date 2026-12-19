@@ -406,14 +406,14 @@
         </div>
         <div class="nc-dgraph-editor-body" style="padding:18px 22px">
           <div class="nc-rpm-phase-field" style="margin-bottom:14px">
-            <label>Stage name <span style="color:var(--rose-400, #FB7185)">*</span></label>
+            <label>Stage name <span style="color:var(--rose)">*</span></label>
             <input id="nc-addphase-name" type="text" value="Phase ${next}" placeholder="e.g. Bridging the Gap"/>
-            <div class="nc-rpm-helper" id="nc-addphase-name-err" style="color:var(--rose-400, #FB7185);display:none">Stage name is required.</div>
+            <div class="nc-rpm-helper" id="nc-addphase-name-err" style="color:var(--rose);display:none">Stage name is required.</div>
           </div>
           <div class="nc-rpm-phase-field" style="margin-bottom:14px">
             <label>Estimated duration (weeks) — optional</label>
             <input id="nc-addphase-weeks" type="number" min="1" max="260" step="1" placeholder="e.g. 2 (leave blank for unscheduled)"/>
-            <div class="nc-rpm-helper" id="nc-addphase-weeks-err" style="color:var(--rose-400, #FB7185);display:none">Duration must be an integer between 1 and 260.</div>
+            <div class="nc-rpm-helper" id="nc-addphase-weeks-err" style="color:var(--rose);display:none">Duration must be an integer between 1 and 260.</div>
             <div class="nc-rpm-helper">Determines run length along the time axis. Unscheduled phases fall back to equal spacing.</div>
           </div>
           <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
@@ -538,7 +538,15 @@
     return { id, name };
   }
 
-  async function init() {
+  // The tab click and the Next button both call init(). Two overlapping runs raced to rebuild the same state, so a second
+  // call while one is running now waits for, and shares, the first.
+  let _initInFlight = null;
+  function init() {
+    if (_initInFlight) return _initInFlight;
+    _initInFlight = _initOnce().finally(() => { _initInFlight = null; });
+    return _initInFlight;
+  }
+  async function _initOnce() {
     const root = $('#graph-builder-root');
     if (!root) return;
     root.innerHTML = `<div class="nc-rpm-empty"><span class="nc-rpm-empty-icon">⫶</span><p>Loading…</p></div>`;
@@ -609,6 +617,7 @@
             <h3 id="rpm-ladder-title">Reactive Graph</h3>
             <span id="rpm-ladder-status"></span>
           </div>
+          <p class="nc-rpm-helper" id="rpm-ladder-basis" style="margin:0 0 10px">Built from the last <b>saved</b> Subjective and Objective assessments for ${escHtml(_clientName || 'this client')}. Entries typed in the form but not yet saved are not included.</p>
           <div id="rpm-ladder-host"></div>
         </main>
       </div>
@@ -641,7 +650,7 @@
 
       ${(!state.subjective || !state.objective) ? `
         <div class="nc-rpm-section nc-rpm-section-note">
-          <h4 style="color:var(--amber-400, #FBBF24)">◐ PARTIAL ASSESSMENT DATA</h4>
+          <h4 style="color:var(--amber)">◐ PARTIAL ASSESSMENT DATA</h4>
           <div style="font-size:13px;color:var(--text-secondary);line-height:1.55">
             ${!state.subjective ? 'No <b>subjective</b> assessment on file — End Goal won&rsquo;t pre-fill from a dream outcome.<br/>' : ''}
             ${!state.objective  ? 'No <b>objective</b> assessment on file — Entry Point won&rsquo;t include movement scores or flags.' : ''}
@@ -652,7 +661,7 @@
 
       ${state.lastError ? `
         <div class="nc-rpm-section nc-rpm-section-error">
-          <h4 style="color:var(--rose-400, #FB7185)">⚠ HEADS UP</h4>
+          <h4 style="color:var(--rose)">⚠ HEADS UP</h4>
           <div style="font-size:13px;color:var(--text-secondary);line-height:1.55">${escHtml(state.lastError)}</div>
           <div class="nc-rpm-helper">You can keep editing — graph saves automatically when you modify or generate.</div>
         </div>

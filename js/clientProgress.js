@@ -270,8 +270,8 @@
         return `
           <div style="display:flex;align-items:center;gap:12px;padding:11px 4px">
             <span style="flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-                         font-size:11px;font-weight:700;border:1px solid ${has ? 'rgba(45,212,191,.5)' : 'var(--nc-border,rgba(255,255,255,.1))'};
-                         color:${has ? '#2DD4BF' : 'var(--nc-text-muted,#64748B)'}">${z.ordinal}</span>
+                         font-size:11px;font-weight:700;border:1px solid ${has ? 'color-mix(in srgb,var(--nc-teal) 50%,transparent)' : 'var(--nc-border,rgba(255,255,255,.1))'};
+                         color:${has ? 'var(--nc-teal)' : 'var(--nc-text-muted,#64748B)'}">${z.ordinal}</span>
             <span style="flex:1;min-width:0">
               <span style="display:block;font-size:13.5px;font-weight:600;color:var(--nc-text-primary,#F8FAFC)">${_esc(z.label)}</span>
               <span style="display:block;font-size:11.5px;color:var(--nc-text-secondary,#94A3B8)">${_esc(z.story || '')}</span>
@@ -293,7 +293,7 @@
         <div style="font-size:13px;color:var(--nc-text-secondary,#94A3B8);line-height:1.5">A 3D view of where your body carries load now, and where your plan is taking it.</div>
         <button id="cp-holo-open" type="button"
           style="margin-top:14px;min-height:48px;padding:12px 22px;border:0;border-radius:var(--nc-r-full,999px);
-                 background:var(--nc-teal,#14B8A6);color:#052e2b;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent">
+                 background:var(--nc-accent-fill,#14B8A6);color:var(--nc-on-accent,#052e2b);font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent">
           View load map
         </button>
       </div>`;
@@ -316,7 +316,7 @@
     const tBtn = (st, label) => `<button type="button" data-st="${st}"
       style="flex:1;max-width:160px;min-height:44px;border-radius:var(--nc-r-full,999px);cursor:pointer;font-size:13px;font-weight:700;
              border:1px solid var(--nc-border,rgba(255,255,255,.12));-webkit-tap-highlight-color:transparent;
-             background:${st === state ? 'var(--nc-teal,#14B8A6)' : 'transparent'};color:${st === state ? '#052e2b' : 'var(--nc-text-secondary,#94A3B8)'}">${label}</button>`;
+             background:${st === state ? 'var(--nc-accent-fill,#14B8A6)' : 'transparent'};color:${st === state ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-secondary,#94A3B8)'}">${label}</button>`;
     ov.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px">
         <button id="cp-holo-back" type="button" style="min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--nc-text-primary,#F8FAFC);font-size:15px;font-weight:600;cursor:pointer">‹ Back</button>
@@ -352,8 +352,8 @@
       handle.setState(state);
       ov.querySelectorAll('[data-st]').forEach((x) => {
         const on = x.dataset.st === state;
-        x.style.background = on ? 'var(--nc-teal,#14B8A6)' : 'transparent';
-        x.style.color = on ? '#052e2b' : 'var(--nc-text-secondary,#94A3B8)';
+        x.style.background = on ? 'var(--nc-accent-fill,#14B8A6)' : 'transparent';
+        x.style.color = on ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-secondary,#94A3B8)';
       });
     }));
   }

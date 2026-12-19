@@ -107,6 +107,11 @@ const PHASE_ANALYSIS = {
   },
 };
 
+// Outline icons for the card headings (they were emoji, which render differently on every device).
+const ICON_WARN = '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>';
+const ICON_BOLT = '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>';
+const ICON_RISK = '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
+const _ico = (body) => `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${body}</svg>`;
 export function findWorstPhase(deficits) {
   if (!deficits?.length) return 'mid_stance';
   const scores = {};
@@ -195,11 +200,11 @@ export class PhaseAnalysisOverlay {
       opacity:0;transition:opacity 400ms ease;
     `;
     banner.innerHTML = `
-      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(0,212,255,0.5);margin-bottom:3px">
-        ⚠ Worst Phase Detected
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:rgba(125,225,255,0.85);margin-bottom:3px">
+        ${_ico(ICON_WARN)} Worst Phase Detected
       </div>
       <div style="font-size:15px;font-weight:600;color:#00D4FF;letter-spacing:.02em">${info.label}</div>
-      <div style="font-size:11px;color:rgba(200,240,255,0.55);margin-top:3px">${info.focus}</div>
+      <div style="font-size:11px;color:rgba(205,240,255,0.82);margin-top:3px">${info.focus}</div>
     `;
     this._overlayEl.appendChild(banner);
     requestAnimationFrame(() => { banner.style.opacity = '1'; });
@@ -341,8 +346,8 @@ export class PhaseAnalysisOverlay {
       const isLow  = delta < -8;
       const isHigh = delta > 10;
       const barColor = isLow ? '#FF2D78' : isHigh ? '#FACC15' : '#00FFF0';
-      const tag    = isLow ? `<span style="color:#FF2D78;font-size:9px">↓WEAK</span>`
-                   : isHigh ? `<span style="color:#FACC15;font-size:9px">↑OVER</span>` : '';
+      const tag    = isLow ? `<span style="color:#FF2D78;font-size:11px">↓WEAK</span>`
+                   : isHigh ? `<span style="color:#FACC15;font-size:11px">↑OVER</span>` : '';
 
       return `
         <div style="margin-bottom:8px">
@@ -354,7 +359,7 @@ export class PhaseAnalysisOverlay {
             <div style="position:absolute;height:100%;width:${norm}%;max-width:100%;background:rgba(0,212,255,0.2);border-radius:3px"></div>
             <div style="position:absolute;height:100%;width:${actual}%;max-width:100%;background:${barColor};border-radius:3px;opacity:0.9"></div>
           </div>
-          <div style="font-size:10px;color:rgba(120,180,210,0.5);margin-top:2px">norm ${norm}%</div>
+          <div style="font-size:11px;color:rgba(165,210,230,0.85);margin-top:2px">norm ${norm}%</div>
         </div>
       `;
     }).join('');
@@ -376,26 +381,26 @@ export class PhaseAnalysisOverlay {
         <div style="width:7px;height:7px;border-radius:50%;background:${color};flex-shrink:0;box-shadow:0 0 6px ${color}"></div>
         <div>
           <div style="font-size:12px;font-weight:600;color:rgba(210,245,255,0.95);line-height:1.2">${jInfo.title}</div>
-          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:rgba(0,212,255,0.4)">${phase.replace(/_/g,' ')}</div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:rgba(125,225,255,0.85)">${phase.replace(/_/g,' ')}</div>
         </div>
       </div>
 
-      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(0,212,255,0.4);margin-bottom:6px">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(125,225,255,0.85);margin-bottom:6px">
         Muscle Activation
       </div>
       ${muscleRows}
 
       ${comps.length ? `
         <div style="margin-top:8px;padding-top:7px;border-top:0.5px solid rgba(255,140,0,0.15)">
-          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,140,0,0.55);margin-bottom:4px">⚡ Compensation</div>
-          ${comps.map(c => `<div style="font-size:10px;color:rgba(255,200,100,0.72);padding:1px 0;line-height:1.4">→ ${c}</div>`).join('')}
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,170,70,0.92);margin-bottom:4px">${_ico(ICON_BOLT)} Compensation</div>
+          ${comps.map(c => `<div style="font-size:11px;color:rgba(255,210,130,0.92);padding:1px 0;line-height:1.4">→ ${c}</div>`).join('')}
         </div>
       ` : ''}
 
       ${risks.length ? `
         <div style="margin-top:7px;padding-top:7px;border-top:0.5px solid rgba(255,45,120,0.12)">
-          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,45,120,0.5);margin-bottom:4px">💥 Pain Risk</div>
-          ${risks.map(r => `<div style="font-size:10px;color:rgba(255,110,110,0.68);padding:1px 0;line-height:1.4">→ ${r}</div>`).join('')}
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,120,165,0.92);margin-bottom:4px">${_ico(ICON_RISK)} Pain Risk</div>
+          ${risks.map(r => `<div style="font-size:11px;color:rgba(255,140,140,0.92);padding:1px 0;line-height:1.4">→ ${r}</div>`).join('')}
         </div>
       ` : ''}
     `;
@@ -437,7 +442,7 @@ export class PhaseAnalysisOverlay {
             <div style="position:absolute;height:100%;width:${norm}%;max-width:100%;background:rgba(0,212,255,0.22);border-radius:4px"></div>
             <div style="position:absolute;height:100%;width:${actual}%;max-width:100%;background:${barColor};border-radius:4px;opacity:0.92"></div>
           </div>
-          <div style="font-size:11px;color:rgba(120,180,210,0.6);margin-top:4px">normative ${norm}% · Δ ${delta > 0 ? '+' : ''}${delta}%</div>
+          <div style="font-size:11px;color:rgba(165,210,230,0.85);margin-top:4px">normative ${norm}% · Δ ${delta > 0 ? '+' : ''}${delta}%</div>
         </div>
       `;
     }).join('');
@@ -477,29 +482,29 @@ export class PhaseAnalysisOverlay {
           <div style="width:12px;height:12px;border-radius:50%;background:${color};box-shadow:0 0 10px ${color}"></div>
           <div>
             <div style="font-family:'Hanken Grotesk','Inter',sans-serif;font-size:20px;font-weight:600;color:rgba(220,240,255,0.97);letter-spacing:-0.01em">${jInfo.title}</div>
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(120,180,210,0.6);margin-top:2px">${phase.replace(/_/g,' ')}</div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(165,210,230,0.85);margin-top:2px">${phase.replace(/_/g,' ')}</div>
           </div>
         </div>
         <button type="button" aria-label="Close" style="
           width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.12);
-          background:rgba(255,255,255,0.04);color:rgba(220,240,255,0.7);font-size:18px;cursor:pointer;
+          background:rgba(255,255,255,0.04);color:rgba(220,240,255,0.9);font-size:18px;cursor:pointer;
         ">✕</button>
       </div>
 
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(120,180,210,0.55);margin-bottom:12px">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(165,210,230,0.85);margin-bottom:12px">
         Muscle Activation — all measured fibres
       </div>
       ${muscleRows}
 
       ${comps.length ? `
         <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,140,0,0.18)">
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,140,0,0.65);margin-bottom:8px">⚡ Compensations</div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,170,70,0.92);margin-bottom:8px">${_ico(ICON_BOLT)} Compensations</div>
           ${comps.map(c => `<div style="font-size:13px;color:rgba(255,200,100,0.82);padding:3px 0;line-height:1.55">→ ${c}</div>`).join('')}
         </div>` : ''}
 
       ${risks.length ? `
         <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,45,120,0.18)">
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,45,120,0.65);margin-bottom:8px">💥 Future-risk pain pattern</div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,120,165,0.92);margin-bottom:8px">${_ico(ICON_RISK)} Future-risk pain pattern</div>
           ${risks.map(r => `<div style="font-size:13px;color:rgba(255,110,110,0.82);padding:3px 0;line-height:1.55">→ ${r}</div>`).join('')}
         </div>` : ''}
     `;

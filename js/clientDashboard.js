@@ -42,12 +42,7 @@ const ClientDashboard = (() => {
   }
 
   // ── Subscription pill (header, compact) ──
-  const PILL_TONE = {
-    teal:  'background:rgba(20,184,166,.14);color:#14B8A6;border:1px solid rgba(20,184,166,.35)',
-    amber: 'background:rgba(245,158,11,.14);color:#F59E0B;border:1px solid rgba(245,158,11,.35)',
-    rose:  'background:rgba(244,63,94,.14);color:#F5426C;border:1px solid rgba(244,63,94,.35)',
-    gray:  'background:rgba(148,163,184,.10);color:#94A3B8;border:1px solid rgba(148,163,184,.25)',
-  };
+  const PILL_TONE = { teal: 'nc-tone--teal', amber: 'nc-tone--amber', rose: 'nc-tone--rose', gray: 'nc-tone--gray' };   // shared classes in styles.css
   function _getState() {
     if (typeof Auth === 'undefined' || !Auth.getSubscriptionState) return null;
     return Auth.getSubscriptionState();
@@ -58,9 +53,9 @@ const ClientDashboard = (() => {
     const pill = (typeof SubscriptionService !== 'undefined')
       ? SubscriptionService.formatPill(state) : { label: 'Subscription', tone: 'gray' };
     const style = PILL_TONE[pill.tone] || PILL_TONE.gray;
-    return `<div title="Subscription status"
+    return `<div title="Subscription status" class="nc-tone ${style}"
       style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
-             font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;${style}">
+             font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase">
       <span style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7"></span>${_esc(pill.label)}</div>`;
   }
 
@@ -75,7 +70,7 @@ const ClientDashboard = (() => {
         <circle id="cd-dial-arc" cx="100" cy="100" r="${r}" fill="none" stroke="${color}" stroke-width="14"
                 stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}"
                 data-target="${off.toFixed(2)}"
-                style="transition:stroke-dashoffset 900ms cubic-bezier(0.16,1,0.3,1);filter:drop-shadow(0 0 10px ${color}66)"/>
+                style="transition:stroke-dashoffset 900ms cubic-bezier(0.16,1,0.3,1);filter:drop-shadow(0 0 10px color-mix(in srgb,${color} 40%,transparent))"/>
       </svg>`;
   }
 
@@ -141,7 +136,7 @@ const ClientDashboard = (() => {
     if (!el) return;
     const hasScore = row && row.recovery != null;
     const score = hasScore ? Math.round(Number(row.recovery)) : null;
-    const band  = hasScore ? _recoveryBand(score) : { color: '#67E8F9', word: 'Not yet', message: 'Your training balance appears after your first workout.' };
+    const band  = hasScore ? _recoveryBand(score) : { color: 'var(--nc-band-cyan,#67E8F9)', word: 'Not yet', message: 'Your training balance appears after your first workout.' };
     const stage = _journeyStage(profile?.current_phase);
 
     el.innerHTML = `
@@ -204,10 +199,10 @@ const ClientDashboard = (() => {
   }
 
   function _ctaButton({ label, sub, tone, tab, openProgram }) {
-    const bg = tone === 'primary' ? 'var(--nc-teal,#14B8A6)'
+    const bg = tone === 'primary' ? 'var(--nc-accent-fill,#14B8A6)'
              : tone === 'done'    ? 'rgba(20,184,166,.12)'
              : 'rgba(148,163,184,.10)';
-    const fg = tone === 'primary' ? '#052e2b' : 'var(--nc-text-primary,#F8FAFC)';
+    const fg = tone === 'primary' ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-primary,#F8FAFC)';
     const border = tone === 'primary' ? 'none' : '1px solid var(--nc-border,rgba(255,255,255,.08))';
     const subColor = tone === 'primary' ? 'rgba(5,46,43,.75)' : 'var(--nc-text-secondary,#94A3B8)';
     const icon = tone === 'done' ? '✓' : '→';
@@ -245,21 +240,21 @@ const ClientDashboard = (() => {
   // nothing) on error / no row so Today never breaks.
   const PULSE = {
     new:        { word: 'Getting started', color: 'var(--nc-cyan,#67E8F9)', action: { label: 'Begin your session',  tab: 'train', openProgram: true } },
-    on_track:   { word: 'On track',        color: 'var(--nc-teal,#14B8A6)', action: { label: 'Continue today',     tab: 'train', openProgram: true } },
+    on_track:   { word: 'On track',        color: 'var(--nc-accent-fill,#14B8A6)', action: { label: 'Continue today',     tab: 'train', openProgram: true } },
     slipping:   { word: 'Keep momentum',   color: 'var(--nc-gold,#D4AF37)', action: { label: 'Ease back in',       tab: 'train', openProgram: true } },
-    at_risk:    { word: 'Let’s reconnect', color: '#F59E0B',                action: { label: 'Start gently',       tab: 'train', openProgram: true } },
-    regressing: { word: 'Let’s check in',  color: '#5A9BD4',                action: { label: 'Message your coach', tab: 'coach' } },
+    at_risk:    { word: 'Let’s reconnect', color: 'var(--nc-band-amber,#F59E0B)',                action: { label: 'Start gently',       tab: 'train', openProgram: true } },
+    regressing: { word: 'Let’s check in',  color: 'var(--nc-band-blue,#5A9BD4)',                action: { label: 'Message your coach', tab: 'coach' } },
   };
 
   function _momentumChip(m) {
     const map = {
-      up:   { t: '↑ trending up', c: '#14B8A6', bg: 'rgba(20,184,166,.14)', bd: 'rgba(20,184,166,.30)' },
-      down: { t: '↓ easing',      c: '#F59E0B', bg: 'rgba(245,158,11,.14)', bd: 'rgba(245,158,11,.30)' },
-      flat: { t: 'steady',        c: '#94A3B8', bg: 'rgba(148,163,184,.10)', bd: 'rgba(148,163,184,.22)' },
+      up:   { t: '↑ trending up', cls: 'nc-tone--teal' },
+      down: { t: '↓ easing',      cls: 'nc-tone--amber' },
+      flat: { t: 'steady',        cls: 'nc-tone--gray' },
     };
     const x = map[m] || map.flat;
-    return `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
-            font-size:11px;font-weight:700;background:${x.bg};color:${x.c};border:1px solid ${x.bd}">${x.t}</span>`;
+    return `<span class="nc-tone ${x.cls}" style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
+            font-size:11px;font-weight:700">${x.t}</span>`;
   }
 
   // One plain-language reason — data-aware where it helps, never clinical.

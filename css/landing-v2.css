@@ -24,6 +24,7 @@
 
   /* Brand */
   --green:          #43D39B;   /* accent on dark */
+  --brand-core:     #14B8A6;   /* the teal of "Core" in the logo wordmark */
   --green-strong:   #35C990;
   --green-deep:     #0B4B34;   /* filled button on light */
   --green-deeper:   #073626;
@@ -260,15 +261,16 @@ button { font: inherit; }
   height: 65px;
 }
 
-.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: 0.055em; font-size: 13px; color: var(--on-dark); }
-.brand-mark {
-  width: 30px; height: 25px; border-radius: 7px;
-  background: var(--green);
-  color: #04120E;
-  display: grid; place-items: center;
-  font-weight: 800; font-size: 13px;
-  flex: none;
+/* NeuCore wordmark: the ribbon NC mark (an image, so it stays one cached file) plus live text in Sora, the logo's face.
+   "Core" is the logo's teal. The text is real, so it is selectable, crisp at any zoom, and the link's accessible name. */
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: 'Sora', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-weight: 700; font-size: 19px; letter-spacing: -0.025em; line-height: 1;
+  color: var(--on-dark);
 }
+.brand-mark { display: block; width: 38px; height: auto; aspect-ratio: 420 / 245; flex: none; }
+.brand-core { color: var(--brand-core); }
 
 .nav-links { display: flex; align-items: center; gap: 29px; margin: 0 auto; }
 .nav-link {
@@ -636,6 +638,22 @@ button { font: inherit; }
 
 .holo { display: grid; place-items: center; }
 .holo svg { width: 100%; max-width: 330px; height: auto; overflow: visible; }
+
+/* 3D skeleton hologram (src/landing-hologram.js). It fades in over the flat figure
+   in the same grid cell, so the section never changes height; the SVG is hidden
+   only once the canvas is on top, and stays as the fallback if WebGL or the
+   model is unavailable. The edge mask dissolves the canvas into the page.     */
+.holo > * { grid-area: 1 / 1; }
+.holo-3d {
+  width: 100%; max-width: 330px; aspect-ratio: 300 / 470;
+  opacity: 0; transition: opacity 400ms ease-out;
+  -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 52%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 70% 62% at 50% 52%, #000 58%, transparent 100%);
+}
+.holo-3d.is-ready { opacity: 1; }
+.holo-3d canvas { display: block; }
+.holo--3d svg { display: none; }
+@media (prefers-reduced-motion: reduce) { .holo-3d { transition: none; } }
 
 /* ── Live joint markers ─────────────────────────────────────
    Semantic aliases onto the existing palette. No new colour is
@@ -1189,6 +1207,8 @@ button { font: inherit; }
 /* Below the reference width the hero shell stops being asymmetric and the
    visual is allowed to shrink with the column. */
 @media (max-width: 1194px) {
+  /* The nav shell had padding 0 at every width, so below the desktop width the logo and the menu button sat on the screen edge. */
+  .nav-shell { padding-left: var(--pad); padding-right: var(--pad); }
   .hero-shell { padding-left: 40px; padding-right: 40px; }
   .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); gap: 48px; }
   .hero-visual { width: 100%; }
@@ -1229,6 +1249,12 @@ button { font: inherit; }
   .perf-stats { grid-template-columns: repeat(2, 1fr); gap: 16px; }
 }
 
+@media (max-width: 380px) {
+  /* The smallest phones: a slightly smaller logo keeps Sign In and the menu button on one line. */
+  .brand { font-size: 17px; gap: 8px; }
+  .brand-mark { width: 34px; }
+}
+
 @media (max-width: 560px) {
   /* Sign In stays visible at every width. It is the only way into the
      product, and hiding it behind a menu was a real launch blocker.
@@ -1239,6 +1265,7 @@ button { font: inherit; }
     font-size: 15px; font-weight: 600; color: var(--on-dark);
     display: inline-flex; align-items: center;
     min-height: 44px; padding: 0 8px;
+    white-space: nowrap; flex: none;      /* never wraps or shrinks: it is the way in */
   }
   .hero-actions .btn,
   .hero-actions .hero-btn { width: 100%; }

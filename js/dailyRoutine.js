@@ -49,7 +49,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const todayStr = () => new Date().toISOString().slice(0, 10);
-  const arcColor = (p) => (p === 100 ? '#4ade80' : p >= 60 ? '#60a5fa' : p > 0 ? '#f59e0b' : '#d1d5db');
+  const arcColor = (p) => (p === 100 ? 'var(--dr-good)' : p >= 60 ? 'var(--dr-open)' : p > 0 ? 'var(--dr-warn)' : 'var(--dr-line-strong)');
 
   // ── One-time stylesheet ───────────────────────────────────
   function injectCSS() {
@@ -57,67 +57,77 @@
     const el = document.createElement('style');
     el.id = 'dr-styles';
     el.textContent = `
+.dr-wrap,.dr-coach{
+  --dr-surface:var(--bg-surface);--dr-raised:var(--bg-raised);--dr-fill:var(--bg-hover);
+  --dr-line:var(--border-subtle);--dr-line-strong:var(--border-default);
+  --dr-ink:var(--text-primary);--dr-ink-2:var(--text-secondary);--dr-ink-3:var(--text-tertiary);
+  --dr-good:var(--emerald-700);--dr-good-text:var(--nc-teal);
+  --dr-good-tint:color-mix(in srgb,var(--emerald-700) 10%,transparent);--dr-good-line:color-mix(in srgb,var(--emerald-700) 30%,transparent);
+  --dr-open:var(--nc-teal);--dr-open-tint:color-mix(in srgb,var(--nc-teal) 8%,transparent);--dr-open-line:color-mix(in srgb,var(--nc-teal) 35%,transparent);
+  --dr-warn:var(--amber);--dr-bad:var(--rose);--dr-bad-tint:color-mix(in srgb,var(--rose) 16%,transparent);
+}
 .dr-wrap{font-family:Georgia,'Times New Roman',serif;display:flex;justify-content:center;padding:8px 4px 24px;}
-.dr-card{width:100%;max-width:440px;background:#fff;border-radius:24px;padding:26px 22px;
-  box-shadow:0 12px 40px rgba(0,0,0,.10);border:1px solid #eef1f4;}
+.dr-card{width:100%;max-width:440px;background:var(--dr-surface);border-radius:24px;padding:26px 22px;
+  box-shadow:0 12px 40px rgba(0,0,0,.10);border:1px solid var(--dr-line);}
 .dr-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
 .dr-title-row{display:flex;align-items:center;gap:8px;}
 .dr-title-icon{font-size:24px;}
-.dr-title{margin:0;font-size:22px;font-weight:700;color:#111827;letter-spacing:-.5px;}
-.dr-sub{margin:4px 0 0;font-size:11px;color:#9ca3af;letter-spacing:1.5px;text-transform:uppercase;font-family:system-ui,sans-serif;}
-.dr-bartrack{height:6px;background:#f3f4f6;border-radius:99px;overflow:hidden;margin-bottom:8px;}
+.dr-title{margin:0;font-size:22px;font-weight:700;color:var(--dr-ink);letter-spacing:-.5px;}
+.dr-sub{margin:4px 0 0;font-size:11px;color:var(--dr-ink-3);letter-spacing:1.5px;text-transform:uppercase;font-family:system-ui,sans-serif;}
+.dr-bartrack{height:6px;background:var(--dr-fill);border-radius:99px;overflow:hidden;margin-bottom:8px;}
 .dr-barfill{height:100%;border-radius:99px;transition:width .4s ease,background .4s ease;}
-.dr-count{font-size:12px;color:#9ca3af;margin:0 0 8px;font-family:system-ui,sans-serif;display:flex;align-items:center;gap:8px;}
-.dr-badge{background:#dcfce7;color:#16a34a;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600;}
+.dr-count{font-size:12px;color:var(--dr-ink-3);margin:0 0 8px;font-family:system-ui,sans-serif;display:flex;align-items:center;gap:8px;}
+.dr-badge{background:var(--dr-good-tint);color:var(--dr-good-text);font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600;}
 .dr-meta-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;font-family:system-ui,sans-serif;}
-.dr-chip{font-size:11px;background:#f3f4f6;color:#6b7280;padding:3px 10px;border-radius:99px;display:flex;gap:5px;align-items:center;}
-.dr-chip b{color:#374151;font-weight:600;}
+.dr-chip{font-size:11px;background:var(--dr-fill);color:var(--dr-ink-2);padding:3px 10px;border-radius:99px;display:flex;gap:5px;align-items:center;}
+.dr-chip b{color:var(--dr-ink);font-weight:600;}
 .dr-section{margin-bottom:22px;}
 .dr-sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
-.dr-sec-title{font-size:13px;font-weight:700;color:#374151;letter-spacing:.5px;margin:0;font-family:system-ui,sans-serif;}
-.dr-dur{font-size:11px;background:#f3f4f6;color:#6b7280;padding:2px 8px;border-radius:99px;font-family:system-ui,sans-serif;}
-.dr-goal{font-size:11px;color:#9ca3af;margin:0 0 12px;font-family:system-ui,sans-serif;font-style:italic;}
-.dr-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1.5px solid #e5e7eb;
-  background:#fafafa;user-select:none;cursor:pointer;transition:all .25s ease;}
-.dr-item.done{background:#f0fdf4;border-color:#bbf7d0;}
-.dr-item.open{border-bottom-left-radius:0;border-bottom-right-radius:0;border-color:#bfdbfe;}
+.dr-sec-title{font-size:13px;font-weight:700;color:var(--dr-ink);letter-spacing:.5px;margin:0;font-family:system-ui,sans-serif;}
+.dr-dur{font-size:11px;background:var(--dr-fill);color:var(--dr-ink-2);padding:2px 8px;border-radius:99px;font-family:system-ui,sans-serif;}
+.dr-goal{font-size:11px;color:var(--dr-ink-3);margin:0 0 12px;font-family:system-ui,sans-serif;font-style:italic;}
+.dr-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--dr-line-strong);
+  background:var(--dr-raised);user-select:none;cursor:pointer;transition:all .25s ease;}
+.dr-item.done{background:var(--dr-good-tint);border-color:var(--dr-good-line);}
+.dr-item.open{border-bottom-left-radius:0;border-bottom-right-radius:0;border-color:var(--dr-open-line);}
 .dr-item.pop{transform:scale(1.02);}
 .dr-emoji{font-size:18px;width:24px;text-align:center;flex-shrink:0;}
-.dr-label{font-size:15px;font-weight:500;display:block;color:#111827;transition:color .3s ease;}
-.dr-item.done .dr-label{color:#86efac;text-decoration:line-through;}
-.dr-metatag{font-size:11px;color:#9ca3af;font-family:system-ui,sans-serif;margin-top:2px;display:block;}
-.dr-chev{font-size:14px;color:#9ca3af;transition:transform .25s ease;flex-shrink:0;}
+.dr-label{font-size:15px;font-weight:500;display:block;color:var(--dr-ink);transition:color .3s ease;}
+.dr-item.done .dr-label{color:var(--dr-ink-2);text-decoration:line-through;}
+.dr-item.done .dr-metatag{color:var(--dr-ink-2);}
+.dr-metatag{font-size:11px;color:var(--dr-ink-3);font-family:system-ui,sans-serif;margin-top:2px;display:block;}
+.dr-chev{font-size:14px;color:var(--dr-ink-3);transition:transform .25s ease;flex-shrink:0;}
 .dr-chev.open{transform:rotate(180deg);}
-.dr-check{width:22px;height:22px;border-radius:50%;border:2px solid #d1d5db;background:#fff;display:flex;
+.dr-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--dr-line-strong);background:var(--dr-surface);display:flex;
   align-items:center;justify-content:center;flex-shrink:0;transition:all .25s ease;cursor:pointer;}
-.dr-check.done{background:#4ade80;border-color:#4ade80;}
-.dr-detail{border:1.5px solid #bfdbfe;border-top:none;border-bottom-left-radius:12px;border-bottom-right-radius:12px;padding:12px 16px;}
-.dr-detail.done{border-color:#bbf7d0;background:#f0fdf4;}
-.dr-detail.todo{background:#eff6ff;}
-.dr-detail-line{margin:5px 0;font-size:13px;color:#374151;font-family:system-ui,sans-serif;display:flex;gap:6px;line-height:1.5;}
-.dr-detail-dot{color:#60a5fa;font-weight:700;flex-shrink:0;}
+.dr-check.done{background:var(--dr-good);border-color:var(--dr-good);}
+.dr-detail{border:1.5px solid var(--dr-open-line);border-top:none;border-bottom-left-radius:12px;border-bottom-right-radius:12px;padding:12px 16px;}
+.dr-detail.done{border-color:var(--dr-good-line);background:var(--dr-good-tint);}
+.dr-detail.todo{background:var(--dr-open-tint);}
+.dr-detail-line{margin:5px 0;font-size:13px;color:var(--dr-ink);font-family:system-ui,sans-serif;display:flex;gap:6px;line-height:1.5;}
+.dr-detail-dot{color:var(--dr-open);font-weight:700;flex-shrink:0;}
 .dr-rowgap{margin-bottom:8px;}
-.dr-endfeel{font-size:12px;color:#6b7280;margin:10px 0 0;font-family:system-ui,sans-serif;}
-.dr-notes{background:#fafafa;border-radius:12px;padding:14px 16px;margin-bottom:16px;border:1.5px solid #f3f4f6;}
-.dr-notes-title{margin:0 0 8px;font-size:13px;font-weight:700;color:#374151;font-family:system-ui,sans-serif;}
-.dr-note{margin:4px 0;font-size:12px;color:#6b7280;font-family:system-ui,sans-serif;}
-.dr-reset{width:100%;padding:12px;background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:12px;
-  font-size:13px;color:#6b7280;font-family:system-ui,sans-serif;cursor:pointer;letter-spacing:.5px;}
-.dr-reset:hover{background:#f3f4f6;}
+.dr-endfeel{font-size:12px;color:var(--dr-ink-2);margin:10px 0 0;font-family:system-ui,sans-serif;}
+.dr-notes{background:var(--dr-raised);border-radius:12px;padding:14px 16px;margin-bottom:16px;border:1.5px solid var(--dr-fill);}
+.dr-notes-title{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--dr-ink);font-family:system-ui,sans-serif;}
+.dr-note{margin:4px 0;font-size:12px;color:var(--dr-ink-2);font-family:system-ui,sans-serif;}
+.dr-reset{width:100%;padding:12px;background:var(--dr-fill);border:1.5px solid var(--dr-line-strong);border-radius:12px;
+  font-size:13px;color:var(--dr-ink-2);font-family:system-ui,sans-serif;cursor:pointer;letter-spacing:.5px;}
+.dr-reset:hover{background:var(--dr-fill);}
 .dr-save{font-size:11px;font-family:system-ui,sans-serif;}
 /* Coach view */
 .dr-coach{font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;}
-.dr-coach-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:22px 24px;box-shadow:0 8px 28px rgba(0,0,0,.06);margin-bottom:16px;}
+.dr-coach-card{background:var(--dr-surface);border:1px solid var(--dr-line-strong);border-radius:16px;padding:22px 24px;box-shadow:0 8px 28px rgba(0,0,0,.06);margin-bottom:16px;}
 .dr-stat-row{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;}
-.dr-stat{flex:1;min-width:120px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:14px;text-align:center;}
-.dr-stat-val{font-size:26px;font-weight:700;color:#111827;}
-.dr-stat-lbl{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-top:3px;}
+.dr-stat{flex:1;min-width:120px;background:var(--dr-fill);border:1px solid var(--dr-line-strong);border-radius:12px;padding:14px;text-align:center;}
+.dr-stat-val{font-size:26px;font-weight:700;color:var(--dr-ink);}
+.dr-stat-lbl{font-size:11px;color:var(--dr-ink-2);text-transform:uppercase;letter-spacing:.06em;margin-top:3px;}
 .dr-heat{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
 .dr-heat-cell{width:20px;height:20px;border-radius:4px;border:1px solid rgba(0,0,0,.05);}
-.dr-heat-legend{display:flex;gap:14px;font-size:11px;color:#6b7280;margin-top:10px;align-items:center;flex-wrap:wrap;}
+.dr-heat-legend{display:flex;gap:14px;font-size:11px;color:var(--dr-ink-2);margin-top:10px;align-items:center;flex-wrap:wrap;}
 .dr-day-list{margin-top:14px;}
-.dr-day-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;}
-.dr-day-bar{flex:1;height:7px;background:#f1f5f9;border-radius:99px;overflow:hidden;}
+.dr-day-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--dr-fill);font-size:13px;}
+.dr-day-bar{flex:1;height:7px;background:var(--dr-fill);border-radius:99px;overflow:hidden;}
 .dr-day-bar-fill{height:100%;border-radius:99px;}
 `;
     document.head.appendChild(el);
@@ -219,7 +229,7 @@
     }
     if (!clientId) {
       host.innerHTML = `<div class="dr-wrap"><div class="dr-card">
-        <p style="font-family:system-ui;color:#6b7280;font-size:14px">Sign in to track your daily routine.</p>
+        <p style="font-family:system-ui;color:var(--dr-ink-2);font-size:14px">Sign in to track your daily routine.</p>
       </div></div>`;
       return;
     }
@@ -267,9 +277,9 @@
     function renderSaveState() {
       const el = host.querySelector('#dr-save');
       if (!el) return;
-      if (state.saving) { el.textContent = '• Saving…'; el.style.color = '#60a5fa'; }
-      else if (state.savedAt === 'error') { el.textContent = '• Save failed — please retry'; el.style.color = '#ef4444'; }
-      else if (state.savedAt) { el.textContent = '✓ Saved'; el.style.color = '#16a34a'; }
+      if (state.saving) { el.textContent = '• Saving…'; el.style.color = 'var(--dr-open)'; }
+      else if (state.savedAt === 'error') { el.textContent = '• Save failed — please retry'; el.style.color = 'var(--dr-bad)'; }
+      else if (state.savedAt) { el.textContent = '✓ Saved'; el.style.color = 'var(--dr-good-text)'; }
       else { el.textContent = ''; }
     }
 
@@ -309,7 +319,7 @@
                     <span class="dr-chev ${open ? 'open' : ''}">▾</span>
                     <div class="dr-check ${done ? 'done' : ''}" data-check="${task.id}" role="checkbox"
                          aria-checked="${done}" tabindex="0">
-                      ${done ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
+                      ${done ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="var(--dr-surface)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
                     </div>
                   </div>
                   ${open ? `
@@ -333,13 +343,13 @@
               <p class="dr-sub">Move. Breathe. Reset.</p>
             </div>
             <svg width="72" height="72" viewBox="0 0 72 72">
-              <circle cx="36" cy="36" r="${R}" fill="none" stroke="#e5e7eb" stroke-width="6"/>
+              <circle cx="36" cy="36" r="${R}" fill="none" stroke="var(--dr-line-strong)" stroke-width="6"/>
               <circle cx="36" cy="36" r="${R}" fill="none" stroke="${col}" stroke-width="6"
                 stroke-linecap="round" stroke-dasharray="${CIRC}"
                 stroke-dashoffset="${CIRC * (1 - percent / 100)}"
                 transform="rotate(-90 36 36)"
                 style="transition:stroke-dashoffset .5s ease,stroke .4s ease"/>
-              <text x="36" y="40" text-anchor="middle" style="font-size:14px;font-weight:700;fill:#111">${percent}%</text>
+              <text x="36" y="40" text-anchor="middle" style="font-size:14px;font-weight:700;fill:var(--dr-ink)">${percent}%</text>
             </svg>
           </div>
 
@@ -444,11 +454,11 @@
     host.innerHTML = `
       <div class="dr-coach">
         <div class="dr-coach-card">
-          <h2 style="margin:0 0 4px;font-size:18px;color:#111827">Daily Routine — Client Adherence</h2>
-          <p style="margin:0 0 14px;font-size:13px;color:#6b7280">
+          <h2 style="margin:0 0 4px;font-size:18px;color:var(--dr-ink)">Daily Routine — Client Adherence</h2>
+          <p style="margin:0 0 14px;font-size:13px;color:var(--dr-ink-2)">
             See which clients are completing their daily routine, and how consistently.
           </p>
-          <label style="font-size:12px;color:#6b7280;display:block;margin-bottom:6px">Select client</label>
+          <label style="font-size:12px;color:var(--dr-ink-2);display:block;margin-bottom:6px">Select client</label>
           <select id="dr-coach-client" class="form-input" style="max-width:340px">
             <option value="">— Choose a client —</option>
             ${clients.map((c) => `<option value="${esc(c.id)}">${esc(c.full_name || c.email)}</option>`).join('')}
@@ -463,12 +473,12 @@
     async function renderClient(clientId, name) {
       const detail = host.querySelector('#dr-coach-detail');
       if (!clientId) { detail.innerHTML = ''; return; }
-      detail.innerHTML = `<div class="dr-coach-card"><p style="color:#6b7280;font-size:13px">Loading adherence…</p></div>`;
+      detail.innerHTML = `<div class="dr-coach-card"><p style="color:var(--dr-ink-2);font-size:13px">Loading adherence…</p></div>`;
 
       let hist = [];
       try { hist = await historyFor(clientId, 30); }
       catch (e) {
-        detail.innerHTML = `<div class="dr-coach-card"><p style="color:#ef4444;font-size:13px">Could not load adherence: ${esc(e.message)}</p></div>`;
+        detail.innerHTML = `<div class="dr-coach-card"><p style="color:var(--dr-bad);font-size:13px">Could not load adherence: ${esc(e.message)}</p></div>`;
         return;
       }
 
@@ -483,8 +493,8 @@
       }
 
       const pctOf = (day) => day.log ? (day.log.percent || 0) : -1;   // -1 = no entry
-      const cellColor = (p) => p < 0 ? '#f1f5f9' : p === 0 ? '#fee2e2'
-        : p >= 100 ? '#4ade80' : p >= 60 ? '#60a5fa' : '#fbbf24';
+      const cellColor = (p) => p < 0 ? 'var(--dr-fill)' : p === 0 ? 'var(--dr-bad-tint)'
+        : p >= 100 ? 'var(--dr-good)' : p >= 60 ? 'var(--dr-open)' : 'var(--dr-warn)';
 
       // streak (consecutive most-recent days with >=60%)
       let streak = 0;
@@ -501,17 +511,17 @@
 
       detail.innerHTML = `
         <div class="dr-coach-card">
-          <h3 style="margin:0 0 2px;font-size:16px;color:#111827">${esc(name || 'Client')}</h3>
-          <p style="margin:0;font-size:12px;color:#9ca3af">Last 30 days</p>
+          <h3 style="margin:0 0 2px;font-size:16px;color:var(--dr-ink)">${esc(name || 'Client')}</h3>
+          <p style="margin:0;font-size:12px;color:var(--dr-ink-3)">Last 30 days</p>
 
           <div class="dr-stat-row">
-            <div class="dr-stat"><div class="dr-stat-val" style="color:#16a34a">${streak}</div><div class="dr-stat-lbl">Day Streak</div></div>
+            <div class="dr-stat"><div class="dr-stat-val" style="color:var(--dr-good-text)">${streak}</div><div class="dr-stat-lbl">Day Streak</div></div>
             <div class="dr-stat"><div class="dr-stat-val">${avg(last7)}%</div><div class="dr-stat-lbl">7-Day Avg</div></div>
             <div class="dr-stat"><div class="dr-stat-val">${avg(logged)}%</div><div class="dr-stat-lbl">30-Day Avg</div></div>
-            <div class="dr-stat"><div class="dr-stat-val">${activeDays}<span style="font-size:14px;color:#9ca3af">/30</span></div><div class="dr-stat-lbl">Active Days</div></div>
+            <div class="dr-stat"><div class="dr-stat-val">${activeDays}<span style="font-size:14px;color:var(--dr-ink-3)">/30</span></div><div class="dr-stat-lbl">Active Days</div></div>
           </div>
 
-          <div style="font-size:12px;color:#6b7280;margin:4px 0 6px;font-weight:600">30-Day Heatmap</div>
+          <div style="font-size:12px;color:var(--dr-ink-2);margin:4px 0 6px;font-weight:600">30-Day Heatmap</div>
           <div class="dr-heat">
             ${days.map((d) => {
               const p = pctOf(d);
@@ -521,28 +531,28 @@
             }).join('')}
           </div>
           <div class="dr-heat-legend">
-            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:#4ade80"></span> 100%</span>
-            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:#60a5fa"></span> 60–99%</span>
-            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:#fbbf24"></span> 1–59%</span>
-            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:#fee2e2"></span> 0%</span>
-            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:#f1f5f9"></span> No entry</span>
+            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:var(--dr-good)"></span> 100%</span>
+            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:var(--dr-open)"></span> 60–99%</span>
+            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:var(--dr-warn)"></span> 1–59%</span>
+            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:var(--dr-bad-tint)"></span> 0%</span>
+            <span><span class="dr-heat-cell" style="display:inline-block;width:12px;height:12px;vertical-align:-2px;background:var(--dr-fill)"></span> No entry</span>
           </div>
 
           ${logged.length ? `
             <div class="dr-day-list">
-              <div style="font-size:12px;color:#6b7280;margin-bottom:4px;font-weight:600">Recent activity</div>
+              <div style="font-size:12px;color:var(--dr-ink-2);margin-bottom:4px;font-weight:600">Recent activity</div>
               ${logged.slice(-10).reverse().map((d) => {
                 const p = d.log.percent || 0;
                 const c = cellColor(p);
                 const lbl = new Date(d.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
                 return `<div class="dr-day-row">
-                  <span style="width:120px;color:#374151">${esc(lbl)}</span>
+                  <span style="width:120px;color:var(--dr-ink)">${esc(lbl)}</span>
                   <div class="dr-day-bar"><div class="dr-day-bar-fill" style="width:${p}%;background:${c}"></div></div>
-                  <span style="width:78px;text-align:right;color:#6b7280">${d.log.completed_count}/${d.log.total_tasks} · ${p}%</span>
+                  <span style="width:78px;text-align:right;color:var(--dr-ink-2)">${d.log.completed_count}/${d.log.total_tasks} · ${p}%</span>
                 </div>`;
               }).join('')}
             </div>
-          ` : `<p style="font-size:13px;color:#9ca3af;margin-top:14px">No routine activity logged yet for this client.</p>`}
+          ` : `<p style="font-size:13px;color:var(--dr-ink-3);margin-top:14px">No routine activity logged yet for this client.</p>`}
         </div>`;
     }
   }

@@ -36,11 +36,11 @@
   // ── Recovery band: committed hue + calm, encouraging wording ──
   function band(score) {
     const s = Number(score) || 0;
-    if (s >= 80) return { color: '#14B8A6', word: 'Strong',          message: 'You are training steadily. Keep your rhythm.' };
-    if (s >= 60) return { color: '#84CC16', word: 'Steady',          message: 'Solid progress. Stay consistent this week.' };
-    if (s >= 40) return { color: '#F59E0B', word: 'Building',        message: 'You are building momentum, one session at a time.' };
-    if (s >= 20) return { color: '#F97316', word: 'Early days',      message: 'Early in the journey. Small steps add up.' };
-    return            { color: '#67E8F9', word: 'Getting started',   message: 'Let us get your first sessions in.' };
+    if (s >= 80) return { color: 'var(--nc-band-teal,#14B8A6)', word: 'Strong',          message: 'You are training steadily. Keep your rhythm.' };
+    if (s >= 60) return { color: 'var(--nc-band-lime,#84CC16)', word: 'Steady',          message: 'Solid progress. Stay consistent this week.' };
+    if (s >= 40) return { color: 'var(--nc-band-amber,#F59E0B)', word: 'Building',        message: 'You are building momentum, one session at a time.' };
+    if (s >= 20) return { color: 'var(--nc-band-orange,#F97316)', word: 'Early days',      message: 'Early in the journey. Small steps add up.' };
+    return            { color: 'var(--nc-band-cyan,#67E8F9)', word: 'Getting started',   message: 'Let us get your first sessions in.' };
   }
 
   // ── Soft relative time ("2 days ago") ──
@@ -88,8 +88,8 @@
     new:        { word: 'Getting started', color: 'var(--nc-cyan,#67E8F9)' },
     on_track:   { word: 'On track',        color: 'var(--nc-teal,#14B8A6)' },
     slipping:   { word: 'Keep momentum',   color: 'var(--nc-gold,#D4AF37)' },
-    at_risk:    { word: 'Reconnecting',    color: '#F59E0B' },
-    regressing: { word: 'Checking in',     color: '#5A9BD4' },
+    at_risk:    { word: 'Reconnecting',    color: 'var(--nc-band-amber,#F59E0B)' },
+    regressing: { word: 'Checking in',     color: 'var(--nc-band-blue,#5A9BD4)' },
   };
   function pulseLabel(status) { return PULSE_WORD[status] || PULSE_WORD.new; }
 
