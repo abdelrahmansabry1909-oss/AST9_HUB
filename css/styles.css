@@ -1,3 +1,9 @@
+.nc-loader-word {
+  font-family: 'Sora', 'Inter', system-ui, sans-serif !important;
+  font-size: 32px; font-weight: 700; letter-spacing: -0.03em;
+  color: var(--ld-on); line-height: 1;
+  padding-left: 0;
+}
 /* ═══════════════════════════════════════════════════════════════
    AST9 ELITE CLINICAL PLATFORM — DESIGN SYSTEM v3
    Aesthetic: Premium Dark Clinical SaaS · Teal + Cyan + Gold
@@ -85,6 +91,8 @@
   --nc-teal-glow:     rgba(16, 185, 129, 0.18);
   --nc-accent-fill:   var(--nc-teal);       /* Dark view: unchanged. Light view overrides both in neucore-premium.css */
   --nc-on-accent:     #052e2b;
+  --brand-core:          #14B8A6;   /* the teal of "Core" in the NeuCore wordmark, on dark grounds */
+  --brand-core-on-light: #0F9488;   /* the same teal, deepened so the wordmark holds on white and porcelain */
   --nc-cyan:          #34D399;
   --nc-cyan-glow:     rgba(52, 211, 153, 0.16);
   --nc-gold:          #D4AF37;
@@ -254,7 +262,7 @@ body {
   color: #F4F7FB; padding-left: 0.16em;
 }
 .nc-loader-word-accent {
-  color: var(--ld-green);
+  color: var(--brand-core);
 }
 .nc-loader-sub {
   font-size: 11px; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase;
@@ -1784,9 +1792,11 @@ body.nc-bright .mob-nav-btn.active {
   position: sticky; top: 0; z-index: 180;
 }
 .mobile-logo {
-  font-family: var(--font-display); font-size: 18px; font-weight: 800;
-  letter-spacing: -0.5px; color: var(--text-primary);
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: 'Sora', var(--font-display); font-size: 17px; font-weight: 700;
+  letter-spacing: -0.025em; line-height: 1; color: var(--text-primary);
 }
+.mobile-logo img { width: 34px; height: auto; flex: none; }   /* flex items are blockified; a display here would defeat the on-dark / on-light switch */
 /* Override hamburger position when inside mobile-topbar */
 .mobile-topbar .hamburger {
   position: static; display: flex;
@@ -2346,7 +2356,7 @@ body.nc-bright .mob-nav-btn.active {
 }
 
 .nc-login-wordmark {
-  font-family: var(--font-display);
+  font-family: 'Sora', var(--font-display);
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -2509,7 +2519,7 @@ body.nc-bright .mob-nav-btn.active {
 
 /* ── NEUCORE SIDEBAR WORDMARK (overrides AST9 style) ──── */
 .sidebar-wordmark.nc-sidebar-wordmark {
-  font-family: var(--font-display);
+  font-family: 'Sora', var(--font-display);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -2519,8 +2529,8 @@ body.nc-bright .mob-nav-btn.active {
   gap: 10px;
 }
 .sidebar-wordmark.nc-sidebar-wordmark .nc-sidebar-mark {
-  width: 26px;
-  height: 26px;
+  width: 38px;
+  height: auto;
   border-radius: 7px;
   background: radial-gradient(circle at 30% 30%, var(--nc-cyan), var(--nc-teal) 60%, #0a4a44 100%);
   box-shadow: 0 0 16px var(--nc-teal-glow), 0 0 0 1px var(--nc-fg-10) inset;
@@ -6292,14 +6302,8 @@ body.nc-bright .mob-nav-btn.active {
    rounded rect with a dark "N". The old navy/cyan SVG is gone, so the
    `.nc-loader-mark svg` rule above it no longer matches anything. */
 .nc-loader-mark {
-  width: 58px; height: 48px;
+  display: block; width: 92px; height: auto; aspect-ratio: 420 / 245;
   margin-bottom: 0;
-  border-radius: 13px;
-  background: var(--ld-green);
-  color: #04120E;
-  display: grid; place-items: center;
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 26px; font-weight: 800; line-height: 1;
   filter: drop-shadow(0 10px 28px rgba(67, 211, 155, 0.28)) !important;
   animation: nc-loader-pulse 2s ease-in-out infinite alternate;
 }
@@ -6832,3 +6836,6 @@ body:has(.modal-overlay:not(.hidden)) { overflow: hidden; }
 .nc-tone--amber { color: var(--amber);          background: color-mix(in srgb, var(--amber) 6%, transparent);           border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
 .nc-tone--rose  { color: var(--rose);           background: color-mix(in srgb, var(--rose) 12%, transparent);           border-color: color-mix(in srgb, var(--rose) 35%, transparent); }
 .nc-tone--gray  { color: var(--text-tertiary);  background: color-mix(in srgb, var(--text-tertiary) 10%, transparent);  border-color: color-mix(in srgb, var(--text-tertiary) 28%, transparent); }
+
+/* The teal of "Core" in the wordmark (login, sidebar, top bar). Light grounds use the deepened teal. */
+.nc-wordmark-core { color: var(--brand-core); }

@@ -392,10 +392,24 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .glass-card {
   border-radius: 0 !important;
 }
 .nc-sidebar-mark::after, .nc-login-mark::after { content: none !important; }
-.nc-sidebar-mark { width: 30px; height: 30px; }
-.nc-login-mark   { width: 44px; height: 44px; }
+.nc-sidebar-mark { width: 38px; height: auto; }
+.nc-login-mark   { width: 64px; height: auto; }
 .nc-sidebar-mark svg, .nc-login-mark svg { width: 100%; height: 100%; display: block; }
-.nc-brandmark-glow { filter: drop-shadow(0 4px 14px rgba(212,175,55,0.30)); }
+.nc-sidebar-mark img { width: 100%; height: auto; }              /* no display here: it would outrank the on-dark / on-light switch below */
+.nc-login-mark img { width: 100%; height: auto; display: block; }
+.nc-mark-on-dark { display: block; }
+/* The glow is the logo's own green (it used to be gold, from the retired royal mark). */
+.nc-brandmark-glow { filter: drop-shadow(0 4px 14px rgba(67, 211, 155, 0.30)); }
+#screen-login .nc-brandmark-glow { filter: none; }            /* the sign-in card is light: a glow would only smudge it */
+
+/* Two marks per spot, one made for dark grounds and one for light ones; the theme shows the right one. */
+.nc-mark-on-light { display: none; }
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-mark-on-dark { display: none; }
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-mark-on-light { display: block; }
+/* The wordmark's teal: deepened on light grounds so "Core" holds on white. */
+#screen-login .nc-wordmark-core,
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .nc-wordmark-core { color: var(--brand-core-on-light); }
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nc-sidebar-wordmark .nc-sidebar-mark { filter: none !important; }
 
 /* ── 6 · MOTION — section reveal + intelligent text reveal ───────
    Elegant intensity (B), Strategist personality: composed easing, no
@@ -2622,7 +2636,7 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar::before {
 }
 body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .nc-sidebar-wordmark {
   color: #043927 !important;
-  font-family: 'Hanken Grotesk', sans-serif !important;
+  font-family: 'Sora', 'Hanken Grotesk', sans-serif !important;   /* the logo's wordmark face */
   font-size: 20px !important;
   font-weight: 700 !important;
   letter-spacing: -0.015em;
