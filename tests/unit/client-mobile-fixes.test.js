@@ -52,3 +52,10 @@ test('the load visualizer can be frozen to a front view with no input', () => {
 test('the still map recolours only the joints, never the whole skeleton', () => {
   assert.match(read('src/neucore/client/LoadVisualizer.js'), /if \(!this\.static && mat && mat\.uniforms\)/);
 });
+
+test('the load map is one screen: no Current / Target toggle, the boxes show now and goal together', () => {
+  const src = read('js/clientProgress.js');
+  assert.ok(!src.includes('data-st='), 'the toggle is gone');
+  assert.match(src, /load now/);
+  assert.match(src, /Goal <b/);
+});

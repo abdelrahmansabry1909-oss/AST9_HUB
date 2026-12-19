@@ -376,7 +376,6 @@
   // Fullscreen hologram overlay. Owns the WebGL lifecycle: disposes on close.
   function _openHologram(snap) {
     if (document.getElementById('cp-holo-overlay')) return;
-    let state = 'A';
     const prevFocus = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';     // scroll-lock behind the overlay
@@ -386,10 +385,6 @@
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', 'Body load map');
     ov.style.cssText = 'position:fixed;inset:0;z-index:1200;background:var(--nc-bg-primary,#07111A);display:flex;flex-direction:column';
-    const tBtn = (st, label) => `<button type="button" data-st="${st}"
-      style="flex:1;max-width:160px;min-height:44px;border-radius:var(--nc-r-full,999px);cursor:pointer;font-size:13px;font-weight:700;
-             border:1px solid var(--nc-border,rgba(255,255,255,.12));-webkit-tap-highlight-color:transparent;
-             background:${st === state ? 'var(--nc-accent-fill,#14B8A6)' : 'transparent'};color:${st === state ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-secondary,#94A3B8)'}">${label}</button>`;
     ov.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px">
         <button id="cp-holo-back" type="button" style="min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--nc-text-primary,#F8FAFC);font-size:15px;font-weight:600;cursor:pointer">‹ Back</button>
@@ -404,13 +399,11 @@
           <div style="display:flex;flex-direction:column;justify-content:space-around;gap:10px">${_MAP_RIGHT.map((r) => _mapBox(r, snap)).join('')}</div>
         </div>
         <div style="max-width:560px;margin:10px auto 0;font-size:12px;color:var(--nc-text-muted,#64748B);line-height:1.5;text-align:center">Load is how hard each area is working. Goal is where your plan is taking it. Degrees are your measured range against the normal range.</div>
-      </div>
-      <div style="display:flex;gap:10px;justify-content:center;padding:12px 14px calc(16px + env(safe-area-inset-bottom))">
-        ${tBtn('A', 'Current')}${tBtn('B', 'Target')}</div>`;
+      </div>`;
     document.body.appendChild(ov);
 
     const handle = (window.AssessmentSnapshot && AssessmentSnapshot.mountHologram)
-      ? AssessmentSnapshot.mountHologram(ov.querySelector('#cp-holo-canvas'), snap, { state, static: true })
+      ? AssessmentSnapshot.mountHologram(ov.querySelector('#cp-holo-canvas'), snap, { state: 'A', static: true })
       : { setState() {}, destroy() {} };
 
     const stage = ov.querySelector('[data-map-stage]');
@@ -433,15 +426,6 @@
     document.addEventListener('keydown', onKey);
     ov.querySelector('#cp-holo-back')?.addEventListener('click', close);
     ov.querySelector('#cp-holo-back')?.focus();              // move focus into the dialog
-    ov.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => {
-      state = b.dataset.st;
-      handle.setState(state);
-      ov.querySelectorAll('[data-st]').forEach((x) => {
-        const on = x.dataset.st === state;
-        x.style.background = on ? 'var(--nc-accent-fill,#14B8A6)' : 'transparent';
-        x.style.color = on ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-secondary,#94A3B8)';
-      });
-    }));
   }
 
   // Densest analytics — restored but buried here per "advanced last".
