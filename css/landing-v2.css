@@ -653,6 +653,25 @@ button { font: inherit; }
 .holo-3d.is-ready { opacity: 1; }
 .holo-3d canvas { display: block; }
 .holo--3d svg { display: none; }
+
+/* At 960px and below the figure is the same composed hologram as the wide layout (the flat drawing was rejected): a crop of
+   assets/landing/movement-intelligence.jpg around the body, rings and glowing joints, so it matches pixel for pixel. The text cards stay live markup. The
+   crop: the figure spans about x 500-900, y 150-750 of the 1440x802 source, so the box is 2:3 and the picture is 3.6 boxes wide, offset to that window. */
+@media (max-width: 960px) {
+  .holo-stage { position: relative; }
+  /* The four joint cards under the figure are removed on phones and tablets: the figure already shows the same joints. They are clipped, not deleted,
+     so their text stays in the accessibility tree and the page source, the way the wide layout does it. */
+  .joint-list {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .holo-stage svg, .holo-stage .holo-3d { display: none; }
+  .holo-stage::before {
+    content: ''; display: block; width: 100%; max-width: 360px; aspect-ratio: 2 / 3; grid-area: 1 / 1;
+    background: url('../assets/landing/movement-intelligence.jpg') 48.1% 74.3% / 360% auto no-repeat;
+    -webkit-mask-image: radial-gradient(ellipse 72% 66% at 50% 52%, #000 60%, transparent 100%);
+    mask-image: radial-gradient(ellipse 72% 66% at 50% 52%, #000 60%, transparent 100%);
+  }
+}
 @media (prefers-reduced-motion: reduce) { .holo-3d { transition: none; } }
 
 /* ── Live joint markers ─────────────────────────────────────

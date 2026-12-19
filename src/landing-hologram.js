@@ -34,7 +34,7 @@ function eligible() {
     saveData: !!link.saveData,
     effectiveType: link.effectiveType || '',
     webgl2: supportsWebgl2(),
-    narrow: narrow.matches,
+    narrow: false,   // the figure below 960px is now the composed photo (css/landing-v2.css), so the 3D skeleton is not downloaded
   });
 }
 
