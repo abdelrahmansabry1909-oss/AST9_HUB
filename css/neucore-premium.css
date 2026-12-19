@@ -1479,6 +1479,8 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) #cp-holo-overlay {
 
 /* ── 7. Mobile bottom tabbar safe-area (Light view only) ──
    Phone widths only: this rule forces display, so without the media query a Light client on desktop would get the mobile bar. */
+/* Light view: the More sheet's pressed state was a translucent white, invisible on a light panel. */
+body.nc-bright.nc-client.nc-client-light .nc-sheet-link:active { background: var(--bg-hover); }
 @media (max-width: 768px) {
   body.nc-bright.nc-client.nc-client-light .nc-tabbar {
     padding-bottom: env(safe-area-inset-bottom, 16px) !important;

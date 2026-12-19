@@ -15,14 +15,24 @@
 
 import Chart from 'chart.js/auto';
 
-// ── Palette (kept in lock-step with css/styles.css NeuCore tokens) ──
-const TEAL    = '#3DF5C1';
-const CYAN    = '#67E8F9';
-const AMBER   = '#FACC15';
-const ORANGE  = '#FF8800';
-const MAGENTA = '#FF2D78';
-const MUTED   = 'rgba(0,212,255,0.45)';
-const GRID    = 'rgba(0,212,255,0.06)';
+// ── Palette ─────────────────────────────────────────────────────────
+// Dark is the shipped client view and keeps its exact colours. A client who chose the Light view (body.nc-client-light) gets
+// readable values on white. The palette is read when a chart is built, so a theme switch takes effect on the next render.
+const DARK = {
+  TEAL: '#3DF5C1', CYAN: '#67E8F9', AMBER: '#FACC15', ORANGE: '#FF8800', MAGENTA: '#FF2D78',
+  MUTED: 'rgba(0,212,255,0.45)', GRID: 'rgba(0,212,255,0.06)',
+  legend: 'rgba(200,240,255,0.7)', tipBg: 'rgba(5,13,26,0.95)', tipBorder: 'rgba(0,212,255,0.25)',
+  tipTitle: '#67E8F9', tipBody: 'rgba(200,240,255,0.9)', tick: 'rgba(0,212,255,0.55)',
+  fillCyan: 'rgba(103,232,249,0.12)', fillTeal: 'rgba(61,245,193,0.12)', fillMagenta: 'rgba(255,45,120,0.18)',
+};
+const LIGHT = {
+  TEAL: '#0F766E', CYAN: '#0E7490', AMBER: '#B45309', ORANGE: '#C2410C', MAGENTA: '#BE123C',
+  MUTED: 'rgba(11,36,27,0.55)', GRID: 'rgba(11,36,27,0.08)',
+  legend: '#3d5a4c', tipBg: '#FFFFFF', tipBorder: 'rgba(11,36,27,0.18)',
+  tipTitle: '#0b241b', tipBody: '#3d5a4c', tick: '#54705f',
+  fillCyan: 'rgba(14,116,144,0.12)', fillTeal: 'rgba(15,118,110,0.12)', fillMagenta: 'rgba(190,18,60,0.14)',
+};
+const pal = () => (document.body.classList.contains('nc-client-light') ? LIGHT : DARK);
 
 const GAIT_LABELS = [
   'Loading', 'Mid Stance', 'Terminal', 'Pre-Swing',
@@ -40,28 +50,28 @@ function _baseOptions() {
         display: true,
         position: 'bottom',
         labels: {
-          color: 'rgba(200,240,255,0.7)',
+          color: pal().legend,
           font: { size: 10, family: 'Inter, system-ui, sans-serif' },
           boxWidth: 10, boxHeight: 10, padding: 8,
         },
       },
       tooltip: {
-        backgroundColor: 'rgba(5,13,26,0.95)',
-        borderColor: 'rgba(0,212,255,0.25)',
+        backgroundColor: pal().tipBg,
+        borderColor: pal().tipBorder,
         borderWidth: 1,
-        titleColor: CYAN, bodyColor: 'rgba(200,240,255,0.9)',
+        titleColor: pal().tipTitle, bodyColor: pal().tipBody,
         padding: 8, displayColors: false,
       },
     },
     scales: {
       x: {
-        ticks: { color: 'rgba(0,212,255,0.55)', font: { size: 9 } },
-        grid:  { color: GRID, drawTicks: false },
+        ticks: { color: pal().tick, font: { size: 9 } },
+        grid:  { color: pal().GRID, drawTicks: false },
       },
       y: {
         beginAtZero: true,
-        ticks: { color: 'rgba(0,212,255,0.55)', font: { size: 9 } },
-        grid:  { color: GRID, drawTicks: false },
+        ticks: { color: pal().tick, font: { size: 9 } },
+        grid:  { color: pal().GRID, drawTicks: false },
       },
     },
   };
@@ -95,7 +105,7 @@ export function renderForceSteadiness(host, data) {
   const ds = [{
     label: 'Normative',
     data: data.normative,
-    borderColor: MUTED, backgroundColor: 'transparent',
+    borderColor: pal().MUTED, backgroundColor: 'transparent',
     borderDash: [4, 4], borderWidth: 1.5,
     tension: 0.4, pointRadius: 0,
   }];
@@ -103,10 +113,10 @@ export function renderForceSteadiness(host, data) {
     ds.push({
       label: 'Your trace',
       data: data.client,
-      borderColor: CYAN,
-      backgroundColor: 'rgba(103,232,249,0.12)',
+      borderColor: pal().CYAN,
+      backgroundColor: pal().fillCyan,
       borderWidth: 2, tension: 0.4, fill: true,
-      pointRadius: 2, pointBackgroundColor: CYAN,
+      pointRadius: 2, pointBackgroundColor: pal().CYAN,
     });
   }
   const opts = _baseOptions();
@@ -147,7 +157,7 @@ export function renderCenterOfGravity(host, data) {
   const ds = [{
     label: 'Normative drift',
     data: data.normative,
-    borderColor: MUTED, backgroundColor: 'transparent',
+    borderColor: pal().MUTED, backgroundColor: 'transparent',
     borderDash: [4, 4], borderWidth: 1.5,
     tension: 0.5, pointRadius: 0,
   }];
@@ -155,10 +165,10 @@ export function renderCenterOfGravity(host, data) {
     ds.push({
       label: 'Your drift',
       data: data.client,
-      borderColor: TEAL,
-      backgroundColor: 'rgba(61,245,193,0.12)',
+      borderColor: pal().TEAL,
+      backgroundColor: pal().fillTeal,
       borderWidth: 2, tension: 0.5, fill: true,
-      pointRadius: 2, pointBackgroundColor: TEAL,
+      pointRadius: 2, pointBackgroundColor: pal().TEAL,
     });
   }
   const opts = _baseOptions();
@@ -207,18 +217,18 @@ export function renderRiskTimeline(host, data) {
     {
       label: 'Untreated risk',
       data: data.untreated,
-      borderColor: MAGENTA,
-      backgroundColor: 'rgba(255,45,120,0.18)',
+      borderColor: pal().MAGENTA,
+      backgroundColor: pal().fillMagenta,
       borderWidth: 2, tension: 0.35, fill: true,
-      pointRadius: 2, pointBackgroundColor: MAGENTA,
+      pointRadius: 2, pointBackgroundColor: pal().MAGENTA,
     },
     {
       label: 'On the plan',
       data: data.treated,
-      borderColor: TEAL,
+      borderColor: pal().TEAL,
       backgroundColor: 'transparent',
       borderWidth: 2, tension: 0.4, fill: false,
-      pointRadius: 2, pointBackgroundColor: TEAL,
+      pointRadius: 2, pointBackgroundColor: pal().TEAL,
     },
   ];
   const opts = _baseOptions();

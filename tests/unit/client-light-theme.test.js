@@ -92,3 +92,38 @@ test('step 3: every changed client script has a fresh version in app.html', () =
   const app = read('app.html');
   for (const f of CLIENT_FILES) assert.ok(app.includes(`js/${f}.js?v=20261219a`), `${f} not bumped`);
 });
+
+// ── step 4: charts and the tab bar / More sheet ─────────────────────────────
+test('step 4: the Dark chart palette is exactly what shipped', () => {
+  const charts = read('src/neucore/client/clientCharts.js');
+  const dark = charts.slice(charts.indexOf('const DARK = {'), charts.indexOf('const LIGHT = {'));
+  for (const literal of ["'#3DF5C1'", "'#67E8F9'", "'#FACC15'", "'#FF8800'", "'#FF2D78'", "'rgba(0,212,255,0.45)'", "'rgba(0,212,255,0.06)'",
+    "'rgba(200,240,255,0.7)'", "'rgba(5,13,26,0.95)'", "'rgba(0,212,255,0.25)'", "'rgba(200,240,255,0.9)'", "'rgba(0,212,255,0.55)'",
+    "'rgba(103,232,249,0.12)'", "'rgba(61,245,193,0.12)'", "'rgba(255,45,120,0.18)'"]) {
+    assert.ok(dark.includes(literal), `Dark palette lost ${literal}`);
+  }
+});
+
+test('step 4: charts pick the palette from the theme class when they are built, and nothing is hard-wired', () => {
+  const charts = read('src/neucore/client/clientCharts.js');
+  assert.match(charts, /const pal = \(\) => \(document\.body\.classList\.contains\('nc-client-light'\) \? LIGHT : DARK\);/);
+  const afterPalette = charts.slice(charts.indexOf('const GAIT_LABELS'));
+  assert.ok(!/\b(TEAL|CYAN|AMBER|ORANGE|MAGENTA|MUTED)\b(?!:)/.test(afterPalette.replace(/pal\(\)\.(TEAL|CYAN|AMBER|ORANGE|MAGENTA|MUTED|GRID)/g, '')), 'a chart still uses a module-level colour');
+  assert.ok(!/rgba\(0,212,255/.test(afterPalette), 'no cyan literal outside the palette');
+});
+
+test('step 4: the Light palette is readable on white', () => {
+  const charts = read('src/neucore/client/clientCharts.js');
+  const light = charts.slice(charts.indexOf('const LIGHT = {'), charts.indexOf('const pal'));
+  const lum = (hex) => { const c = hex.replace('#', '').match(/../g).map((h) => { const v = parseInt(h, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  for (const key of ['TEAL', 'CYAN', 'AMBER', 'ORANGE', 'MAGENTA', 'legend', 'tipTitle', 'tipBody', 'tick']) {
+    const hex = light.match(new RegExp(`${key}: '(#[0-9A-Fa-f]{6})'`))?.[1];
+    assert.ok(hex, `${key} must be a solid colour`);
+    const ratio = 1.05 / (lum(hex) + 0.05);
+    assert.ok(ratio >= 4.5, `${key} ${hex} is ${ratio.toFixed(2)}:1 on white`);
+  }
+});
+
+test('step 4: the Light More sheet has a visible pressed state, scoped to Light clients', () => {
+  assert.match(PREMIUM, /body\.nc-bright\.nc-client\.nc-client-light \.nc-sheet-link:active \{ background: var\(--bg-hover\); \}/);
+});
