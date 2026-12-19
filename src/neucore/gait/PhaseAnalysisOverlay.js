@@ -161,6 +161,8 @@ export class PhaseAnalysisOverlay {
     }
     this._cardRailEl = null;
     this._closeExpandedCard();
+    this._flowTopEl?.remove(); this._flowTopEl = null;
+    this._flowEl?.remove();    this._flowEl = null;
     this._overlayEl?.remove();
     this._overlayEl = null;
     if (this.bodyCanvas?.controls) this.bodyCanvas.controls.enabled = true;
@@ -177,7 +179,20 @@ export class PhaseAnalysisOverlay {
     // Create a dedicated card rail for mobile/desktop layout flexibility
     this._cardRailEl = document.createElement('div');
     this._cardRailEl.className = 'gait-phase-card-rail';
-    this._overlayEl.appendChild(this._cardRailEl);
+    // Phones: the banner and the muscle cards used to float over the 3D view and hide the skeleton. They now sit in the page flow: the banner above the
+    // 3D view, the cards stacked below it (see .gait-phase-flow in css/neucore-premium.css).
+    const narrow = !!window.matchMedia?.('(max-width: 640px)').matches;
+    if (narrow) {
+      this._flowTopEl = document.createElement('div');
+      this._flowTopEl.className = 'gait-phase-flow-top';
+      this.container.insertAdjacentElement('beforebegin', this._flowTopEl);
+      this._flowEl = document.createElement('div');
+      this._flowEl.className = 'gait-phase-flow';
+      this.container.insertAdjacentElement('afterend', this._flowEl);
+      this._flowEl.appendChild(this._cardRailEl);
+    } else {
+      this._overlayEl.appendChild(this._cardRailEl);
+    }
 
     // Dark vignette to focus attention on skeleton
     const vignette = document.createElement('div');
@@ -190,6 +205,7 @@ export class PhaseAnalysisOverlay {
 
     // Phase header banner
     const banner = document.createElement('div');
+    banner.className = 'gait-phase-banner';
     banner.style.cssText = `
       position:absolute;top:14px;left:50%;transform:translateX(-50%);
       background:rgba(5,13,26,0.92);
@@ -206,7 +222,7 @@ export class PhaseAnalysisOverlay {
       <div style="font-size:15px;font-weight:600;color:#00D4FF;letter-spacing:.02em">${info.label}</div>
       <div style="font-size:11px;color:rgba(205,240,255,0.82);margin-top:3px">${info.focus}</div>
     `;
-    this._overlayEl.appendChild(banner);
+    (this._flowTopEl || this._overlayEl).appendChild(banner);
     requestAnimationFrame(() => { banner.style.opacity = '1'; });
 
     // SVG for connector lines (behind cards)

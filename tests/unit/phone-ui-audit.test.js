@@ -174,3 +174,27 @@ test('client: Daily Routine is its own page; the Workout page starts the program
   assert.match(ct, /Start workout/);
   assert.match(ct, /openPlan\(true\)/);
 });
+
+// ── 6. Movement Simulation on phones ────────────────────────────────────────
+test('gait: on phones the worst-phase banner and the muscle cards go into the page flow, and are removed again on hide()', () => {
+  const ov = read('src/neucore/gait/PhaseAnalysisOverlay.js');
+  assert.match(ov, /matchMedia\?\.\('\(max-width: 640px\)'\)/);
+  assert.match(ov, /insertAdjacentElement\('beforebegin', this\._flowTopEl\)/);
+  assert.match(ov, /insertAdjacentElement\('afterend', this\._flowEl\)/);
+  assert.match(ov, /\(this\._flowTopEl \|\| this\._overlayEl\)\.appendChild\(banner\)/);
+  assert.match(ov, /this\._flowTopEl\?\.remove\(\)/);
+  assert.match(ov, /this\._flowEl\?\.remove\(\)/);
+  assert.match(ov, /banner\.className = 'gait-phase-banner'/);
+});
+test('gait: phone CSS - 2x2 toolbar of 44px buttons, 4-column gait cycle with whole labels, stacked full-width cards', () => {
+  const prem = read('css/neucore-premium.css');
+  const i = prem.indexOf('Movement Simulation on phones');
+  assert.ok(i > 0);
+  const b = prem.slice(i);
+  assert.match(b, /\.gait-toolbar \{ display: grid !important; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(b, /\.gait-toolbar \.nc-toolbar-btn \{[^}]*height: 44px/);
+  assert.match(b, /\.gait-phase-row \{ display: grid !important; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(b, /\.gait-phase-label \{ white-space: normal !important; overflow: visible !important/);
+  assert.match(b, /\.gait-phase-flow \.nc-phase-card \{[^}]*position: static !important; width: 100% !important/);
+  assert.match(b, /\.gait-phase-banner \{[^}]*position: static !important; transform: none !important/);
+});
