@@ -104,3 +104,24 @@ test('graph: no fixed card height, the Add phase button is in the flow, and text
   assert.match(gb, /<span title="\$\{escHtml\(pb \|\| ''\)\}">/);
   assert.ok(HTML.includes('js/rpm/graph-builder.js?v=20261220a'));
 });
+
+// ── 5. Workout builder row ──────────────────────────────────────────────────
+test('builder: each exercise row has four labelled number fields, one Notes & demo fold, and a second Add exercise at the bottom', () => {
+  const pp = read('js/programPublish.js');
+  for (const f of ['Sets', 'Reps', 'Tempo', 'Rest']) assert.ok(pp.includes(`field('${f.toLowerCase()}', '${f}'`), `${f} field is labelled`);
+  assert.match(pp, /<details class="pp-ex-more" data-more="\$\{rk\}"/);
+  assert.match(pp, /Notes &amp; demo/);
+  assert.match(pp, /const _moreOpen = new Set\(\)/, 'open folds survive a redraw');
+  assert.match(pp, /pp-add-bottom/);
+  assert.match(pp, /querySelectorAll\(`\[data-add="\$\{wi\}:\$\{key\}"\]`\)/, 'both Add buttons are wired');
+  // every data hook the wiring code reads is still emitted
+  for (const hook of ['data-up', 'data-down', 'data-rm', 'data-pick', 'data-linkdemo', 'data-unlinkdemo', 'data-suggest', 'data-row']) {
+    assert.ok(pp.includes(`${hook}="`), `${hook} still rendered`);
+  }
+  assert.ok(HTML.includes('js/programPublish.js?v=20261220a'));
+});
+test('builder: row CSS keeps the ▲▼✕ buttons small and beats the light-theme button padding', () => {
+  assert.match(STYLES, /\.pp-ex \.pp-ex-actions \.btn \{[^}]*width: 36px/);
+  const prem = read('css/neucore-premium.css');
+  assert.match(prem, /\.pp-ex \.pp-ex-actions \.btn \{ padding: 0 !important; min-width: 0 !important; \}/);
+});

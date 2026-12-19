@@ -6877,3 +6877,64 @@ body:has(.modal-overlay:not(.hidden)) { overflow: hidden; }
 
 /* The teal of "Core" in the wordmark (login, sidebar, top bar). Light grounds use the deepened teal. */
 .nc-wordmark-core { color: var(--brand-core); }
+
+/* ═══ Program builder: one exercise row (coach) ═══════════════════════════════════
+   Before: the Sets / Reps / Tempo / Rest inputs had inline widths that the phone CSS overrode to 100%, so each became its own tall box with no label
+   (about 800px per exercise, and nothing said which box was which). Now: name + actions on one line, the four numbers in one labelled row,
+   notes and the demo link folded into one "Notes & demo" line. About 200px per exercise on a phone. */
+.pp-section { margin-bottom: 14px; }
+.pp-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.pp-section-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.pp-section-foot { margin-top: 6px; }
+.pp-add-bottom { width: 100%; justify-content: center; min-height: 40px; border: 1px dashed var(--border-default); }
+.pp-ex {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px 8px; align-items: start;
+  padding: 8px; margin-bottom: 6px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-raised);
+}
+.pp-ex-num { font-size: 11px; color: var(--text-tertiary); text-align: center; padding-top: 12px; }
+.pp-ex-name { grid-column: 2; grid-row: 1; position: relative; display: flex; gap: 6px; align-items: center; min-width: 0; }
+.pp-ex-name input { flex: 1; min-width: 0; }
+.pp-ex-lib { white-space: nowrap; flex: none; padding: 6px 9px; }
+@media (max-width: 520px) {
+  .pp-ex-lib { width: 40px; height: 40px; padding: 0; justify-content: center; }   /* icon only: the name box needs the room */
+  .pp-ex-lib-t { display: none; }
+}
+.pp-ex-actions { grid-column: 2; grid-row: 3; justify-self: end; z-index: 1; display: flex; gap: 4px; }   /* phone: on the Notes & demo line, so the name gets the full row */
+.pp-ex .pp-ex-actions .btn { flex: 0 0 36px; width: 36px; min-width: 0; min-height: 36px; height: 36px; padding: 0; line-height: 1; justify-content: center; }   /* the phone .btn rule had made each 61px wide */
+.pp-ex-rm { color: var(--rose); }
+.pp-ex-fields { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: .8fr 1.4fr 1fr .9fr; gap: 6px; }
+.pp-ex-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-ex-field > span { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.pp-ex-field input { width: 100%; min-width: 0; min-height: 40px; padding: 8px; }
+.pp-ex-more { grid-column: 2; grid-row: 3; }
+.pp-ex-more > summary { padding-right: 124px; }   /* room for the three 36px buttons that share this line on a phone */
+.pp-ex-more > summary {
+  display: flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; list-style: none;
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+}
+.pp-ex-more > summary::-webkit-details-marker { display: none; }
+.pp-ex-more > summary::before { content: '▸'; font-size: 11px; }
+.pp-ex-more[open] > summary::before { content: '▾'; }
+.pp-ex-more > summary:focus-visible { outline: 2px solid var(--nc-teal); outline-offset: 2px; border-radius: 4px; }
+.pp-ex-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nc-teal); }
+.pp-ex-more-body { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.pp-ex-demo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
+.pp-ex-demo-ok { color: var(--nc-teal); font-weight: 600; }
+.pp-ex-demo-none { color: var(--text-tertiary); }
+.pp-ex-unlink { color: var(--rose); }
+.pp-ex-linked { font-size: 11px; color: var(--nc-teal); letter-spacing: .04em; }
+.pp-ex-suggest {
+  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 9999; max-height: 220px; overflow: auto;
+  background: var(--bg-raised); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: var(--shadow-lg);
+}
+@media (max-width: 340px) { .pp-ex-fields { grid-template-columns: 1fr 1fr; } }
+/* desktop and tablet: the whole exercise is one line, with the fold underneath */
+@media (min-width: 900px) {
+  .pp-ex { grid-template-columns: 24px minmax(220px, 1fr) 290px auto; }
+  .pp-ex-name { grid-column: 2; grid-row: 1; }
+  .pp-ex-fields { grid-column: 3; grid-row: 1; grid-template-columns: 56px 88px 70px 56px; }
+  .pp-ex-actions { grid-column: 4; grid-row: 1; padding-top: 18px; }
+  .pp-ex-num { padding-top: 30px; }
+  .pp-ex-more { grid-column: 2 / -1; grid-row: 2; }
+  .pp-ex-more > summary { padding-right: 0; }
+}

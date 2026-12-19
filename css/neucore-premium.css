@@ -6255,3 +6255,10 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) #tab-objective .pain-slide
     display: none !important;
   }
 }
+
+/* Program builder rows: the light theme's global button padding (12px 24px !important) made each ▲ ▼ ✕ button 50-61px wide and left the exercise name
+   34px on a phone. These controls are small icon buttons; scoped to the row so no other button changes. */
+body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-actions .btn { padding: 0 !important; min-width: 0 !important; }
+@media (max-width: 520px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-lib { padding: 0 !important; min-width: 0 !important; }
+}
