@@ -1,6 +1,6 @@
 # Client Light view: strict plan and rules
 
-Status: **PLAN, awaiting owner approval. No code written for this task yet.**
+Status: **Approved 2026-12-19 (new branch, Dark default, this device only). Steps 0 to 7 done on `feat/client-light-theme`; step 8 (owner sign-off on a real client account and phone) is open.**
 Owner request (2026-12-19): add a **Light view** (Porcelain, "option B") to the client app, switched by a tap, **without changing the Dark view that ships today** and without breaking anything else.
 
 ## 1. What is true today (measured, not assumed)

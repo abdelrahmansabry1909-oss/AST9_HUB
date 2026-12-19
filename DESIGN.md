@@ -22,6 +22,13 @@ typography:
 > admin and client — so porcelain is what ships and what users see. The dark
 > `:root` palette now governs only the login screen and the dark transition.
 > Every value below has been re-measured against a light ground.
+>
+> **Correction, 2026-12-19: that claim was true for coaches and admins only.** The
+> Porcelain tokens were defined under `body.nc-bright:not(.nc-client)`, so a **client
+> got the dark palette**, which is what shipped. Clients now choose: **Dark is the
+> default; Light (Porcelain) is opt-in** from the Appearance control (More sheet on a
+> phone, sidebar footer on desktop), remembered on that device. See
+> `docs/CLIENT_LIGHT_THEME_PLAN.md` and DECISIONS D12 (amended).
 
 ## 1. Overview
 
