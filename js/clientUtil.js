@@ -36,7 +36,7 @@
   // ── Recovery band: committed hue + calm, encouraging wording ──
   function band(score) {
     const s = Number(score) || 0;
-    if (s >= 80) return { color: 'var(--nc-band-teal,#14B8A6)', word: 'Strong',          message: 'You are recovering well. Keep your rhythm steady.' };
+    if (s >= 80) return { color: 'var(--nc-band-teal,#14B8A6)', word: 'Strong',          message: 'You are training steadily. Keep your rhythm.' };
     if (s >= 60) return { color: 'var(--nc-band-lime,#84CC16)', word: 'Steady',          message: 'Solid progress. Stay consistent this week.' };
     if (s >= 40) return { color: 'var(--nc-band-amber,#F59E0B)', word: 'Building',        message: 'You are building momentum, one session at a time.' };
     if (s >= 20) return { color: 'var(--nc-band-orange,#F97316)', word: 'Early days',      message: 'Early in the journey. Small steps add up.' };

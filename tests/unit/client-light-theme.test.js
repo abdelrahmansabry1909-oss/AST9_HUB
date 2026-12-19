@@ -90,7 +90,7 @@ test('step 3: the dial glow no longer appends an alpha byte to a colour that may
 
 test('step 3: every changed client script has a fresh version in app.html', () => {
   const app = read('app.html');
-  for (const f of CLIENT_FILES) assert.ok(app.includes(`js/${f}.js?v=20261219a`) || app.includes(`js/${f}.js?v=20261220c`), `${f} not bumped`);
+  for (const f of CLIENT_FILES) assert.ok(app.includes(`js/${f}.js?v=20261219a`) || app.includes(`js/${f}.js?v=20261221a`), `${f} not bumped`);
 });
 
 // ── step 4: charts and the tab bar / More sheet ─────────────────────────────

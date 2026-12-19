@@ -485,6 +485,13 @@
         🔄 Substituted
       </span>` : '';
 
+    // Camera form check (every exercise): counts reps on-device and fills the next empty reps box.
+    const formCheckBtn = (typeof FormCheck !== 'undefined' && FormCheck.supports()) ? `
+          <button type="button" class="btn btn-ghost btn-xs" data-ws-form-check
+                  style="align-self:flex-start;padding:6px 10px;font-size:12px">
+            Form check (camera)
+          </button>` : '';
+
     return `
       <div class="ws-ex-row" data-ex-row="${idx}"
            style="padding:10px;border:1px solid var(--border-subtle);border-radius:8px;background:rgba(255,255,255,.02);${done ? 'opacity:.75' : ''}">
@@ -512,6 +519,7 @@
                   style="align-self:flex-start;font-size:11px;color:var(--nc-teal,#14b8a6);background:transparent;border:0;cursor:pointer;padding:2px 0">
             + Add set
           </button>
+          ${formCheckBtn}
         </div>
 
         <input type="text" data-ws-notes placeholder="Notes (e.g. felt strong, knee twinge…)"
@@ -626,6 +634,23 @@
         exerciseIndex:  idx,
         exerciseName:   ex.name || `Exercise ${idx + 1}`,
         exerciseId:     ex.exercise_id || null,
+      });
+    });
+
+    row.querySelector('[data-ws-form-check]')?.addEventListener('click', () => {
+      FormCheck.open({
+        exerciseName: ex.name,
+        onUse: (reps) => {
+          const repBoxes = () => Array.from(row.querySelectorAll('[data-ws-field="reps"]'));
+          let target = repBoxes().find((b) => b.value === '');
+          if (!target) {                                   // every set already has reps: log a new set, never overwrite one
+            row.querySelector('[data-ws-add-set]')?.click();
+            target = repBoxes().find((b) => b.value === '');
+          }
+          if (!target) return;
+          target.value = String(reps);
+          target.dispatchEvent(new Event('input', { bubbles: true }));   // same path as typing: debounced save
+        },
       });
     });
 

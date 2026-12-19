@@ -105,17 +105,17 @@ for (const recovery of [null, undefined, 0, 82]) {
     if (recovery == null) {
       assert.match(dial.innerHTML, />–<\/div>/);
       assert.match(dial.innerHTML, />Not yet<\/div>/);
-      assert.match(dial.innerHTML, /Your recovery score appears after your first workout\./);
+      assert.match(dial.innerHTML, /Your training balance appears after your first workout\./);
       assert.doesNotMatch(dial.innerHTML, /Based on your last 30 days|Complete your first assessment/);
-      assert.equal(dial.attributes['aria-label'], 'Recovery score not available yet. Tap to view your progress.');
+      assert.equal(dial.attributes['aria-label'], 'Training balance is not available yet. Tap to view your progress.');
     } else {
       const word = recovery === 82 ? 'Strong' : 'Getting started';
       assert.ok(dial.innerHTML.includes(`>${recovery}</div>`));
       assert.ok(dial.innerHTML.includes(`>${word}</div>`));
       assert.match(dial.innerHTML, /<div style="margin-top:6px;font-size:12px;color:var\(--nc-text-secondary,#94A3B8\)">Based on your last 30 days of training<\/div>/);
       assert.equal((dial.innerHTML.match(/Based on your last 30 days of training/g) || []).length, 1);
-      assert.doesNotMatch(dial.innerHTML, /Not yet|Your recovery score appears/);
-      assert.equal(dial.attributes['aria-label'], `Recovery ${recovery}, ${word}. Tap to view your progress.`);
+      assert.doesNotMatch(dial.innerHTML, /Not yet|Your training balance appears/);
+      assert.equal(dial.attributes['aria-label'], `Training balance ${recovery}, ${word}. Tap to view your progress.`);
     }
   });
 }

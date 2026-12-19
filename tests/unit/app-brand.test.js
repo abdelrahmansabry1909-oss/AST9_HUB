@@ -64,7 +64,7 @@ test('sign-in safety: only brand markup changed, not a form, field or handler (p
   assert.equal((HTML.match(/<form/g) || []).length, 2);
   assert.equal((HTML.match(/<input/g) || []).length, 148);
   assert.equal((HTML.match(/<button/g) || []).length, 164);   // +1 the labelled Sign out row in the phone drawer; +2 client Daily Routine (More sheet, desktop top nav)
-  assert.equal((HTML.match(/<script/g) || []).length, 64);   // +1: js/trainingProgress.js (the Your training card)
+  assert.equal((HTML.match(/<script/g) || []).length, 67);   // +1: js/trainingProgress.js (the Your training card)
   assert.equal((HTML.match(/onclick=/g) || []).length, 168);   // +2 client Daily Routine (sidebar item, desktop top nav)
 });
 

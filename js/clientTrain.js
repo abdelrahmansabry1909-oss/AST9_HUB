@@ -69,7 +69,7 @@
           <div style="margin-top:8px;font-size:12px;color:var(--nc-text-muted,#64748B)">Stage ${idx + 1} of ${STAGES.length}</div>
         </div>
 
-        <!-- WHAT TODAY? -->
+        <!-- TODAY'S WORKOUT (the main action) -->
         <div style="border-radius:var(--nc-r-2xl,28px);background:var(--nc-bg-card,rgba(15,23,42,.7));border:1px solid var(--nc-border,rgba(255,255,255,.08));box-shadow:var(--nc-shadow-card,0 8px 32px rgba(0,0,0,.4));padding:20px">
           <div style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nc-text-muted,#64748B)">Today</div>
           <div style="font-size:18px;font-weight:700;color:var(--nc-text-primary,#F8FAFC);margin-top:2px">Today’s workout</div>
@@ -121,7 +121,7 @@
       planEl.style.display = 'block';
       planToggle.setAttribute('aria-expanded', 'true');
       if (chev) chev.style.transform = 'rotate(180deg)';
-      if (!planMounted && window.ClientProgram && ClientProgram.render) {
+      if ((!planMounted || openToday) && window.ClientProgram && ClientProgram.render) {
         ClientProgram.render(planEl, { openToday: !!openToday });
         planMounted = true;
       }
