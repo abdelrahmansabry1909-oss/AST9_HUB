@@ -399,7 +399,8 @@ textarea {
 /* ── BRIGHT PREMIUM THEME (defined, not yet applied anywhere) ──
    Phase D opts the coach/admin shell in via <body class="nc-bright">.
    The client mobile shell keeps its calm dark theme. */
-body.nc-bright:not(.nc-client) {
+body.nc-bright:not(.nc-client),
+body.nc-bright.nc-client.nc-client-light {   /* Light view for clients: opt-in class, see docs/CLIENT_LIGHT_THEME_PLAN.md */
   --nc-bg-primary:    #f9f9fc;   /* porcelain canvas */
   --nc-bg-secondary:  #F2F4F7;
   --nc-bg-elevated:   #FFFFFF;

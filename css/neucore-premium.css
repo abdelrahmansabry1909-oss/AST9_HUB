@@ -47,7 +47,8 @@ h1, h2, h3, h4, h5, h6,
    Refines the porcelain surfaces, navy ink, hairline borders, and
    soft layered shadows. Adds an indigo / violet / lavender accent
    ramp so the dashboard reads enterprise, not gamer. */
-body.nc-bright:not(.nc-client) {
+body.nc-bright:not(.nc-client),
+body.nc-bright.nc-client.nc-client-light {   /* Light view for clients: opt-in class, see docs/CLIENT_LIGHT_THEME_PLAN.md */
   --nc-bg-primary:    #f9f9fc;   /* porcelain canvas */
   --nc-bg-secondary:  #F2F4F7;
   --nc-bg-elevated:   #FFFFFF;
@@ -81,6 +82,8 @@ body.nc-bright:not(.nc-client) {
   --nc-teal-ink:      #043927;
   --nc-teal-tint:     rgba(4, 57, 39, 0.10);
   --nc-teal:          #043927;
+  --nc-accent-fill:   var(--emerald-700);   /* fill behind accent buttons; its text is --nc-on-accent */
+  --nc-on-accent:     #FFFFFF;
 
   /* Adaptive surface primitives — ink on porcelain (client modules) */
   --nc-fill-1: rgba(0, 0, 0, 0.03);
@@ -3298,7 +3301,8 @@ body.nc-client #section-client-coach > div:first-child {
    - Retains restrained royal gold (#D4AF37) for premium highlights
    ───────────────────────────────────────────────────────────── */
 
-body.nc-bright:not(.nc-client) {
+body.nc-bright:not(.nc-client),
+body.nc-bright.nc-client.nc-client-light {
   /* Ground (Porcelain ground with faint emerald cast per DESIGN.md §2) */
   --bg-void:          #EEF3F0;   /* page porcelain base */
   --bg-base:          #EEF3F0;   /* page porcelain base (1.12:1 vs card) */

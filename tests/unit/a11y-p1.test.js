@@ -23,7 +23,8 @@ function luminance(hex) {
 for (const [file, count] of [['neucore-premium.css', 2], ['neucore-design-system.css', 1]]) {
   test(`${file}: every light muted token meets AA on all three light surfaces`, () => {
     const muted = rules(read(`css/${file}`))
-      .filter((rule) => rule.selector === bright)
+      // The token blocks now also serve a client who chose the Light view (docs/CLIENT_LIGHT_THEME_PLAN.md).
+      .filter((rule) => rule.selector === bright || rule.selector.replace(/\r\n/g, '\n') === `${bright},\nbody.nc-bright.nc-client.nc-client-light`)
       .flatMap((rule) => [...rule.declarations.matchAll(/--(?:nc-text-muted|text-tertiary)\s*:\s*(#[\da-f]{6})\s*;/gi)]);
     assert.equal(muted.length, count * 2, 'must inspect every light token and legacy alias');
     for (const [, color] of muted) {
