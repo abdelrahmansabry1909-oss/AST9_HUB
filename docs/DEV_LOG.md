@@ -16,6 +16,15 @@ Verification legend:
 
 ---
 
+## 2026-12-20: trigger functions no longer carry service_role EXECUTE (applied to production)
+
+- **What:** `20261223000000_revoke_trigger_fn_service_role.sql` (+ paired down file) revokes service_role EXECUTE from the 22 `RETURNS trigger` functions in `public`, and anon/authenticated EXECUTE from two of them. New guard test `trigger-fn-service-role-revoked.test.js`.
+- **Why:** live ACLs differed from `tests/acl-expectations.json` (the tests check only the manifest). PostgreSQL checks EXECUTE on a trigger function only at CREATE TRIGGER, so trigger behaviour does not change.
+- **Not touched:** the role predicates, `notify()`, `_profile_exists`, the 15 non-trigger RPCs, ALTER DEFAULT PRIVILEGES.
+- **Status:** applied to production 2026-12-20 (owner-approved after an Opus gate review). After: 0 trigger functions executable by service_role/anon/authenticated, 34 functions with service_role EXECUTE (was 56), role predicates unchanged; a rolled-back rehearsal showed a client post still notifies (no live post was made after the apply). Real signup (handle_new_user) not exercised.
+
+---
+
 ## Phase P2C — Manual payment layer applied to production
 
 - **Date:** 2026-08-01 · branch `docs/p2c-production-applied`
