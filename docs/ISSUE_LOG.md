@@ -723,5 +723,5 @@
 
 - **Symptoms:** 41 of 57 `public` functions differ from `tests/acl-expectations.json`: 37 only on service_role, plus `_profile_exists` (authenticated live, not in manifest), `rpm_touch_updated_at` and `touch_coach_subscriptions_updated_at` (anon/authenticated live), and `get_my_role` (anon false live, true in manifest).
 - **Root cause:** Supabase default privileges grant EXECUTE on new functions to anon, authenticated and service_role; the tests check the manifest, never the live database.
-- **Fix in progress:** migration `20261223000000` closes the 22 trigger functions (written, not applied).
+- **Fix:** migration `20261223000000` closed the 22 trigger functions (applied to production 2026-12-20).
 - **Remaining:** 19 non-trigger functions still drift; `get_my_role` anon mismatch needs an owner decision (PR #146 would GRANT it); default privileges unchanged; a live-vs-manifest check script is a possible follow-up.
