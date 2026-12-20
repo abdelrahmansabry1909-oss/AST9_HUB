@@ -35,3 +35,10 @@ test('client Progress "See the numbers" uses the primary text colour; graph page
   const html = read('app.html');
   assert.match(html, /<h1[^>]*>Your Recovery Graph<\/h1>\s*<\/div>\s*<div id="my-graph-root">/);
 });
+
+test('client graph viewer draws the same timeline blocks as the coach builder, not the removed node markup', () => {
+  const js = read('js/rpm/graph-viewer.js');
+  assert.ok(js.includes('nc-dgraph-block'));
+  assert.ok(!js.includes('nc-dgraph-node'));
+  assert.match(read('css/styles.css'), /#nc-vgraph \.nc-dgraph-block\.active/);
+});

@@ -155,49 +155,70 @@
     _bindEvents();
   }
 
-  // Diagonal ascending node-graph (A bottom-left → B top-right)
+  // Read-only version of the coach's timeline: Point A, the phases as rising blocks (width = weeks), Point B.
+  function _phaseWeeks(p) {
+    if (p.duration_weeks != null && Number(p.duration_weeks) > 0) return Math.min(260, Math.max(1, parseInt(p.duration_weeks, 10)));
+    const m = String(p.milestone_label || '').match(/\((\d+)\s*weeks?\)/i);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
   function _diagonalGraph() {
     const g = state.graph;
-    const phases = state.phases.slice().sort((a, b) => a.phase_index - b.phase_index);
+    const phases = state.phases.filter(p => p.status !== 'archived').sort((a, b) => a.phase_index - b.phase_index);
     const N = phases.length;
-    const ax = 15, ay = 85, bx = 85, by = 15;
+    const STEP_WEEKS = 2;                       // spacing for a phase with no duration set
+    let accum = 0;
     const nodes = phases.map((p, i) => {
-      const t = (i + 1) / (N + 1);
-      return { p, x: ax + t * (bx - ax), y: ay + t * (by - ay) };
+      const dur = _phaseWeeks(p), w = dur || STEP_WEEKS, startWk = accum;
+      accum += w;
+      return { p, dur, w, midWk: startWk + w / 2, rise: N > 1 ? i / (N - 1) : 1 };
     });
+    const total = accum || 1;
+    const RISE_BASE = 150, RISE_STEP = 70, TRACK_H = 240;
+    const yPct = (rise) => 100 - ((RISE_BASE + rise * RISE_STEP) / TRACK_H) * 100;
+    const pts = [[0, 100], ...nodes.map(n => [(n.midWk / total) * 100, yPct(n.rise)]), [100, 2]]
+      .map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+    const stateLabel = { locked: 'Locked', active: 'Active now', completed: 'Completed' };
 
     return `
-      <div class="nc-dgraph" id="nc-vgraph" style="margin-top:8px">
-        <svg class="nc-dgraph-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="nc-vgraph-grad" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0" stop-color="#F5426C"/>
-              <stop offset="0.5" stop-color="#14B8A6"/>
-              <stop offset="1" stop-color="#D4AF37"/>
-            </linearGradient>
-          </defs>
-          <line class="nc-dgraph-axis-bg" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}"/>
-          <line class="nc-dgraph-axis" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}"
-                style="stroke:url(#nc-vgraph-grad)"/>
-        </svg>
-        <div class="nc-dgraph-endpoint nc-dgraph-endpoint--a" style="left:${ax}%;top:${ay}%">
-          <span class="nc-dgraph-endpoint-dot">A</span>
-          <div class="nc-dgraph-endpoint-label"><small>You are here</small><span>${escHtml(g.point_a_summary || 'Current state')}</span></div>
+      <div class="nc-dgraph-scroll-wrap">
+        <div class="nc-dgraph" id="nc-vgraph">
+          <div class="nc-dgraph-timeline-wrap">
+            <div class="nc-dgraph-endpoint nc-dgraph-endpoint--a">
+              <span class="nc-dgraph-endpoint-dot">A</span>
+              <div class="nc-dgraph-endpoint-label"><small>You are here</small><span>${escHtml(g.point_a_summary || 'Current state')}</span></div>
+            </div>
+            <div class="nc-dgraph-track-container">
+              <div class="nc-dgraph-track">
+                <svg class="nc-dgraph-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <polyline points="${pts}" fill="none" vector-effect="non-scaling-stroke"/>
+                </svg>
+                ${nodes.map(n => {
+                  const st = n.p.status || 'locked';
+                  const dur = n.dur ? `${n.dur} ${n.dur === 1 ? 'week' : 'weeks'}` : '';
+                  return `
+                    <div class="nc-dgraph-block ${st}" data-node-id="${n.p.id}" role="button" tabindex="0"
+                         style="width:${((n.w / total) * 100).toFixed(4)}%; min-width:96px; flex:0 0 auto; --rise:${n.rise.toFixed(3)};"
+                         aria-label="Phase ${n.p.phase_index}: ${escHtml(n.p.stage_name || 'Phase')} (${stateLabel[st] || st})">
+                      <div class="nc-dgraph-block-header">
+                        <span class="nc-dgraph-block-idx">${st === 'completed' ? '✓' : n.p.phase_index}</span>
+                        <span class="nc-dgraph-block-dur">${dur || (stateLabel[st] || '')}</span>
+                      </div>
+                      <div class="nc-dgraph-block-title">${escHtml(n.p.stage_name || 'Phase')}</div>
+                      ${dur ? `<div class="nc-dgraph-block-sub">${stateLabel[st] || ''}</div>` : ''}
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="nc-dgraph-endpoint nc-dgraph-endpoint--b">
+              <span class="nc-dgraph-endpoint-dot">B</span>
+              <div class="nc-dgraph-endpoint-label"><small>Dream outcome</small><span>${escHtml(g.point_b_dream || 'Destination')}</span></div>
+            </div>
+          </div>
         </div>
-        <div class="nc-dgraph-endpoint nc-dgraph-endpoint--b" style="left:${bx}%;top:${by}%">
-          <span class="nc-dgraph-endpoint-dot">B</span>
-          <div class="nc-dgraph-endpoint-label"><small>Dream outcome</small><span>${escHtml(g.point_b_dream || 'Destination')}</span></div>
-        </div>
-        ${nodes.map(n => `
-          <button class="nc-dgraph-node ${n.p.status || 'locked'}" data-node-id="${n.p.id}"
-                  style="left:${n.x}%;top:${n.y}%">
-            <span class="nc-dgraph-node-dot">${n.p.status === 'locked' ? '🔒' : (n.p.status === 'completed' ? '✓' : n.p.phase_index)}</span>
-            <span class="nc-dgraph-node-label">${escHtml(n.p.stage_name || 'Phase')}</span>
-          </button>
-        `).join('')}
       </div>
       <p style="text-align:center;font-size:12.5px;color:var(--text-tertiary);margin-top:10px">
-        Tap any phase node to see details${state.phases.some(p => p.status === 'active') ? ' — your active phase is glowing' : ''}.
+        Tap any phase to see details${state.phases.some(p => p.status === 'active') ? ' — your active phase is highlighted' : ''}.
       </p>
     `;
   }
@@ -355,21 +376,23 @@
   let _vPopupEl = null;
 
   function _bindEvents() {
-    $$('#nc-vgraph .nc-dgraph-node').forEach(node => {
-      node.addEventListener('click', (e) => {
+    $$('#nc-vgraph .nc-dgraph-block').forEach(node => {
+      const open = (e) => {
         e.stopPropagation();
         const p = state.phases.find(x => x.id === node.dataset.nodeId);
         if (p) _showNodePopup(p, node);
-      });
+      };
+      node.addEventListener('click', open);
+      node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') open(e); });
     });
     $('#nc-vgraph')?.addEventListener('click', (e) => {
-      if (!e.target.closest('.nc-dgraph-node') && !e.target.closest('.nc-dgraph-popup')) _closeNodePopup();
+      if (!e.target.closest('.nc-dgraph-block') && !e.target.closest('.nc-dgraph-popup')) _closeNodePopup();
     });
   }
 
   function _closeNodePopup() {
     if (_vPopupEl) { _vPopupEl.remove(); _vPopupEl = null; }
-    $$('#nc-vgraph .nc-dgraph-node.selected').forEach(n => n.classList.remove('selected'));
+    $$('#nc-vgraph .nc-dgraph-block.selected').forEach(n => n.classList.remove('selected'));
   }
 
   function _showNodePopup(phase, nodeEl) {
