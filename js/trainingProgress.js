@@ -601,7 +601,7 @@
       ${exSelect}${body}
       <div role="group" aria-label="Time period" style="display:flex;gap:2px;margin:6px -10px 0;flex-wrap:wrap">
         ${PERIODS.map(([d, l]) => `<button type="button" data-tp-period="${d}" aria-pressed="${d === model.periodDays}" style="${_txt(d === model.periodDays)}">${l}</button>`).join('')}</div>
-      ${model.buckets.length ? `<details style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:${T.second}">See the numbers</summary>${_table(model, metrics)}</details>` : ''}
+      ${model.buckets.length ? `<details style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:${T.primary}">See the numbers</summary>${_table(model, metrics)}</details>` : ''}
       ${_bestsHTML(model.bests)}`);
     return { html, chart: enough ? { metric: m, vals, prev: prevOk, sc, fmt } : null };
   }
