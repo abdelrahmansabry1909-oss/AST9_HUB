@@ -28,7 +28,7 @@ GRANT EXECUTE ON FUNCTION public.touch_coach_subscriptions_updated_at() TO servi
 GRANT EXECUTE ON FUNCTION public.touch_workout_log_updated_at() TO service_role;
 GRANT EXECUTE ON FUNCTION public.update_updated_at() TO service_role;
 
-GRANT EXECUTE ON FUNCTION public.rpm_touch_updated_at() TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.touch_coach_subscriptions_updated_at() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rpm_touch_updated_at() TO PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.touch_coach_subscriptions_updated_at() TO PUBLIC, anon, authenticated;
 
 COMMIT;

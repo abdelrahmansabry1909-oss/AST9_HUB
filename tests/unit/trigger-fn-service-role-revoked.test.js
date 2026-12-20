@@ -19,13 +19,13 @@ const body = (list) => list.filter((s) => !/^(BEGIN|COMMIT)$/i.test(s));
 test('forward migration only revokes, from service_role or anon+authenticated', () => {
   const b = body(fwd);
   assert.ok(b.length > 0);
-  for (const s of b) assert.match(s, /^REVOKE EXECUTE ON FUNCTION public\.\w+\(\) FROM (service_role|anon, authenticated)$/);
+  for (const s of b) assert.match(s, /^REVOKE EXECUTE ON FUNCTION public\.\w+\(\) FROM (service_role|PUBLIC, anon, authenticated)$/);
 });
 
 test('the revoked set is exactly the 22 trigger functions', () => {
   const svc = names(body(fwd).filter((s) => /FROM service_role$/.test(s)));
   assert.deepEqual(svc, [...TARGETS].sort());
-  const anon = names(body(fwd).filter((s) => /FROM anon, authenticated$/.test(s)));
+  const anon = names(body(fwd).filter((s) => /FROM PUBLIC, anon, authenticated$/.test(s)));
   assert.deepEqual(anon, [...ALSO_ANON_AUTH].sort());
 });
 
@@ -49,13 +49,28 @@ test('every target is pinned all-false in the manifest and is declared RETURNS t
 
 test('rollback grants back exactly the same set and nothing else', () => {
   const b = body(down);
-  for (const s of b) assert.match(s, /^GRANT EXECUTE ON FUNCTION public\.\w+\(\) TO (service_role|anon, authenticated)$/);
+  for (const s of b) assert.match(s, /^GRANT EXECUTE ON FUNCTION public\.\w+\(\) TO (service_role|PUBLIC, anon, authenticated)$/);
   assert.deepEqual(names(b.filter((s) => /TO service_role$/.test(s))), [...TARGETS].sort());
-  assert.deepEqual(names(b.filter((s) => /TO anon, authenticated$/.test(s))), [...ALSO_ANON_AUTH].sort());
+  assert.deepEqual(names(b.filter((s) => /TO PUBLIC, anon, authenticated$/.test(s))), [...ALSO_ANON_AUTH].sort());
 });
 
 test('neither file changes default privileges, policies, tables or creates anything', () => {
   for (const f of [FWD, DOWN]) {
     assert.doesNotMatch(strip(readFileSync(f, 'utf8')), /DEFAULT PRIVILEGES|POLICY|TABLE|CREATE|ALTER/i, f);
   }
+});
+
+test('the target list equals every manifest trigger function that is pinned all-false (guard_coach_payment_request_update is already clean)', () => {
+  const manifest = JSON.parse(readFileSync('tests/acl-expectations.json', 'utf8'));
+  const list = Array.isArray(manifest) ? manifest : (manifest.functions || manifest.entries);
+  const derived = list
+    .filter((e) => Object.values(e.expected).every((v) => v === false))
+    .filter((e) => {
+      const src = e.source === 'baseline' ? 'supabase/baseline/production_public_schema.sql' : 'supabase/migrations/' + e.source;
+      return new RegExp('FUNCTION\\s+("?public"?\\.)?"?' + e.name + '"?\\s*\\([^)]*\\)\\s*RETURNS\\s+"?trigger"?', 'i').test(readFileSync(src, 'utf8'));
+    })
+    .map((e) => e.name)
+    .filter((n) => n !== 'guard_coach_payment_request_update')
+    .sort();
+  assert.deepEqual(derived, [...TARGETS].sort());
 });

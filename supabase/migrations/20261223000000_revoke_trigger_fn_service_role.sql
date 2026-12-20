@@ -15,7 +15,8 @@
 --  service_role edge functions. ALTER DEFAULT PRIVILEGES is not changed.
 --
 --  rpm_touch_updated_at and touch_coach_subscriptions_updated_at also leaked
---  EXECUTE to anon and authenticated; that is closed as well.
+--  EXECUTE through a PUBLIC grant (and to anon and authenticated); that is
+--  closed as well.
 --
 --  Reversible. Paired rollback:
 --  supabase/migrations/rollbacks/20261223000000_revoke_trigger_fn_service_role_down.sql
@@ -46,7 +47,7 @@ REVOKE EXECUTE ON FUNCTION public.touch_coach_subscriptions_updated_at() FROM se
 REVOKE EXECUTE ON FUNCTION public.touch_workout_log_updated_at() FROM service_role;
 REVOKE EXECUTE ON FUNCTION public.update_updated_at() FROM service_role;
 
-REVOKE EXECUTE ON FUNCTION public.rpm_touch_updated_at() FROM anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.touch_coach_subscriptions_updated_at() FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.rpm_touch_updated_at() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.touch_coach_subscriptions_updated_at() FROM PUBLIC, anon, authenticated;
 
 COMMIT;
