@@ -5426,10 +5426,6 @@ body.nc-bright .mob-nav-btn.active {
   transform: translateY(-2px);
   z-index: 5;
 }
-/* Client view of the timeline: a locked phase is quiet, the active one is marked, a finished one is solid. */
-#nc-vgraph .nc-dgraph-block.locked { opacity: .62; }
-#nc-vgraph .nc-dgraph-block.active { border-color: var(--emerald-700, #047857); box-shadow: 0 0 0 2px var(--emerald-700, #047857); }
-#nc-vgraph .nc-dgraph-block.completed::after { background: var(--emerald-700, #047857); }
 .nc-dgraph-block.unscheduled {
   border-style: dashed;
   background: var(--bg-sunken, #E7EEEA);

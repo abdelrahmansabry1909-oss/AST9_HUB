@@ -155,72 +155,82 @@
     _bindEvents();
   }
 
-  // Read-only version of the coach's timeline: Point A, the phases as rising blocks (width = weeks), Point B.
+  // The client's journey: a progress summary, then Point A, each phase on a vertical rail, Point B.
   function _phaseWeeks(p) {
     if (p.duration_weeks != null && Number(p.duration_weeks) > 0) return Math.min(260, Math.max(1, parseInt(p.duration_weeks, 10)));
     const m = String(p.milestone_label || '').match(/\((\d+)\s*weeks?\)/i);
     return m ? parseInt(m[1], 10) : null;
   }
 
+  const _ICON_LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const _ICON_TICK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const _ICON_GO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const _STATE_LABEL = { locked: 'Locked', active: 'In progress', completed: 'Completed' };
+
+  function _journeySummary(phases) {
+    const done = phases.filter(p => p.status === 'completed').length;
+    const activeIdx = phases.findIndex(p => p.status === 'active');
+    const weeks = phases.map(_phaseWeeks);
+    const planned = weeks.every(w => w) ? weeks.reduce((a, b) => a + b, 0) : null;
+    const headline = activeIdx >= 0 ? `Phase ${activeIdx + 1} of ${phases.length}` : (done === phases.length ? 'All phases complete' : 'Not started yet');
+    return `
+      <header class="nc-jr-summary">
+        <div class="nc-jr-sum-row"><span class="nc-jr-kicker">Your progress</span><span class="nc-jr-sum-head">${headline}</span></div>
+        <div class="nc-jr-segs" role="img" aria-label="${done} of ${phases.length} phases completed">
+          ${phases.map(p => `<i class="${p.status || 'locked'}"></i>`).join('')}
+        </div>
+        <div class="nc-jr-sum-sub">${done} of ${phases.length} phases done${planned ? ` · ${planned} weeks planned` : ''}</div>
+      </header>`;
+  }
+
+  function _journeyStep(p, startWk) {
+    const st = p.status || 'locked';
+    const dur = _phaseWeeks(p);
+    const weekLine = dur ? `Weeks ${startWk + 1}–${startWk + dur}` : '';
+    const regions = (p.target_regions || []).slice(0, 3).map(r => `<span class="nc-jr-chip">${escHtml(_regionLabel(r))}</span>`).join('');
+    const exCount = (p.exercises || []).length;
+    const body = st === 'active' ? `
+        ${p.tripwire_test ? `<div class="nc-jr-goal"><small>To move on</small><span>${escHtml(p.tripwire_test)}</span></div>` : ''}
+        ${regions ? `<div class="nc-jr-chips">${regions}</div>` : ''}
+        <div class="nc-jr-open">${exCount ? `${exCount} exercise${exCount === 1 ? '' : 's'} · ` : ''}Open phase ${_ICON_GO}</div>`
+      : st === 'completed' ? (p.milestone_label ? `<div class="nc-jr-note">${escHtml(p.milestone_label)}</div>` : '')
+      : `<div class="nc-jr-hint">Earn this by passing the previous phase's tripwire.</div>`;
+    return `
+      <li class="nc-jr-step ${st}">
+        <span class="nc-jr-node" aria-hidden="true">${st === 'completed' ? _ICON_TICK : st === 'locked' ? _ICON_LOCK : p.phase_index}</span>
+        <button type="button" class="nc-jr-card" data-node-id="${p.id}" aria-label="Phase ${p.phase_index}: ${escHtml(p.stage_name || 'Phase')}, ${_STATE_LABEL[st] || st}">
+          <span class="nc-jr-card-top"><span class="nc-jr-kicker">Phase ${p.phase_index}${weekLine ? ` · ${weekLine}` : ''}</span><span class="nc-jr-state">${_STATE_LABEL[st] || st}</span></span>
+          <span class="nc-jr-title">${escHtml(p.stage_name || 'Phase')}</span>
+          ${body}
+        </button>
+      </li>`;
+  }
+
   function _diagonalGraph() {
     const g = state.graph;
     const phases = state.phases.filter(p => p.status !== 'archived').sort((a, b) => a.phase_index - b.phase_index);
-    const N = phases.length;
-    const STEP_WEEKS = 2;                       // spacing for a phase with no duration set
-    let accum = 0;
-    const nodes = phases.map((p, i) => {
-      const dur = _phaseWeeks(p), w = dur || STEP_WEEKS, startWk = accum;
-      accum += w;
-      return { p, dur, w, midWk: startWk + w / 2, rise: N > 1 ? i / (N - 1) : 1 };
-    });
-    const total = accum || 1;
-    const RISE_BASE = 150, RISE_STEP = 70, TRACK_H = 240;
-    const yPct = (rise) => 100 - ((RISE_BASE + rise * RISE_STEP) / TRACK_H) * 100;
-    const pts = [[0, 100], ...nodes.map(n => [(n.midWk / total) * 100, yPct(n.rise)]), [100, 2]]
-      .map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-    const stateLabel = { locked: 'Locked', active: 'Active now', completed: 'Completed' };
+    let weeksSoFar = 0;
+    const steps = phases.map(p => {
+      const html = _journeyStep(p, weeksSoFar);
+      weeksSoFar += _phaseWeeks(p) || 0;
+      return html;
+    }).join('');
 
     return `
-      <div class="nc-dgraph-scroll-wrap">
-        <div class="nc-dgraph" id="nc-vgraph">
-          <div class="nc-dgraph-timeline-wrap">
-            <div class="nc-dgraph-endpoint nc-dgraph-endpoint--a">
-              <span class="nc-dgraph-endpoint-dot">A</span>
-              <div class="nc-dgraph-endpoint-label"><small>You are here</small><span>${escHtml(g.point_a_summary || 'Current state')}</span></div>
-            </div>
-            <div class="nc-dgraph-track-container">
-              <div class="nc-dgraph-track">
-                <svg class="nc-dgraph-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <polyline points="${pts}" fill="none" vector-effect="non-scaling-stroke"/>
-                </svg>
-                ${nodes.map(n => {
-                  const st = n.p.status || 'locked';
-                  const dur = n.dur ? `${n.dur} ${n.dur === 1 ? 'week' : 'weeks'}` : '';
-                  return `
-                    <div class="nc-dgraph-block ${st}" data-node-id="${n.p.id}" role="button" tabindex="0"
-                         style="width:${((n.w / total) * 100).toFixed(4)}%; min-width:96px; flex:0 0 auto; --rise:${n.rise.toFixed(3)};"
-                         aria-label="Phase ${n.p.phase_index}: ${escHtml(n.p.stage_name || 'Phase')} (${stateLabel[st] || st})">
-                      <div class="nc-dgraph-block-header">
-                        <span class="nc-dgraph-block-idx">${st === 'completed' ? '✓' : n.p.phase_index}</span>
-                        <span class="nc-dgraph-block-dur">${dur || (stateLabel[st] || '')}</span>
-                      </div>
-                      <div class="nc-dgraph-block-title">${escHtml(n.p.stage_name || 'Phase')}</div>
-                      ${dur ? `<div class="nc-dgraph-block-sub">${stateLabel[st] || ''}</div>` : ''}
-                    </div>`;
-                }).join('')}
-              </div>
-            </div>
-            <div class="nc-dgraph-endpoint nc-dgraph-endpoint--b">
-              <span class="nc-dgraph-endpoint-dot">B</span>
-              <div class="nc-dgraph-endpoint-label"><small>Dream outcome</small><span>${escHtml(g.point_b_dream || 'Destination')}</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <p style="text-align:center;font-size:12.5px;color:var(--text-tertiary);margin-top:10px">
-        Tap any phase to see details${state.phases.some(p => p.status === 'active') ? ' — your active phase is highlighted' : ''}.
-      </p>
-    `;
+      <section class="nc-jr" id="nc-vgraph">
+        ${_journeySummary(phases)}
+        <ol class="nc-jr-rail">
+          <li class="nc-jr-end a">
+            <span class="nc-jr-node end" aria-hidden="true">A</span>
+            <div class="nc-jr-endcard"><small>You are here</small><span>${escHtml(g.point_a_summary || 'Current state')}</span></div>
+          </li>
+          ${steps}
+          <li class="nc-jr-end b">
+            <span class="nc-jr-node end goal" aria-hidden="true">B</span>
+            <div class="nc-jr-endcard"><small>Dream outcome</small><span>${escHtml(g.point_b_dream || 'Destination')}</span></div>
+          </li>
+        </ol>
+      </section>`;
   }
 
   // 5B — SVG body map; active phase's regions glow teal, future phases' regions gold
@@ -371,63 +381,16 @@
   }
 
   // ───────────────────────────────────────────────────────────
-  // Events — node clicks → popup → expand into phase detail
+  // Events — tap a phase card → its detail (a locked phase shows its hint)
   // ───────────────────────────────────────────────────────────
-  let _vPopupEl = null;
-
   function _bindEvents() {
-    $$('#nc-vgraph .nc-dgraph-block').forEach(node => {
-      const open = (e) => {
-        e.stopPropagation();
-        const p = state.phases.find(x => x.id === node.dataset.nodeId);
-        if (p) _showNodePopup(p, node);
-      };
-      node.addEventListener('click', open);
-      node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') open(e); });
-    });
-    $('#nc-vgraph')?.addEventListener('click', (e) => {
-      if (!e.target.closest('.nc-dgraph-block') && !e.target.closest('.nc-dgraph-popup')) _closeNodePopup();
-    });
-  }
-
-  function _closeNodePopup() {
-    if (_vPopupEl) { _vPopupEl.remove(); _vPopupEl = null; }
-    $$('#nc-vgraph .nc-dgraph-block.selected').forEach(n => n.classList.remove('selected'));
-  }
-
-  function _showNodePopup(phase, nodeEl) {
-    _closeNodePopup();
-    nodeEl.classList.add('selected');
-    const status = phase.status || 'locked';
-    const exCount = (phase.exercises || []).length;
-    const statusLabel = status === 'locked' ? '🔒 Locked' : status === 'active' ? '✦ Active now' : '✓ Completed';
-
-    const pop = document.createElement('div');
-    pop.className = 'nc-dgraph-popup';
-    pop.innerHTML = `
-      <div class="nc-dgraph-popup-head">
-        <span class="nc-dgraph-popup-phase">Phase ${phase.phase_index} · ${statusLabel}</span>
-        <button class="nc-dgraph-popup-close" data-act="close" aria-label="Close">✕</button>
-      </div>
-      <div class="nc-dgraph-popup-title">${escHtml(phase.stage_name || 'Phase')}</div>
-      ${phase.milestone_label ? `<div class="nc-dgraph-popup-row"><b>Milestone:</b> ${escHtml(phase.milestone_label)}</div>` : ''}
-      ${phase.tripwire_test   ? `<div class="nc-dgraph-popup-row"><b>Tripwire:</b> ${escHtml(phase.tripwire_test)}</div>` : ''}
-      ${status === 'locked'
-        ? `<div class="nc-dgraph-popup-row" style="color:var(--text-tertiary);font-style:italic">Earn this by passing the previous phase's tripwire.</div>`
-        : `<div class="nc-dgraph-popup-meta">${exCount ? `<span>${exCount} exercise${exCount===1?'':'s'}</span>` : ''}</div>`}
-      ${status !== 'locked'
-        ? `<button class="nc-dgraph-popup-expand" data-act="expand">⤢ Open phase</button>`
-        : ''}
-    `;
-    pop.style.left = nodeEl.style.left;
-    pop.style.top  = `calc(${nodeEl.style.top} + 30px)`;
-    $('#nc-vgraph')?.appendChild(pop);
-    _vPopupEl = pop;
-
-    pop.querySelector('[data-act="close"]').addEventListener('click', _closeNodePopup);
-    pop.querySelector('[data-act="expand"]')?.addEventListener('click', () => {
-      _closeNodePopup();
-      _openPhaseDetail(phase);
+    $$('#nc-vgraph .nc-jr-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const p = state.phases.find(x => x.id === card.dataset.nodeId);
+        if (!p) return;
+        if ((p.status || 'locked') === 'locked') card.closest('.nc-jr-step').classList.toggle('open');
+        else _openPhaseDetail(p);
+      });
     });
   }
 
