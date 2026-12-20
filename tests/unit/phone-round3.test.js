@@ -29,3 +29,9 @@ test('phone round 3 CSS adds no hex or rgb colour', () => {
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(block.replace(/^\s*\/\*[\s\S]*?\*\//gm, '')), 'no hex');
   assert.ok(!/\brgba?\(/.test(block), 'no rgb');
 });
+
+test('client Progress "See the numbers" uses the primary text colour; graph page has a title', () => {
+  assert.match(read('js/trainingProgress.js'), /color:\$\{T\.primary\}">See the numbers/);
+  const html = read('app.html');
+  assert.match(html, /<h1[^>]*>Your Recovery Graph<\/h1>\s*<\/div>\s*<div id="my-graph-root">/);
+});

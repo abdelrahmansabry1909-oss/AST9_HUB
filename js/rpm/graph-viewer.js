@@ -135,7 +135,6 @@
     root.innerHTML = `
       <div class="nc-rpm-viewer">
         <div class="nc-rpm-viewer-head">
-          <div class="nc-rpm-viewer-eyebrow">Your reactive graph</div>
           <h1 class="nc-rpm-viewer-title">From where you are → where you want to be.</h1>
           <p class="nc-rpm-viewer-sub">Phases unlock upward as you earn the right by passing each tripwire. Take it step by step.</p>
           ${g.composite_score != null ? `
