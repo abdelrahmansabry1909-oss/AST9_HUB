@@ -25,7 +25,7 @@
   'use strict';
 
   // MediaPipe pose landmark indices (left, right).
-  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28], foot: [31, 32], index: [19, 20] };
+  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28], foot: [31, 32], heel: [29, 30], index: [19, 20] };
   const NOSE = 0, EAR = [7, 8];
 
   // kind 'angle': the angle at the middle landmark. kind 'tilt': how far the segment p→q leans from straight down.
@@ -193,7 +193,7 @@
   function createSquatCounter(opts) {
     // A coach's knee-bend cap can sit above the usual depth target: ask for a depth the client is allowed to reach.
     const cap = opts && typeof opts.flexCap === 'number' ? opts.flexCap : null;
-    const depthAngle = cap == null ? DEPTH_ANGLE : Math.min(145, Math.max(DEPTH_ANGLE, 180 - cap + 5));
+    const depthAngle = cap == null ? DEPTH_ANGLE : Math.min(145, Math.max(DEPTH_ANGLE, 180 - cap + (opts && typeof opts.flexMargin === 'number' ? opts.flexMargin : 5)));   // inside the cap's amber band, so a counted rep is not amber
     const startAngle = Math.max(START_ANGLE, depthAngle + 8);
     let smoothed = null;
     let phase = 'up';          // up | down (inside a rep)
@@ -503,13 +503,13 @@
     knee_flexion: { region: 'knee', label: 'Knee bend', short: 'Knee', noun: 'knee', counts: 'knee', pair: true, conv: _flex, range: [0, 160],
       pts: ['hip', 'knee', 'ankle'], draw: ['hip', 'knee', 'ankle'],
       tip: 'Turn side-on so your hip, knee and foot are in view.', lowerMax: 'Bend less.', raiseMin: 'Do not straighten fully.' },
-    hip_flexion: { region: 'hip', label: 'Hip bend', short: 'Hip', noun: 'hip', counts: 'hip', pair: true, conv: _flex, range: [0, 140],
+    hip_flexion: { region: 'hip', label: 'Hip bend', short: 'Hip', noun: 'hip', counts: ['hip', 'thigh'], pair: true, conv: _flex, range: [0, 140],
       pts: ['shoulder', 'hip', 'knee'], draw: ['shoulder', 'hip', 'knee'],
-      tip: 'Turn side-on so your shoulder, hip and knee are in view. Hip extension is not measured.', lowerMax: 'Fold less.', raiseMin: 'Do not straighten fully.' },
+      tip: 'Turn side-on so your shoulder, hip and knee are in view. Hip extension shows as a small bend.', lowerMax: 'Fold less.', raiseMin: 'Do not straighten fully.' },
     ankle_dorsiflexion: { region: 'ankle', label: 'Ankle', short: 'Ankle', noun: 'ankle', counts: 'ankle', pair: true, conv: { off: 90, sgn: -1 }, range: [-40, 40], lowConfidence: true,
-      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot'],
-      tip: 'Camera close and side-on, shoes off if you can. Ankle readings are the least exact.', lowerMax: 'Ease off.', raiseMin: 'Keep a little more bend.' },
-    trunk_lean: { region: 'lumbar', label: 'Trunk lean (approximate lower back)', short: 'Trunk', noun: 'trunk', counts: 'trunk', pair: false, single: true, mid: true, conv: { off: 0, sgn: 1 }, range: [0, 90],
+      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot'], needNames: ['knee', 'ankle', 'heel', 'foot'],
+      tip: 'Camera close and side-on, shoes off if you can. Ankle readings are the least exact.', lowerMax: 'Let your knee come back a little.', raiseMin: 'Point your toes less.' },
+    trunk_lean: { region: 'lumbar', label: 'Trunk lean (approximate lower back)', short: 'Trunk', noun: 'trunk', counts: 'trunk', pair: false, single: true, mid: true, conv: { off: 0, sgn: 1 }, range: [0, 90], perExerciseOnly: true,   // measured against gravity: lying flat reads 90, so it only makes sense for one named exercise
       pts: ['hip', 'shoulder'], draw: ['hip', 'hip', 'shoulder', 'shoulder'],
       tip: 'Keep your shoulders and hips in view. This is the lean of your trunk, not a spine measurement.', lowerMax: 'Stand taller.', raiseMin: 'Lean a little more.' },
   };
@@ -522,11 +522,21 @@
         const t = tiltAngle(_mid(lm[LM.hip[0]], lm[LM.hip[1]]), _mid(lm[LM.shoulder[0]], lm[LM.shoulder[1]]), aspect);
         return t == null ? null : 180 - t;   // 0 upright, grows as the trunk leans
       };
+    } else if (k === 'ankle_dorsiflexion') {
+      // The ankle point sits above the toe, so the foot's direction is heel -> toe, not ankle -> toe.
+      m.need = (s) => m.needNames.map((p) => LM[p][s]);
+      m.drawIdx = (s) => m.draw.map((p) => LM[p][s]);
+      m.angle = (lm, s, aspect) => {
+        const kn = lm[LM.knee[s]], an = lm[LM.ankle[s]], he = lm[LM.heel[s]], fo = lm[LM.foot[s]];
+        const a = jointAngle(kn, an, { x: an.x + fo.x - he.x, y: an.y + fo.y - he.y }, aspect);
+        return a == null ? null : m.conv.off + m.conv.sgn * a;
+      };
     } else {
       m.need = (s) => m.pts.map((p) => LM[p][s]);
       m.drawIdx = (s) => m.draw.map((p) => LM[p][s]);
       m.angle = _interior(m);
     }
+    if (!m.needNames) m.needNames = m.single ? ['hip', 'hip', 'shoulder', 'shoulder'] : m.pts;
     m.lower = m.lowerMax;   // v1 name
   });
   const LIMIT_MEASURES = _M;
@@ -547,13 +557,13 @@
   function currentLimits(rows, exerciseName) {
     const key = exerciseName == null ? null : exerciseKey(exerciseName);
     const list = (rows || []).filter((r) => r && LIMIT_MEASURES[r.measure] && LIMIT_MEASURES[r.measure].region === r.region
-      && (r.exercise_key == null || (key != null && r.exercise_key === key)));
+      && (r.exercise_key == null ? !LIMIT_MEASURES[r.measure].perExerciseOnly : (key != null && r.exercise_key === key)));
     const newest = (a) => a.sort((x, y) => ((Date.parse(y.set_at) || 0) - (Date.parse(x.set_at) || 0)) || ((x.side === 'both') - (y.side === 'both')))[0];   // equal time: the side row wins
     const out = [];
     Object.keys(LIMIT_MEASURES).forEach((measure) => {
       const m = LIMIT_MEASURES[measure];
       const pick = (side) => {
-        const mine = list.filter((r) => r.measure === measure && (r.side === side || r.side === 'both'));
+        const mine = list.filter((r) => r.measure === measure && (m.single || r.side === side || r.side === 'both'));   // one-per-body measures ignore the side
         const forThis = mine.filter((r) => r.exercise_key != null);
         return newest(forThis.length ? forThis : mine.filter((r) => r.exercise_key == null));
       };
@@ -583,8 +593,8 @@
     if (mx != null && (angle > mx || (prev === 'red' && prevBound !== 'min' && angle >= mx - h))) return { zone: 'red', bound: 'max' };
     if (mn != null && (angle < mn || (prev === 'red' && prevBound !== 'max' && angle <= mn + h))) return { zone: 'red', bound: 'min' };
     const keep = prev === 'amber' || prev === 'red';
-    if (mx != null && (angle >= mx - mg || (keep && angle >= mx - mg - h))) return { zone: 'amber', bound: 'max' };
-    if (mn != null && (angle <= mn + mg || (keep && angle <= mn + mg + h))) return { zone: 'amber', bound: 'min' };
+    if (mx != null && (angle >= mx - mg || (keep && prevBound !== 'min' && angle >= mx - mg - h))) return { zone: 'amber', bound: 'max' };
+    if (mn != null && (angle <= mn + mg || (keep && prevBound !== 'max' && angle <= mn + mg + h))) return { zone: 'amber', bound: 'min' };
     return { zone: 'green', bound: null };
   }
   const zoneForRange = (angle, lim, prev, hyst, prevBound) => _zoneBound(angle, lim, prev, prevBound, hyst).zone;
@@ -604,7 +614,7 @@
     if (mn != null) { out.push({ zone: 'red', from: lo, to: mn }); out.push({ zone: 'amber', from: mn, to: mn + mg }); }
     out.push({ zone: 'green', from: mn != null ? mn + mg : lo, to: mx != null ? mx - mg : hi });
     if (mx != null) { out.push({ zone: 'amber', from: mx - mg, to: mx }); out.push({ zone: 'red', from: mx, to: hi }); }
-    return out.filter((b) => b.to > b.from);
+    return out.map((b) => ({ zone: b.zone, from: Math.max(lo, b.from), to: Math.min(hi, b.to) })).filter((b) => b.to > b.from);
   }
 
   function createLimitMonitor(limits) {
@@ -653,7 +663,7 @@
           if (!a.lostSent) {   // once per spell out of view, including a spell that starts on the first frame
             a.lostSent = true;
             const b0 = a.subs[0], need = m.need(b0.s);
-            events.push({ type: 'not_seen', side: limit.side, measure: limit.measure, missing: m.pts.filter((k, i) => _vis(lm && lm[need[m.single ? i * 2 : i]]) < VISIBLE_MIN) });
+            events.push({ type: 'not_seen', side: limit.side, measure: limit.measure, missing: m.needNames.filter((k, i, all) => _vis(lm && lm[need[i]]) < VISIBLE_MIN && all.indexOf(k) === i) });
           }
           return { measure: limit.measure, side: limit.side, angle: null, zone: 'unknown', bound: null, limit, points: m.drawIdx(a.subs[0].s) };
         }
@@ -768,12 +778,19 @@
   // flexCap: the largest knee bend a squat may reach; respectLimit: a limit sits on the joint being counted.
   function counterOptions(limits, exerciseName) {
     const profile = profileFor(exerciseName);
-    const out = { flexCap: null, respectLimit: false };
+    const out = { flexCap: null, flexMargin: 5, respectLimit: false, countable: true };
     (limits || []).forEach((l) => {
       const m = LIMIT_MEASURES[l.measure];
-      if (!m || profile.measures.indexOf(m.counts) < 0) return;
+      if (!m || ![].concat(m.counts).some((c) => profile.measures.indexOf(c) >= 0)) return;
       out.respectLimit = true;
-      if (profile.kind === 'squat' && l.measure === 'knee_flexion' && typeof l.maxAngle === 'number') out.flexCap = out.flexCap == null ? l.maxAngle : Math.min(out.flexCap, l.maxAngle);
+      if (profile.kind === 'squat' && l.measure === 'knee_flexion' && typeof l.maxAngle === 'number') {
+        if (out.flexCap == null || l.maxAngle < out.flexCap) { out.flexCap = l.maxAngle; out.flexMargin = Math.max(5, l.margin == null ? 10 : l.margin); }
+      }
+      // A range too small for one rep (a squat needs about 40 degrees of bend, a raise its full excursion)
+      // cannot be counted at all. Say so, so the camera can check the form without a rep count.
+      const lo = typeof l.minAngle === 'number' ? l.minAngle : m.range[0], hi = typeof l.maxAngle === 'number' ? l.maxAngle : m.range[1];
+      if (profile.kind === 'squat' && l.measure === 'knee_flexion' && (hi < 40 || lo > 180 - STAND_ANGLE - 3)) out.countable = false;
+      if (profile.kind === 'movement' && MEASURES[profile.measures[0]] && hi - lo < MEASURES[profile.measures[0]].delta) out.countable = false;
     });
     return out;
   }

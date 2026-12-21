@@ -15,6 +15,14 @@ function limb(measure, interior, { side = 0, vis = 0.9 } = {}) {
   const lm = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0 }));
   const V = { x: 0.5, y: 0.5 }, a = (interior * Math.PI) / 180;
   const at = (p) => ({ x: p.x, y: p.y, visibility: vis });
+  if (measure === 'ankle_dorsiflexion') {   // shin up from the ankle; the heel sits below and behind it, the toe along the heel-to-toe line
+    const heel = { x: V.x - 0.03, y: V.y + 0.08 };
+    lm[E.LM.knee[side]] = at({ x: V.x, y: V.y - 0.2 });
+    lm[E.LM.ankle[side]] = at(V);
+    lm[E.LM.heel[side]] = at(heel);
+    lm[E.LM.foot[side]] = at({ x: heel.x + 0.15 * Math.sin(a), y: heel.y - 0.15 * Math.cos(a) });
+    return lm;
+  }
   lm[E.LM[m.pts[0]][side]] = at({ x: V.x, y: V.y - 0.2 });
   lm[E.LM[m.pts[1]][side]] = at(V);
   lm[E.LM[m.pts[2]][side]] = at({ x: V.x + 0.2 * Math.sin(a), y: V.y - 0.2 * Math.cos(a) });
@@ -102,6 +110,16 @@ test('every joint reads 0 at neutral and grows with the movement (coach conventi
   assert.ok(Math.abs(read('shoulder_elevation', 135) - 135) < 0.2);
 });
 
+test('ankle: the foot direction is heel to toe, so an ankle above the toe still reads neutral', () => {
+  const lm = limb('ankle_dorsiflexion', 90);
+  assert.ok(lm[E.LM.foot[0]].y > lm[E.LM.ankle[0]].y);   // the toe is lower than the ankle point, as on a real foot
+  const m = E.createLimitMonitor([lim({ measure: 'ankle_dorsiflexion', region: 'ankle', maxAngle: 10 })]);
+  let r; for (let i = 0; i < 6; i += 1) r = m.push(lm, 1, i * 33);
+  assert.ok(Math.abs(r.arms[0].angle) < 0.5);
+  assert.equal(r.arms[0].zone, 'green');
+  assert.deepEqual(plain(m.push(limb('ankle_dorsiflexion', 90, { vis: 0 }), 1, 300).events.map((e) => e.missing)), [['knee', 'ankle', 'heel', 'foot']]);
+});
+
 test('trunk lean: 0 upright, grows as the trunk tips, read from both hips and both shoulders', () => {
   const body = (lean) => {
     const lm = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0.9 }));
@@ -121,6 +139,13 @@ test('trunk lean: 0 upright, grows as the trunk tips, read from both hips and bo
   assert.ok(Math.abs(r.arms[0].angle - 50) < 1);
   assert.equal(r.arms[0].zone, 'red');
   assert.equal(r.arms[0].points.length, 4);
+});
+
+test('trunk lean is only a limit for a named exercise (lying flat reads 90), and its side never hides it', () => {
+  const t = (o) => row(Object.assign({ region: 'lumbar', measure: 'trunk_lean', max_angle_deg: 30 }, o));
+  assert.deepEqual(plain(E.currentLimits([t({})], 'Plank')), []);                                   // all-exercises trunk row is ignored
+  assert.equal(E.currentLimits([t({ exercise_key: 'plank' })], 'Plank').length, 1);
+  assert.equal(E.currentLimits([t({ exercise_key: 'plank', side: 'left' })], 'Plank').length, 1);  // a side on a one-per-body measure does not drop it
 });
 
 test('a minimum only counts once the joint has been inside the range: walking into position is not red', () => {
@@ -255,4 +280,56 @@ test('limits take priority over coaching: the "reach further" lines are replaced
   const c = E.createCounter('Lateral raise', { respectLimit: true });
   assert.equal(typeof c.push, 'function');
   assert.equal(c.summary().coaching, null);
+});
+
+test('counterOptions: a range too small for one rep is not countable, and the cap margin sets how far inside the cap the target sits', () => {
+  const o = (l, name) => E.counterOptions(l, name);
+  assert.equal(o([lim({ maxAngle: 30 })], 'Back squat').countable, false);                      // a squat needs about 40 degrees of bend
+  assert.equal(o([lim({ maxAngle: null, minAngle: 30 })], 'Back squat').countable, false);      // a minimum that standing straight breaks
+  assert.equal(o([lim({ measure: 'shoulder_elevation', region: 'shoulder', maxAngle: 40 })], 'Lateral raise').countable, false);
+  assert.equal(o([lim({ maxAngle: 60 })], 'Back squat').countable, true);
+  assert.equal(o([], 'Back squat').countable, true);
+  assert.equal(o([lim({ maxAngle: 90 }), lim({ maxAngle: 60 })], 'Back squat').flexCap, 60);    // the tighter cap wins, in either order
+  assert.equal(o([lim({ maxAngle: 60 }), lim({ maxAngle: 90 })], 'Back squat').flexCap, 60);
+  assert.equal(o([lim({ maxAngle: 60, margin: 10 })], 'Back squat').flexMargin, 10);
+  assert.equal(o([lim({ measure: 'hip_flexion', region: 'hip', maxAngle: 60 })], 'Leg raise').respectLimit, true);   // a hip cap also covers leg raises
+});
+
+test('squat cap: the target sits a full margin inside the cap, so a counted rep is not in the amber band', () => {
+  const margin10 = E.counterOptions([lim({ maxAngle: 60, margin: 10 })], 'Back squat');
+  assert.equal(squats(margin10, 128).reps, 1);                                              // 52 degrees of bend: 8 inside the cap
+  assert.equal(squats({ flexCap: 60, flexMargin: 5, respectLimit: true }, 128).reps, 0);    // a 5 degree margin would ask for 55
+});
+
+test('limit priority: with a limit on the counted joint a small rep gives no cue, without one it does', () => {
+  const arms = (d) => {
+    const lm = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0.9 })), a = (d * Math.PI) / 180;
+    [0, 1].forEach((s) => {
+      const sx = 0.4 + 0.2 * s, dir = s ? 1 : -1;
+      lm[E.LM.shoulder[s]] = { x: sx, y: 0.5, visibility: 0.9 };
+      lm[E.LM.elbow[s]] = { x: sx + dir * 0.2 * Math.sin(a), y: 0.5 + 0.2 * Math.cos(a), visibility: 0.9 };
+      lm[E.LM.wrist[s]] = { x: sx + dir * 0.4 * Math.sin(a), y: 0.5 + 0.4 * Math.cos(a), visibility: 0.9 };
+      lm[E.LM.hip[s]] = { x: sx, y: 0.8, visibility: 0.9 };
+    });
+    return lm;
+  };
+  const cuesFor = (opts) => {
+    const c = E.createCounter('Lateral raise', opts), cues = new Set();
+    let t = 0;
+    [[5, 35], [30, 20], [5, 25]].forEach(([d, n]) => { for (let i = 0; i < n; i += 1) { const st = c.push(arms(d), 1, t); t += 33; if (st.cue) cues.add(st.cue); } });
+    return cues;
+  };
+  assert.ok(cuesFor(undefined).has('small_rep'));
+  assert.ok(!cuesFor({ respectLimit: true }).has('small_rep'));
+});
+
+test('limitChip: the joint shown for several limits is the red one even when a green arm comes first', () => {
+  const state = { status: 'ready', limits: [lim({ maxAngle: 90 }), lim({ measure: 'elbow_flexion', region: 'elbow', maxAngle: 120 })] };
+  const view = { worst: 'red', arms: [{ measure: 'elbow_flexion', angle: 40, zone: 'green' }, { measure: 'knee_flexion', angle: 95, zone: 'red' }] };
+  assert.equal(E.limitChip(state, view).text, '2 limits · Knee 95°');
+});
+
+test('bandsForRange never draws outside the measure range', () => {
+  const b = E.bandsForRange({ maxAngle: 175, margin: 10 }, [0, 160]);
+  assert.ok(b.every((x) => x.from >= 0 && x.to <= 160));
 });
