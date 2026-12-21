@@ -88,7 +88,7 @@
       client_id: clientId, region: m.region, measure: f.measure, side: m.single ? 'both' : f.side, action: f.action,
       max_angle_deg: set ? max : null, min_angle_deg: set ? min : null, margin_deg: set ? margin : PRESET.margin,
       note: (f.note || '').trim() || null, source: f.source || 'coach',
-      exercise_key: key, exercise_name: name ? name.slice(0, 120) : null,
+      exercise_key: key, exercise_name: name ? Array.from(name).slice(0, 120).join('') : null,   // by character, so an emoji is never cut in half
     } };
   }
 
@@ -123,7 +123,12 @@
     // The exercise and the joint change which fields and side choices apply, so the form is drawn again.
     overlay.addEventListener('change', (e) => {
       const f = e.target && e.target.getAttribute && e.target.getAttribute('data-ml-field');
-      if (st && (f === 'exercise' || f === 'measure')) { readForm(); if (f === 'measure') fitSide(); render(); }
+      if (st && (f === 'exercise' || f === 'measure')) { readForm(); st.pending = null; if (f === 'measure') fitSide(); render(f === 'exercise' && draft.exercise === CUSTOM ? 'custom' : f); }
+    });
+    // Editing anything but the note while a confirm is open cancels it, so the saved row is always the one on screen.
+    overlay.addEventListener('input', (e) => {
+      const f = e.target && e.target.getAttribute && e.target.getAttribute('data-ml-field');
+      if (st && st.pending && f && f !== 'note') { readForm(); st.pending = null; render(); }
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st && !overlay.classList.contains('hidden')) close(); });
   }
@@ -207,17 +212,30 @@
   const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
 
   // The limits in force now, grouped by where they apply: all exercises, then each named exercise.
+  // A both-arms shoulder row reads as a left and a right limit; shown (and edited) as one when they are identical.
+  function mergeSides(list) {
+    const out = [];
+    list.forEach((l) => {
+      const twin = out.find((o) => o.measure === l.measure && o.side !== 'both' && o.side !== l.side && o.maxAngle === l.maxAngle && o.minAngle === l.minAngle && o.margin === l.margin && o.setAt === l.setAt);
+      if (twin) twin.side = 'both'; else out.push(Object.assign({}, l));
+    });
+    return out;
+  }
+
   function scopes(rows) {
     const E = engine();
     const out = [{ name: '', title: 'All exercises', list: E.currentLimits(rows).filter((l) => l.exerciseKey == null) }];
     const names = new Map();
     rows.forEach((r) => { if (r.exercise_key && !names.has(r.exercise_key)) names.set(r.exercise_key, r.exercise_name || r.exercise_key); });
-    names.forEach((nm, key) => out.push({ name: nm, title: nm, list: E.currentLimits(rows, nm).filter((l) => l.exerciseKey === key) }));
+    names.forEach((nm, key) => out.push({ name: nm, title: nm, list: E.currentLimits(rows, key).filter((l) => l.exerciseKey === key) }));
+    out.forEach((s) => { s.list = mergeSides(s.list); });
     return out.filter((s) => s.list.length);
   }
 
-  function render() {
+  // focusField: the field to put the cursor back in after the form is drawn again (default: the one that had it).
+  function render(focusField) {
     if (!st) return;
+    const had = focusField || (overlay.contains(document.activeElement) && document.activeElement.getAttribute && document.activeElement.getAttribute('data-ml-field'));
     $('#ml-title').textContent = st.name ? `Movement limits — ${st.name}` : 'Movement limits';
     const E = engine(), M = measures();
     const body = $('[data-ml="body"]');
@@ -282,11 +300,11 @@
       <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
         <div class="form-group" style="flex:1 1 140px">
           <label class="form-label" for="ml-max">Maximum (degrees, ${m.range[0]} to ${m.range[1]})</label>
-          <input id="ml-max" class="form-input" type="number" min="${m.range[0]}" max="${m.range[1]}" step="5" inputmode="numeric" data-ml-field="max" placeholder="e.g. 140">
+          <input id="ml-max" class="form-input" type="number" min="${m.range[0]}" max="${m.range[1]}" step="5" inputmode="numeric" data-ml-field="max" placeholder="e.g. ${Math.round(m.range[1] * 0.75 / 5) * 5}">
         </div>
         <div class="form-group" style="flex:1 1 140px">
-          <label class="form-label" for="ml-min">Minimum (optional)</label>
-          <input id="ml-min" class="form-input" type="number" min="${m.range[0]}" max="${m.range[1]}" step="5" inputmode="numeric" data-ml-field="min" placeholder="e.g. 10">
+          <label class="form-label" for="ml-min">Minimum (optional, ${m.range[0]} to ${m.range[1]})</label>
+          <input id="ml-min" class="form-input" type="number" min="${m.range[0]}" max="${m.range[1]}" step="5" inputmode="numeric" data-ml-field="min" placeholder="e.g. ${Math.round(m.range[0] + (m.range[1] - m.range[0]) * 0.1)}">
         </div>
       </div>
       ${draft.measure === SHOULDER ? `<div style="margin:calc(var(--sp-2) * -1) 0 var(--sp-2)"><button class="btn btn-ghost btn-xs" type="button" data-ml="preset">Avoid overhead (${PRESET.limit}°)</button></div>` : ''}
@@ -307,6 +325,7 @@
       <h4 style="margin:var(--sp-5) 0 var(--sp-2);font-size:13px">History</h4>
       ${hist || '<p class="empty-desc">No limits set for this client yet.</p>'}`;
     restoreForm();
+    if (had && !st.pending) { const el = $(`[data-ml-field="${had}"]`); if (el && el.focus) el.focus(); }
     if (st.pending) {   // the confirm sits below the fold on a phone, and the old button that had focus is gone
       const btn = $('[data-ml="confirm"]');
       if (btn) { btn.scrollIntoView && btn.scrollIntoView({ block: 'center' }); btn.focus(); }
@@ -333,13 +352,13 @@
     const f = $('[data-ml-field="max"]'); if (f) f.focus();
   }
 
-  function describe(list) { return list.length ? list.map((l) => rangeText(l)).join(', ') : 'no limit'; }
+  function describe(list) { return list.length ? Array.from(new Set(list.map((l) => rangeText(l)))).join(', ') : 'no limit'; }
 
   function confirmPanel() {
     const p = st.pending;
     const q = p.action === 'lifted'
-      ? `Lift the ${p.label} limit (${p.before}) for ${p.scope}? The client's camera will stop marking a red zone for it${p.name && p.inheritsAll ? ' on this exercise; the all-exercises limit is ignored here' : ''}.`
-      : `Change the ${p.label} limit for ${p.scope} from ${p.before} to ${p.after}? The client's camera will use it as the red zone from now on (amber margin ${p.margin}°).`;
+      ? `Lift the ${p.label} limit (${p.before}) for ${p.scope}, ${p.sideText}? The client's camera will stop marking a red zone for it${p.name && p.inheritsAll ? ' on this exercise; the all-exercises limit is ignored here' : ''}.`
+      : `Change the ${p.label} limit for ${p.scope}, ${p.sideText}, from ${p.before} to ${p.after}? The client's camera will use it as the red zone from now on (amber margin ${p.margin}°).`;
     return `<div class="card" style="margin-bottom:var(--sp-3)"><p style="margin:0 0 var(--sp-3);font-size:13px">${esc(q)}</p>
       <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
         <button class="btn btn-teal" type="button" data-ml="confirm" ${st.busy ? 'disabled' : ''}>${p.action === 'lifted' ? 'Lift limit' : 'Confirm change'}</button>
@@ -352,14 +371,14 @@
     st.error = '';
     const E = engine(), m = measures()[draft.measure];
     if (!E || !m) return;
-    const built = buildRow(st.clientId, Object.assign({ action, source: action === 'set' && st.refUsed && String(st.refValue) === draft.max ? 'assessment_reference' : 'coach' }, draft), m, E);
+    const built = buildRow(st.clientId, Object.assign({ action, source: action === 'set' && st.refUsed && draft.measure === SHOULDER && String(st.refValue) === draft.max ? 'assessment_reference' : 'coach' }, draft), m, E);
     if (built.error) { st.error = built.error; return render(); }
     const side = built.row.side;
     const before = effective(st.rows, built.name, draft.measure, side);
     const plan = planSave(before, action);
     if (plan === 'none') { st.error = 'There is no limit to lift there.'; return render(); }
     const inheritsAll = before.some((l) => l.exerciseKey == null);
-    st.pending = { action, row: built.row, name: built.name, label: m.label.toLowerCase(), scope: built.name || 'all exercises', before: describe(before),
+    st.pending = { action, row: built.row, name: built.name, label: m.label.toLowerCase(), scope: built.name || 'all exercises', sideText: sideLabel(m, side).toLowerCase(), before: describe(before),
       after: describe([{ minAngle: built.row.min_angle_deg, maxAngle: built.row.max_angle_deg }]), margin: built.row.margin_deg, inheritsAll };
     if (plan === 'direct') return commit();   // a first limit needs no confirm
     render();
@@ -421,5 +440,5 @@
     } finally { clearTimeout(timer); }
   }
 
-  window.MovementLimits = { openCoach, loadMine, _internal: { validate, planSave, buildRow, effective, sideOptions } };
+  window.MovementLimits = { openCoach, loadMine, _internal: { validate, planSave, buildRow, effective, sideOptions, scopes } };
 })();

@@ -31,7 +31,7 @@ test('the dialog says the camera is approximate and that the client sees the not
 const win = {};
 win.window = win;
 vm.runInNewContext(JS, win);
-const { validate, planSave, buildRow, effective, sideOptions } = win.MovementLimits._internal;
+const { validate, planSave, buildRow, effective, sideOptions, scopes } = win.MovementLimits._internal;
 const E = (() => { const w = {}; vm.runInNewContext(readFileSync(new URL('../../js/formCheckEngine.js', import.meta.url), 'utf8'), w); return w.FormCheckEngine; })();
 const M = E.LIMIT_MEASURES;
 win.FormCheckEngine = E;
@@ -124,4 +124,35 @@ test('async results are tied to the dialog that asked for them, and the form res
   assert.match(JS, /if \(st !== s\) return;/);
   assert.match(JS, /draft = freshDraft\(\);/);
   assert.match(JS, /st\.loadFailed/);
+});
+
+test('scopes: a both-arms shoulder row is one entry, a differing left and right stay two, one exercise lists only its own limits', () => {
+  const r = (o) => Object.assign({ region: 'shoulder', measure: 'shoulder_elevation', side: 'both', action: 'set', max_angle_deg: 140, min_angle_deg: null, margin_deg: 10, set_at: '2026-12-01T10:00:00Z', exercise_key: null, exercise_name: null }, o);
+  const both = plain(scopes([r({})]));
+  assert.equal(both.length, 1);
+  assert.equal(both[0].list.length, 1);
+  assert.equal(both[0].list[0].side, 'both');
+  const split = plain(scopes([r({ side: 'left' }), r({ side: 'right', max_angle_deg: 120, set_at: '2026-12-02T10:00:00Z' })]));
+  assert.equal(split[0].list.length, 2);
+  const per = plain(scopes([r({}), r({ exercise_key: 'lateral raise', exercise_name: 'Lateral raise', max_angle_deg: 100 })]));
+  assert.deepEqual(per.map((x) => x.title), ['All exercises', 'Lateral raise']);
+  assert.equal(per[1].list.length, 1);
+  assert.equal(per[1].list[0].maxAngle, 100);
+});
+
+test('buildRow: a lift row carries the default margin, a min-only row has no max, an emoji name is cut by character', () => {
+  assert.equal(buildRow('c1', form({ action: 'lifted', max: '' }), M.knee_flexion, E).row.margin_deg, 10);
+  const minOnly = buildRow('c1', form({ max: '', min: '20' }), M.knee_flexion, E).row;
+  assert.equal(minOnly.max_angle_deg, null);
+  assert.equal(minOnly.min_angle_deg, 20);
+  const long = 'squat' + '😀'.repeat(130);
+  const name = buildRow('c1', form({ exercise: '__custom', custom: long }), M.knee_flexion, E);
+  assert.ok(!name.error);
+  assert.ok(Array.from(name.row.exercise_name).length <= 120);
+  assert.ok(!/[\ud800-\udbff]$/.test(name.row.exercise_name));
+});
+
+test('an open confirm is cancelled when any field but the note is edited, so the saved row matches the screen', () => {
+  assert.match(JS, /f !== 'note'\) \{ readForm\(\); st\.pending = null; render\(\); \}/);
+  assert.match(JS, /st\.pending = null; if \(f === 'measure'\) fitSide\(\)/);
 });
