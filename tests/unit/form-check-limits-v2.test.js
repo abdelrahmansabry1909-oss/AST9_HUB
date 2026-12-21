@@ -333,3 +333,10 @@ test('bandsForRange never draws outside the measure range', () => {
   const b = E.bandsForRange({ maxAngle: 175, margin: 10 }, [0, 160]);
   assert.ok(b.every((x) => x.from >= 0 && x.to <= 160));
 });
+
+test('a range too small for a rep counts nothing: reps stay 0 even when the client crosses the cap', () => {
+  const opts = E.counterOptions([lim({ maxAngle: 30 })], 'Back squat');
+  assert.equal(opts.countable, false);
+  assert.equal(squats(opts, 90).reps, 0);
+  assert.equal(squats(opts, 90).coaching, null);
+});

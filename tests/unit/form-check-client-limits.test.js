@@ -23,6 +23,7 @@ function fakeSb(result, calls) {
     select(c) { calls.push(['select', c]); return q; },
     eq(k, v) { calls.push(['eq', k, v]); return q; },
     is(k, v) { calls.push(['is', k, v]); return q; },
+    or(f) { calls.push(['or', f]); return q; },
     in(k, v) { calls.push(['in', k, plain(v)]); return q; },
     order(k, o) { calls.push(['order', k, o]); return q; },
     limit(n) { calls.push(['limit', n]); return result(); },
@@ -82,14 +83,16 @@ test('the voice lines talk about the coach limit only, never about injury or pai
 test('loadMine reads only this client, only the needed columns, newest first', async () => {
   const calls = [];
   const w = load(fakeSb(() => Promise.resolve({ data: [row()], error: null }), calls), { id: 'me' });
-  const r = await w.MovementLimits.loadMine();
+  const r = await w.MovementLimits.loadMine('Back squat');
   assert.equal(r.status, 'ready');
   assert.equal(r.limits.length, 2);
   const sel = calls.find((c) => c[0] === 'select')[1];
   assert.ok(!/set_by|source/.test(sel));
   assert.deepEqual(plain(calls.find((c) => c[0] === 'eq')), ['eq', 'client_id', 'me']);
-  assert.deepEqual(plain(calls.filter((c) => c[0] === 'in')), [['in', 'region', ['shoulder']], ['in', 'measure', ['shoulder_elevation']]]);
-  assert.deepEqual(plain(calls.find((c) => c[0] === 'is')), ['is', 'exercise_key', null]);   // per-exercise rows are not understood yet
+  assert.deepEqual(plain(calls.filter((c) => c[0] === 'in')), [['in', 'region', ['shoulder', 'elbow', 'knee', 'hip', 'ankle', 'lumbar']], ['in', 'measure', ['shoulder_elevation', 'elbow_flexion', 'knee_flexion', 'hip_flexion', 'ankle_dorsiflexion', 'trunk_lean']]]);
+  assert.ok(/exercise_key, min_angle_deg|min_angle_deg/.test(sel) && /exercise_key/.test(sel));
+  assert.deepEqual(plain(calls.find((c) => c[0] === 'or')), ['or', 'exercise_key.is.null,exercise_key.eq."back squat"']);   // this exercise plus all-exercises rows
+  assert.ok(!calls.some((c) => c[0] === 'is'));
   assert.deepEqual(plain(calls.find((c) => c[0] === 'order')), ['order', 'set_at', { ascending: false }]);
 });
 
@@ -140,7 +143,7 @@ test('formCheck.js: a failed limits read says so and is not drawn as "no limit"'
 });
 
 test('formCheck.js: limitArc gets {x, y} points (the overlay holds [x, y] pairs), and speech cannot stop the frame loop', () => {
-  assert.match(FC, /limitArc\(xy\(H\), xy\(S\), xy\(E\), b\)/);
+  assert.match(FC, /limitArc\(prox, xy\(V\), xy\(D\), b, m\.conv\)/);
   assert.match(FC, /try \{   \/\/ a speech failure must never stop the camera loop/);
 });
 
@@ -152,9 +155,31 @@ test('formCheck.js: alert voice respects mute, colours are read before the limit
 });
 
 test('formCheck.js: red is also written in words, limit work cannot freeze the loop, the voice button is reset on every start', () => {
-  assert.match(FC, /lv && lv\.worst === 'red' \? FormCheckEngine\.LIMIT_LINES\.red/);
+  assert.match(FC, /lv && lv\.worst === 'red' \? redLine\(lv\)/);
   assert.match(FC, /try \{ lv = handleLimits\(lm, now\); \} catch/);
   assert.match(FC, /try \{ drawLimits\(ctx, lv, now, fade, points\); \} catch/);
   assert.match(FC, /show\('voice', hasVoice && \(!isHold \|\| limitState\.status === 'ready'\)\)/);
   assert.match(FC, /-webkit-line-clamp:3/);
+});
+
+test('loadMine: no exercise name reads only all-exercises rows', async () => {
+  const calls = [];
+  await load(fakeSb(() => Promise.resolve({ data: [], error: null }), calls), { id: 'me' }).MovementLimits.loadMine();
+  assert.deepEqual(plain(calls.find((c) => c[0] === 'is')), ['is', 'exercise_key', null]);
+  assert.ok(!calls.some((c) => c[0] === 'or'));
+});
+
+test('loadMine: the per-exercise row beats the all-exercises row it was read with', async () => {
+  const rows = [row({ measure: 'knee_flexion', region: 'knee', side: 'both', max_angle_deg: 120, exercise_key: null }), row({ measure: 'knee_flexion', region: 'knee', side: 'both', max_angle_deg: 70, exercise_key: 'back squat' })];
+  const r = await load(fakeSb(() => Promise.resolve({ data: rows, error: null }), []), { id: 'me' }).MovementLimits.loadMine('Back squat');
+  assert.equal(r.limits.length, 1);
+  assert.equal(r.limits[0].maxAngle, 70);
+});
+
+test('formCheck.js: every limit joint is drawn from the registry, the counter gets the limits, the load gets the exercise', () => {
+  assert.match(FC, /bandsForRange\(a\.limit, m\.range\)/);
+  assert.match(FC, /createCounter\(exerciseName, FormCheckEngine\.counterOptions\(limitState\.limits, exerciseName\)\)/);
+  assert.match(FC, /MovementLimits\.loadMine\(exerciseName\)/);
+  assert.match(FC, /limitWorstArm\(view\)/);
+  assert.ok(!/Shoulder \$\{/.test(FC), 'no hard-coded Shoulder pill');
 });

@@ -329,36 +329,49 @@
       });
       ctx.globalAlpha = 1;
       drawFocus(ctx, points, now, info, fade);
-      try { drawLimits(ctx, lv, now, fade, points); } catch (e) { monitor = null; console.warn('[form-check] limit drawing off:', e && e.message); }   // a drawing bug must not freeze the camera
+      try { drawLimits(ctx, lv, now, fade, points); } catch (e) { monitor = null; limitState = { status: 'error', limits: [] }; showLimitChip(null); console.warn('[form-check] limit drawing off:', e && e.message); }   // a drawing bug must not freeze the camera
     }
 
-    // The coach's limit, drawn on the arm it applies to: coloured zones around the shoulder, the arm in the zone
-    // it is in, numbered joints (1 hip, 2 shoulder, 3 elbow, 4 wrist) and a ring that pulses in red.
+    // The coach's limits, drawn on the joints they apply to: coloured zones around the joint (the two that matter most),
+    // the limb in the zone it is in, numbered joints and a ring that pulses in red.
     function drawLimits(ctx, lv, now, fade, points) {
       if (!lv || !lv.arms.length) return;
+      const rank = { red: 0, amber: 1, green: 2 };
+      const full = lv.arms.filter((a) => a.zone !== 'unknown').sort((x, y) => rank[x.zone] - rank[y.zone]).slice(0, 2);   // with many limits only the two that matter get the full dial
       lv.arms.forEach((a) => {
         if (a.zone === 'unknown') return;   // out of view: do not draw it at its last position
-        const [ih, is, ie, iw] = a.points;
-        if (![ih, is, ie].every((i) => skin.pts[i])) return;
-        const H = skin.pts[ih], S = skin.pts[is], E = skin.pts[ie], W = skin.pts[iw];
+        const m = FormCheckEngine.LIMIT_MEASURES[a.measure];
+        const P4 = a.points.map((i) => skin.pts[i]);
+        let prox, V, D, W = null;
+        if (m.mid) {   // trunk: hip middle, shoulder middle, and a point straight above the hip to measure the lean from
+          if (!P4.every(Boolean)) return;
+          V = [(P4[0][0] + P4[1][0]) / 2, (P4[0][1] + P4[1][1]) / 2]; D = [(P4[2][0] + P4[3][0]) / 2, (P4[2][1] + P4[3][1]) / 2];
+          prox = { x: V[0], y: V[1] - 100 };
+        } else {
+          if (!P4[0] || !P4[1] || !P4[2]) return;
+          V = P4[1]; D = P4[2]; W = P4[3] || null; prox = { x: P4[0][0], y: P4[0][1] };
+        }
         const zone = colors[a.zone] || colors.paper;
         const xy = (p) => ({ x: p[0], y: p[1] });   // limitArc takes {x, y} points
-        ctx.lineCap = 'butt'; ctx.lineWidth = 5;
-        FormCheckEngine.bandsFor(a.limit.maxAngle, a.limit.margin).forEach((b) => {
-          if (b.to <= b.from) return;
-          const [a0, a1, ccw] = FormCheckEngine.limitArc(xy(H), xy(S), xy(E), b);
-          ctx.globalAlpha = 0.55 * fade; ctx.strokeStyle = colors[b.zone];
-          ctx.beginPath(); ctx.arc(S[0], S[1], 44, a0, a1, ccw); ctx.stroke();
-        });
+        if (full.includes(a)) {
+          ctx.lineCap = 'butt'; ctx.lineWidth = 5;
+          FormCheckEngine.bandsForRange(a.limit, m.range).forEach((b) => {
+            const [a0, a1, ccw] = FormCheckEngine.limitArc(prox, xy(V), xy(D), b, m.conv);
+            ctx.globalAlpha = 0.55 * fade; ctx.strokeStyle = colors[b.zone];
+            ctx.beginPath(); ctx.arc(V[0], V[1], 44, a0, a1, ccw); ctx.stroke();
+          });
+        }
         ctx.lineCap = 'round'; ctx.strokeStyle = zone; ctx.lineWidth = 4;
         ctx.globalAlpha = 0.9 * fade;
-        ctx.beginPath(); ctx.moveTo(S[0], S[1]); ctx.lineTo(E[0], E[1]); if (W) ctx.lineTo(W[0], W[1]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(V[0], V[1]); ctx.lineTo(D[0], D[1]); if (W) ctx.lineTo(W[0], W[1]); ctx.stroke();
         if (a.zone === 'red') {
           const pulse = reduceMotion ? 0 : Math.sin(now / 140) * 3;
-          ctx.lineWidth = 3; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(S[0], S[1], 18 + pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 3; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(V[0], V[1], 18 + pulse, 0, Math.PI * 2); ctx.stroke();
         }
-        [H, S, E, W].forEach((p, n) => { if (p) numberedPoint(ctx, p[0], p[1], n + 1, zone, fade); });
-        if (a.angle != null && !(points && points.includes(is))) pill(ctx, E[0], E[1] - 28, `Shoulder ${Math.round(a.angle)}°`, fade);   // the counted joint already shows its own angle
+        const dots = m.mid ? [V, D] : P4;
+        dots.forEach((p, n) => { if (p) numberedPoint(ctx, p[0], p[1], n + 1, zone, fade); });
+        const counted = points && m.conv.off === 0 && m.conv.sgn === 1 && !m.mid && points.includes(a.points[1]);   // only a joint the counter shows in the same convention (the shoulder)   // the counted joint already shows its own angle
+        if (a.angle != null && full.includes(a) && !counted) pill(ctx, D[0], D[1] - 28, `${m.short} ${Math.round(a.angle)}°`, fade);
       });
       ctx.globalAlpha = 1;
     }
@@ -486,11 +499,17 @@
       if (lv.events.some((e) => e.type === 'enter_red') && navigator.vibrate) navigator.vibrate([80, 60, 80]);
       const say = gate.step(FormCheckEngine.limitAlertInput(lv), now);
       if (say && voiceOn && hasVoice) {
-        speak(say === 'red' ? FormCheckEngine.LIMIT_LINES.red(FormCheckEngine.LIMIT_MEASURES.shoulder_elevation) : FormCheckEngine.LIMIT_LINES.back, 1);
+        speak(say === 'red' ? redLine(lv) : FormCheckEngine.LIMIT_LINES.back, 1);
         alertUntil = now + (say === 'red' ? 3500 : 1500);
       }
       showLimitChip(lv);
       return lv;
+    }
+
+    // The line for the arm furthest past its end, in the words of its own joint and end.
+    function redLine(view) {
+      const w = FormCheckEngine.limitWorstArm(view);
+      return w ? FormCheckEngine.LIMIT_LINES.red(FormCheckEngine.LIMIT_MEASURES[w.measure], w.bound) : FormCheckEngine.LIMIT_LINES.red(FormCheckEngine.LIMIT_MEASURES.shoulder_elevation);
     }
 
     function showLimitChip(view) {
@@ -507,13 +526,14 @@
       const fam = getComputedStyle(canvas).fontFamily;
       numFont = `600 11px ${fam}`; pillFont = `600 13px ${fam}`;   // read once per start, not per frame
       const row = q('limit');
+      const countable = FormCheckEngine.counterOptions(limitState.limits, exerciseName).countable;
       show('voice', hasVoice && (!isHold || limitState.status === 'ready'));   // a hold has no rep voice, but a limit alert still needs the mute button
       if (limitState.status === 'none') { row.classList.add('hidden'); return; }
-      const m = FormCheckEngine.LIMIT_MEASURES.shoulder_elevation;
+      const tips = Array.from(new Set(limitState.limits.map((l) => FormCheckEngine.LIMIT_MEASURES[l.measure].tip)));
       const notes = Array.from(new Set(limitState.limits.map((l) => l.note).filter(Boolean)));
       const note = limitState.status === 'error'
         ? "Your coach's limits could not be loaded, so they are not being checked. Form Check works as normal."
-        : `${m.tip} ${notes.length ? 'Coach note: ' + notes.join(' / ') + '. ' : ''}A form guide, not a clinical measurement.`;
+        : `A form guide, not a clinical measurement. ${countable ? '' : 'Reps cannot be counted with this limit, so count them by hand. '}${tips.join(' ')} ${notes.length ? 'Coach note: ' + notes.join(' / ') + '.' : ''}`.trim();
       q('limitnote').textContent = note; q('limitnote').title = note;   // clamped to three lines; the full text is in the tooltip
       showLimitChip(null);
       row.classList.remove('hidden');
@@ -555,7 +575,7 @@
         wasReady = st.ready;
         const cue = cueFilter(st.cue, now);
         // red is also said in words, so it does not rely on colour or sound alone
-        setStatus(lv && lv.worst === 'red' ? FormCheckEngine.LIMIT_LINES.red(FormCheckEngine.LIMIT_MEASURES.shoulder_elevation) : (cue ? CUES[cue] : (now < readyUntil ? 'Ready. Start your first rep.' : '')));
+        setStatus(lv && lv.worst === 'red' ? redLine(lv) : (cue ? CUES[cue] : (now < readyUntil ? 'Ready. Start your first rep.' : '')));
         track(st, now);
         if (lm) { lastDrawn = { lm, points: st.angle == null ? null : st.points, lv }; lastSeen = now; }
         else if (now - lastSeen > 300) lastDrawn = null;   // keep the last pose for a moment so the overlay does not blink
@@ -657,7 +677,7 @@
       resetPanel();
       q('start').disabled = true;
       setStatus('Starting the camera. The first time can take a few seconds…');
-      const limitsP = (window.MovementLimits && window.MovementLimits.loadMine) ? window.MovementLimits.loadMine() : Promise.resolve({ status: 'none', limits: [] });   // never rejects; read once per start so a raised limit is picked up
+      const limitsP = (window.MovementLimits && window.MovementLimits.loadMine) ? window.MovementLimits.loadMine(exerciseName) : Promise.resolve({ status: 'none', limits: [] });   // never rejects; read once per start so a raised limit is picked up
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         if (closed) { stopCamera(); return; }   // dialog was closed while the permission prompt was open
@@ -675,7 +695,7 @@
         fitAll();
         colors = readColors(); cueFilter = createCueFilter();
         history = []; marks = []; series = []; setMarks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0; shownProgress = 0; pulseUntil = 0;
-        counter = FormCheckEngine.createCounter(exerciseName);
+        counter = FormCheckEngine.createCounter(exerciseName, FormCheckEngine.counterOptions(limitState.limits, exerciseName));
         setupLimits();
         q('reps').textContent = '0'; q('angle').textContent = '';
         q('badge').textContent = 'Get in position'; q('badge').style.cssText = BADGE_WAIT;
