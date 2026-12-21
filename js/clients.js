@@ -50,8 +50,8 @@ const Clients = (() => {
           <div class="client-row-name">
             <div class="avatar">${(c.full_name||c.email||'?')[0].toUpperCase()}</div>
             <div class="client-row-info">
-              <div class="name">${c.full_name || '–'}</div>
-              <div class="sub">${c.goal || 'No goal set'}</div>
+              <div class="name">${_esc(c.full_name || '–')}</div>
+              <div class="sub">${_esc(c.goal || 'No goal set')}</div>
             </div>
           </div>
         </td>
@@ -61,16 +61,16 @@ const Clients = (() => {
         <td data-label="Coach" style="font-size:12px;color:var(--text-tertiary)">${coachName}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn btn-ghost btn-xs" onclick="Dashboard.startSessionFor('${c.id}','${_esc(c.full_name||'')}','${c.current_phase||'Phase 1'}')">+ Session</button>
+            <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||'')}" onclick="Dashboard.startSessionFor('${c.id}',this.dataset.name,'${c.current_phase||'Phase 1'}')">+ Session</button>
             <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${c.id}'; Dashboard.showSection('workout-history')">◐ Workouts</button>
-            <button class="btn btn-ghost btn-xs" onclick="Clients.openRecovery('${c.id}','${_esc(c.full_name||c.email)}')">◉ Recovery</button>
+            <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="Clients.openRecovery('${c.id}',this.dataset.name)">◉ Recovery</button>
             <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="MovementLimits.openCoach('${c.id}',this.dataset.name)" title="Set shoulder limits for Form Check">◐ Limits</button>
-            <button class="btn btn-teal btn-xs"
-              ${c.current_phase === 'Phase 3' ? 'disabled title="Already at top phase"' : `onclick="Clients.prepPhaseUpgrade('${c.id}','${_esc(c.full_name||c.email)}')"`}>⬆ Phase</button>
+            <button class="btn btn-teal btn-xs" data-name="${_esc(c.full_name||c.email)}"
+              ${c.current_phase === 'Phase 3' ? 'disabled title="Already at top phase"' : `onclick="Clients.prepPhaseUpgrade('${c.id}',this.dataset.name)"`}>⬆ Phase</button>
             ${isAdmin ? `
             <button class="btn btn-ghost btn-xs" onclick="Clients.openEditClient('${c.id}')" title="Edit profile">✎ Edit</button>` : ''}
             ${canDelete ? `
-            <button class="btn btn-rose btn-xs" onclick="Clients.removeClient('${c.id}','${_esc(c.full_name||c.email)}')" title="Delete account">🗑</button>` : ''}
+            <button class="btn btn-rose btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="Clients.removeClient('${c.id}',this.dataset.name)" title="Delete account">🗑</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -310,7 +310,7 @@ const Clients = (() => {
         <td style="color:var(--text-tertiary)">–</td>
         <td style="font-size:12px;color:var(--text-tertiary)">${new Date(c.created_at).toLocaleDateString()}</td>
         <td>
-          <button class="btn btn-rose btn-xs" onclick="Clients.removeCoach('${c.id}','${_esc(c.full_name||c.email)}')">Remove</button>
+          <button class="btn btn-rose btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="Clients.removeCoach('${c.id}',this.dataset.name)">Remove</button>
         </td>
       </tr>`).join('');
   }
