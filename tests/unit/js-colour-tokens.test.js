@@ -32,7 +32,7 @@ test('every changed script has a fresh cache-busting version in app.html', () =>
   const app = read('app.html');
   for (const [f, v] of [['js/dashboard.js', '20261220c'], ['js/clients.js', '20261224g'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
     ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20261220d'], ['js/communityUI.js', '20261223a'],
-    ['js/rpm/graph-builder.js', '20261220a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261226b'], ['js/movementLimits.js', '20261226b'], ['js/formCheck.js', '20261226c'], ['js/rpm/approval.js', '20261218a']]) {
+    ['js/rpm/graph-builder.js', '20261220a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261226b'], ['js/movementLimits.js', '20261226c'], ['js/formCheck.js', '20261226c'], ['js/rpm/approval.js', '20261218a']]) {
     assert.ok(app.includes(`${f}?v=${v}`), `${f}?v=${v} missing`);
   }
 });

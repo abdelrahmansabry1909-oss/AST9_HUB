@@ -2,13 +2,13 @@
    NeuCore — Movement limits (coach screen)
 
    Public surface (window.MovementLimits):
-     loadMine()                  → client's own limits for Form Check: { status: 'none'|'ready'|'error', limits }
+     loadMine(exerciseName)      → client's own limits for Form Check: { status: 'none'|'ready'|'error', limits }
      openCoach(clientId, name)   → opens the limits dialog for one client
 
-   A coach (or the admin) sets "up to N degrees" for a client's shoulder. The client's Form Check
-   reads it and marks anything past it (a later step). Rows are append-only: raising, lowering or
-   lifting a limit adds a new row, so the history below is the audit trail. The client can read the
-   rows, including the note, but cannot change them.
+   A coach (or the admin) sets a safe range for one joint of one client, for all exercises or for one named
+   exercise: a maximum, a minimum, or both. The client's Form Check marks anything outside it. Rows are
+   append-only: changing or lifting a limit adds a new row, so the history below is the audit trail. The
+   client can read the rows, including the note, but cannot change them.
 
    Phone-camera angles are approximate: this is a form guide, not a clinical measurement.
 ══════════════════════════════════════════════════ */
@@ -16,37 +16,80 @@
   'use strict';
 
   const TABLE = 'client_movement_limits';
-  const MEASURE = 'shoulder_elevation';
+  const SHOULDER = 'shoulder_elevation';
   const PRESET = { limit: 140, margin: 10 };          // "avoid overhead"
-  const SIDE_LABEL = { both: 'Both arms', left: 'Left arm', right: 'Right arm' };
+  const ALL = '';                                      // the exercise select's value for "all exercises"
+  const CUSTOM = '__custom';
 
   let overlay = null;
   let returnFocus = null;
-  let st = null;   // { clientId, name, rows, ref, refUsed, pending, busy, error }
+  let st = null;   // { clientId, name, rows, names, ref, refUsed, pending, busy, error, flat }
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const myId = () => (typeof Auth !== 'undefined' && Auth.getUser ? Auth.getUser()?.id : null) || null;
   const toast = (msg, kind) => { if (typeof Dashboard !== 'undefined' && Dashboard.toast) Dashboard.toast(msg, kind); };
   const $ = (sel) => overlay.querySelector(sel);
+  const engine = () => window.FormCheckEngine;
+  const measures = () => (engine() && engine().LIMIT_MEASURES) || {};
 
-  // Same limits the DB enforces (smallint 30..180, margin 3..30, max - margin >= 10). Returns an error string or ''.
-  function validate(max, margin) {
-    if (!Number.isInteger(max) || max < 30 || max > 180) return 'Enter a limit between 30 and 180 degrees.';
+  // What the camera calls a side, per joint: the shoulder is per arm, the trunk has no side, the rest are legs or elbows.
+  function sideOptions(m) {
+    if (m.single) return [['both', 'Whole body']];
+    if (m.region === 'shoulder') return [['both', 'Both arms'], ['left', 'Left arm'], ['right', 'Right arm']];
+    return [['both', 'Both sides'], ['left', 'Left side'], ['right', 'Right side']];
+  }
+  const sideLabel = (m, side) => (sideOptions(m).find((o) => o[0] === side) || [0, side])[1];
+  const rangeText = (l) => (l.minAngle != null && l.maxAngle != null ? `${l.minAngle}–${l.maxAngle}°` : l.maxAngle != null ? `up to ${l.maxAngle}°` : `at least ${l.minAngle}°`);
+
+  // Mirrors the table CHECKs and the per-joint ranges the table leaves to the app. m = a LIMIT_MEASURES entry.
+  // Returns an error string or ''.
+  function validate(m, max, min, margin) {
+    const hasMax = max != null, hasMin = min != null;
+    if (!hasMax && !hasMin) return 'Enter a maximum, a minimum, or both.';
+    const [lo, hi] = m.range;
+    const bad = (v) => !Number.isInteger(v) || v < lo || v > hi;
+    if ((hasMax && bad(max)) || (hasMin && bad(min))) return `Enter whole degrees between ${lo} and ${hi} for ${m.label.toLowerCase()}.`;
     if (!Number.isInteger(margin) || margin < 3 || margin > 30) return 'The amber margin must be between 3 and 30 degrees.';
-    if (max - margin < 10) return 'The amber margin is too large for this limit: it must leave at least 10 degrees of green.';
+    if (hasMax && hasMin && max - min <= 2 * margin) return 'The amber margin is too large for this range: the minimum and maximum must be more than twice the margin apart.';
+    if (hasMax && !hasMin && max - margin - lo < 10) return 'The amber margin is too large for this limit: it must leave at least 10 degrees of green.';
+    if (hasMin && !hasMax && hi - min - margin < 10) return 'The amber margin is too large for this limit: it must leave at least 10 degrees of green.';
     return '';
   }
 
-  // 'none' = nothing to lift, 'direct' = a first limit, 'confirm' = changes or lifts an existing limit.
-  function planSave(limits, side, action) {
-    const existing = (limits || []).filter((l) => side === 'both' || l.side === side);
-    if (action === 'lifted') return existing.length ? 'confirm' : 'none';
-    return existing.length ? 'confirm' : 'direct';
+  // 'none' = nothing to lift, 'direct' = a first limit, 'confirm' = changes or lifts a limit the client already has.
+  // existing = the limits in force for this exercise, joint and side.
+  function planSave(existing, action) {
+    const has = !!(existing && existing.length);
+    if (action === 'lifted') return has ? 'confirm' : 'none';
+    return has ? 'confirm' : 'direct';
   }
 
-  function currentFor(rows) {
-    const E = window.FormCheckEngine;
-    return E && E.currentLimits ? E.currentLimits(rows) : null;
+  // The limits in force for one exercise (all-exercises rows included) on one joint and side.
+  function effective(rows, exName, measure, side) {
+    const E = engine();
+    if (!E || !E.currentLimits) return [];
+    return E.currentLimits(rows, exName || null).filter((l) => l.measure === measure && (side === 'both' || l.side === side || l.side === 'both'));
+  }
+
+  // One insert row from the form, or { error }. exName '' = all exercises.
+  function buildRow(clientId, f, m, E) {
+    const name = f.exercise === CUSTOM ? f.custom.trim() : f.exercise;
+    if (f.exercise === CUSTOM && !name) return { error: 'Type the exercise name, or choose All exercises.' };
+    let key = null;
+    if (name) {
+      key = E.exerciseKey(name);
+      if (!key) return { error: 'That exercise name has no Latin letters or numbers, so it cannot be matched. Use the name as it appears in the program, in English letters.' };
+    }
+    if (m.perExerciseOnly && !key) return { error: `${m.label} needs a named exercise: it is measured against gravity, so a lying-down exercise would always read as a full lean.` };
+    const max = f.max === '' ? null : Number(f.max), min = f.min === '' ? null : Number(f.min), margin = Number(f.margin);
+    if (f.action === 'set') { const bad = validate(m, max, min, margin); if (bad) return { error: bad }; }
+    const set = f.action === 'set';
+    return { name, key, row: {
+      client_id: clientId, region: m.region, measure: f.measure, side: m.single ? 'both' : f.side, action: f.action,
+      max_angle_deg: set ? max : null, min_angle_deg: set ? min : null, margin_deg: set ? margin : PRESET.margin,
+      note: (f.note || '').trim() || null, source: f.source || 'coach',
+      exercise_key: key, exercise_name: name ? name.slice(0, 120) : null,
+    } };
   }
 
   function ensureOverlay() {
@@ -54,7 +97,7 @@
     overlay = document.createElement('div');
     overlay.className = 'modal-overlay hidden';
     overlay.innerHTML = `
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ml-title" style="max-width:560px;width:92vw;max-height:90vh;overflow-y:auto">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ml-title" style="max-width:600px;width:92vw;max-height:90vh;overflow-y:auto">
         <div class="modal-header">
           <h3 id="ml-title">Movement limits</h3>
           <button class="btn-icon" type="button" data-ml="close" aria-label="Close">✕</button>
@@ -74,7 +117,13 @@
       else if (a === 'confirm') commit();
       else if (a === 'cancel') { if (st.busy) return; readForm(); st.pending = null; render(); }
       else if (a === 'retry') retryLoad();
+      else if (a === 'edit') editEntry(Number(act.getAttribute('data-i')));
       else if (a === 'ref') useRef(act.getAttribute('data-side'), Number(act.getAttribute('data-deg')));
+    });
+    // The exercise and the joint change which fields and side choices apply, so the form is drawn again.
+    overlay.addEventListener('change', (e) => {
+      const f = e.target && e.target.getAttribute && e.target.getAttribute('data-ml-field');
+      if (st && (f === 'exercise' || f === 'measure')) { readForm(); if (f === 'measure') fitSide(); render(); }
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st && !overlay.classList.contains('hidden')) close(); });
   }
@@ -85,19 +134,22 @@
     returnFocus = null;
   }
 
+  const freshDraft = () => ({ exercise: ALL, custom: '', measure: SHOULDER, side: 'both', max: '', min: '', margin: String(PRESET.margin), note: '' });
+  let draft = freshDraft();
+
   async function openCoach(clientId, name) {
     if (typeof Auth !== 'undefined' && Auth.getRole && Auth.getRole() === 'client') return;   // staff only; RLS blocks a client's write anyway
     ensureOverlay();
     returnFocus = document.activeElement;
-    draft = { side: 'both', limit: '', margin: String(PRESET.margin), note: '' };   // nothing typed for another client carries over
-    const s = st = { clientId, name: name || '', rows: [], ref: null, refUsed: false, pending: null, busy: false, error: '', loading: true, loadFailed: false };
+    draft = freshDraft();   // nothing typed for another client carries over
+    const s = st = { clientId, name: name || '', rows: [], names: [], ref: null, refUsed: false, pending: null, busy: false, error: '', loading: true, loadFailed: false, flat: [] };
     overlay.classList.remove('hidden');
     render();
-    await Promise.all([loadRows(s), loadRef(s)]);
+    await Promise.all([loadRows(s), loadRef(s), loadNames(s)]);
     if (st !== s) return;
     s.loading = false;
     render();
-    const first = $('[data-ml-field="limit"]'); if (first) first.focus();
+    const first = $('[data-ml-field="max"]'); if (first) first.focus();
   }
 
   async function retryLoad() {
@@ -113,8 +165,8 @@
     let rows = [], failed = false;
     try {
       const { data, error } = await sb.from(TABLE)
-        .select('id, client_id, region, measure, side, action, max_angle_deg, margin_deg, note, source, set_by, set_at')
-        .eq('client_id', s.clientId).is('exercise_key', null).eq('region', 'shoulder').eq('measure', MEASURE).order('set_at', { ascending: false }).limit(200);
+        .select('id, client_id, region, measure, side, action, max_angle_deg, min_angle_deg, margin_deg, note, source, set_by, set_at, exercise_key, exercise_name')
+        .eq('client_id', s.clientId).in('measure', Object.keys(measures())).order('set_at', { ascending: false }).limit(200);
       if (error) throw error;
       rows = data || [];
     } catch (e) {
@@ -124,6 +176,17 @@
     if (st !== s) return;
     s.rows = rows; s.loadFailed = failed;
     if (failed) s.error = 'Could not load the limits, so saving is switched off. Nothing was changed.';
+  }
+
+  // The exercises in this client's program, offered by name so the limit matches what the client will see. Never blocks.
+  async function loadNames(s) {
+    try {
+      if (typeof ProgramPublish === 'undefined' || !ProgramPublish.resolveClientProgram) return;
+      const res = await ProgramPublish.resolveClientProgram(s.clientId);
+      const seen = new Set();
+      ((res && res.workouts) || []).forEach((w) => ['warmup', 'main', 'cooldown'].forEach((g) => (w[g] || []).forEach((ex) => { if (ex && typeof ex.name === 'string' && ex.name.trim()) seen.add(ex.name.trim()); })));
+      if (st === s) s.names = Array.from(seen).slice(0, 60);
+    } catch (e) { console.warn('[movement-limits] program read failed:', e && e.message); }
   }
 
   // Newest assessment's shoulder flexion, offered as a starting point. It is never applied by itself.
@@ -143,32 +206,56 @@
 
   const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
 
+  // The limits in force now, grouped by where they apply: all exercises, then each named exercise.
+  function scopes(rows) {
+    const E = engine();
+    const out = [{ name: '', title: 'All exercises', list: E.currentLimits(rows).filter((l) => l.exerciseKey == null) }];
+    const names = new Map();
+    rows.forEach((r) => { if (r.exercise_key && !names.has(r.exercise_key)) names.set(r.exercise_key, r.exercise_name || r.exercise_key); });
+    names.forEach((nm, key) => out.push({ name: nm, title: nm, list: E.currentLimits(rows, nm).filter((l) => l.exerciseKey === key) }));
+    return out.filter((s) => s.list.length);
+  }
+
   function render() {
     if (!st) return;
     $('#ml-title').textContent = st.name ? `Movement limits — ${st.name}` : 'Movement limits';
-    const cur = currentFor(st.rows);
+    const E = engine(), M = measures();
     const body = $('[data-ml="body"]');
-    if (cur === null) { body.innerHTML = '<p class="empty-desc">The form-check module is not loaded. Reload the page and try again.</p>'; return; }
+    if (!E || !E.currentLimits || !E.exerciseKey || !Object.keys(M).length) { body.innerHTML = '<p class="empty-desc">The form-check module is not loaded. Reload the page and try again.</p>'; return; }
 
-    const arm = (side) => {
-      const l = cur.find((x) => x.side === side);
-      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0">
-        <span style="font-size:13px;color:var(--text-secondary)">${SIDE_LABEL[side]}</span>
-        ${l ? `<span class="badge nc-tone--amber">Up to ${l.maxAngle}° · amber from ${l.maxAngle - l.margin}°</span>` : '<span class="badge nc-tone--gray">No limit</span>'}
-      </div>`;
-    };
-    const sugg = st.ref ? `
+    st.flat = [];
+    const sc = scopes(st.rows).map((s) => `
+      <div style="margin-top:var(--sp-2)"><div style="font-size:12px;font-weight:600;color:var(--text-secondary)">${esc(s.title)}</div>
+      ${s.list.map((l) => {
+        st.flat.push({ scope: s.name, l });
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:var(--sp-1) 0">
+          <span style="font-size:13px">${esc(M[l.measure].label)} · ${esc(sideLabel(M[l.measure], l.side))}</span>
+          <span><span class="badge nc-tone--amber">${esc(rangeText(l))}</span>
+          <button class="btn btn-ghost btn-xs" type="button" data-ml="edit" data-i="${st.flat.length - 1}">Edit</button></span>
+        </div>`;
+      }).join('')}</div>`).join('');
+
+    const m = M[draft.measure] || M[SHOULDER];
+    const optHtml = (arr, cur) => arr.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
+    const exOpts = [[ALL, 'All exercises']].concat(st.names.map((n) => [n, n]), [[CUSTOM, 'Another exercise…']]);
+    const jointOpts = Object.keys(M).map((k) => [k, M[k].label]);
+    const sugg = st.ref && draft.measure === SHOULDER ? `
       <div style="font-size:12px;color:var(--text-tertiary);margin:var(--sp-2) 0 var(--sp-3)">
         Latest assessment, shoulder flexion:
         ${typeof st.ref.left === 'number' ? `<button class="btn btn-ghost btn-xs" type="button" data-ml="ref" data-side="left" data-deg="${st.ref.left}">Use left ${st.ref.left}°</button>` : ''}
         ${typeof st.ref.right === 'number' ? `<button class="btn btn-ghost btn-xs" type="button" data-ml="ref" data-side="right" data-deg="${st.ref.right}">Use right ${st.ref.right}°</button>` : ''}
         <span style="display:block;margin-top:4px">A goniometer reading and a camera angle are not the same measurement. This only fills the form: you still choose and confirm the limit.</span>
       </div>` : '';
-    const hist = st.rows.slice(0, 20).map((r) => `
+    const hist = st.rows.slice(0, 20).map((r) => {
+      const mm = M[r.measure];
+      const rng = r.action === 'lifted' ? 'Limit lifted' : rangeText({ minAngle: r.min_angle_deg, maxAngle: r.max_angle_deg });
+      return `
       <div style="display:flex;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-1) 0;font-size:12px;color:var(--text-secondary)">
-        <span>${esc(fmtDate(r.set_at))} · ${r.action === 'lifted' ? 'Limit lifted' : `Up to ${r.max_angle_deg}°`} · ${esc(SIDE_LABEL[r.side] || r.side)}${r.note ? ` · “${esc(r.note)}”` : ''}</span>
+        <span>${esc(fmtDate(r.set_at))} · ${esc(r.exercise_name || 'All exercises')} · ${esc(mm ? mm.label : r.measure)} · ${esc(rng)} · ${esc(mm ? sideLabel(mm, r.side) : r.side)}${r.note ? ` · “${esc(r.note)}”` : ''}</span>
         <span style="white-space:nowrap;color:var(--text-tertiary)">${r.set_by && r.set_by === myId() ? 'You' : 'Another staff member'}</span>
-      </div>`).join('');
+      </div>`;
+    }).join('');
+    const off = st.busy || st.loading || st.loadFailed ? 'disabled' : '';
 
     body.innerHTML = `
       <p style="font-size:12px;color:var(--text-tertiary);margin:0 0 var(--sp-3)">
@@ -176,22 +263,36 @@
       </p>
       ${st.error ? `<p role="alert" style="font-size:13px;color:var(--rose);margin:0 0 var(--sp-3)">${esc(st.error)}</p>` : ''}
       ${st.loadFailed && !st.loading ? '<div style="margin:0 0 var(--sp-3)"><button class="btn btn-ghost btn-xs" type="button" data-ml="retry">Try again</button></div>' : ''}
-      <div>${arm('left')}${arm('right')}</div>
+      <div>${sc || (st.loading ? '' : '<p class="empty-desc">No limits in force for this client.</p>')}</div>
       ${st.loading ? '<p class="empty-desc">Loading…</p>' : ''}
       <div class="form-group" style="margin-top:var(--sp-4)">
+        <label class="form-label" for="ml-ex">Exercise</label>
+        <select id="ml-ex" class="form-input" data-ml-field="exercise">${optHtml(exOpts, draft.exercise)}</select>
+        ${draft.exercise === CUSTOM ? '<input id="ml-custom" class="form-input" style="margin-top:var(--sp-2)" type="text" maxlength="120" data-ml-field="custom" placeholder="Exercise name, as in the program" aria-label="Exercise name">' : ''}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ml-joint">Joint</label>
+        <select id="ml-joint" class="form-input" data-ml-field="measure">${optHtml(jointOpts, draft.measure)}</select>
+        ${m.tip ? `<div style="font-size:12px;color:var(--text-tertiary);margin-top:var(--sp-1)">${esc(m.tip)}</div>` : ''}
+      </div>
+      <div class="form-group">
         <label class="form-label" for="ml-side">Applies to</label>
-        <select id="ml-side" class="form-input" data-ml-field="side">
-          <option value="both">Both arms</option><option value="left">Left arm</option><option value="right">Right arm</option>
-        </select>
+        <select id="ml-side" class="form-input" data-ml-field="side">${optHtml(sideOptions(m), draft.side)}</select>
       </div>
-      <div class="form-group">
-        <label class="form-label" for="ml-limit">Shoulder limit (degrees, 30–180)</label>
-        <input id="ml-limit" class="form-input" type="number" min="30" max="180" step="5" inputmode="numeric" data-ml-field="limit" placeholder="e.g. 140">
-        <div style="margin-top:var(--sp-2)"><button class="btn btn-ghost btn-xs" type="button" data-ml="preset">Avoid overhead (${PRESET.limit}°)</button></div>
-        ${sugg}
+      <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
+        <div class="form-group" style="flex:1 1 140px">
+          <label class="form-label" for="ml-max">Maximum (degrees, ${m.range[0]} to ${m.range[1]})</label>
+          <input id="ml-max" class="form-input" type="number" min="${m.range[0]}" max="${m.range[1]}" step="5" inputmode="numeric" data-ml-field="max" placeholder="e.g. 140">
+        </div>
+        <div class="form-group" style="flex:1 1 140px">
+          <label class="form-label" for="ml-min">Minimum (optional)</label>
+          <input id="ml-min" class="form-input" type="number" min="${m.range[0]}" max="${m.range[1]}" step="5" inputmode="numeric" data-ml-field="min" placeholder="e.g. 10">
+        </div>
       </div>
+      ${draft.measure === SHOULDER ? `<div style="margin:calc(var(--sp-2) * -1) 0 var(--sp-2)"><button class="btn btn-ghost btn-xs" type="button" data-ml="preset">Avoid overhead (${PRESET.limit}°)</button></div>` : ''}
+      ${sugg}
       <div class="form-group">
-        <label class="form-label" for="ml-margin">Amber margin (degrees below the limit, 3–30)</label>
+        <label class="form-label" for="ml-margin">Amber margin (degrees inside each limit, 3–30)</label>
         <input id="ml-margin" class="form-input" type="number" min="3" max="30" step="1" inputmode="numeric" value="${PRESET.margin}" data-ml-field="margin">
       </div>
       <div class="form-group">
@@ -200,8 +301,8 @@
       </div>
       <div data-ml="confirm-slot">${st.pending ? confirmPanel() : ''}</div>
       ${st.pending ? '' : `<div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
-        <button class="btn btn-teal" type="button" data-ml="save" ${st.busy || st.loading || st.loadFailed ? 'disabled' : ''}>Save limit</button>
-        <button class="btn btn-ghost" type="button" data-ml="lift" ${st.busy || st.loading || st.loadFailed ? 'disabled' : ''}>Lift limit</button>
+        <button class="btn btn-teal" type="button" data-ml="save" ${off}>Save limit</button>
+        <button class="btn btn-ghost" type="button" data-ml="lift" ${off}>Lift limit</button>
       </div>`}
       <h4 style="margin:var(--sp-5) 0 var(--sp-2);font-size:13px">History</h4>
       ${hist || '<p class="empty-desc">No limits set for this client yet.</p>'}`;
@@ -212,34 +313,33 @@
     }
   }
 
-  // The form keeps what the coach typed across re-renders (the confirm step re-draws the dialog).
-  let draft = { side: 'both', limit: '', margin: String(PRESET.margin), note: '' };
-  function readForm() {
-    draft = { side: $('[data-ml-field="side"]').value, limit: $('[data-ml-field="limit"]').value, margin: $('[data-ml-field="margin"]').value, note: $('[data-ml-field="note"]').value };
-  }
-  function restoreForm() {
-    $('[data-ml-field="side"]').value = draft.side;
-    $('[data-ml-field="limit"]').value = draft.limit;
-    $('[data-ml-field="margin"]').value = draft.margin;
-    $('[data-ml-field="note"]').value = draft.note;
+  // The form keeps what the coach typed across re-renders (the confirm step and the joint choice re-draw the dialog).
+  const FIELDS = ['exercise', 'custom', 'measure', 'side', 'max', 'min', 'margin', 'note'];
+  function readForm() { FIELDS.forEach((k) => { const el = $(`[data-ml-field="${k}"]`); if (el) draft[k] = el.value; }); }
+  function restoreForm() { FIELDS.forEach((k) => { const el = $(`[data-ml-field="${k}"]`); if (el) el.value = draft[k]; }); }
+  function fitSide() { const m = measures()[draft.measure]; if (m && !sideOptions(m).some((o) => o[0] === draft.side)) draft.side = 'both'; }
+
+  function applyPreset() { readForm(); draft.measure = SHOULDER; draft.max = String(PRESET.limit); draft.min = ''; draft.margin = String(PRESET.margin); st.refUsed = false; fitSide(); render(); }
+  function useRef(side, deg) { readForm(); draft.measure = SHOULDER; draft.side = side; draft.max = String(deg); st.refUsed = true; st.refValue = deg; render(); }
+
+  // "Edit" on a limit in force fills the form with it, ready to change and confirm.
+  function editEntry(i) {
+    const it = st && st.flat[i];
+    if (!it) return;
+    const named = st.names.includes(it.scope);
+    Object.assign(draft, { exercise: it.scope ? (named ? it.scope : CUSTOM) : ALL, custom: named ? '' : it.scope, measure: it.l.measure, side: it.l.side,
+      max: it.l.maxAngle == null ? '' : String(it.l.maxAngle), min: it.l.minAngle == null ? '' : String(it.l.minAngle), margin: String(it.l.margin), note: it.l.note || '' });
+    st.refUsed = false; fitSide(); render();
+    const f = $('[data-ml-field="max"]'); if (f) f.focus();
   }
 
-  function applyPreset() { readForm(); draft.limit = String(PRESET.limit); draft.margin = String(PRESET.margin); st.refUsed = false; restoreForm(); }
-  function useRef(side, deg) {
-    readForm(); draft.side = side; draft.limit = String(deg); st.refUsed = true; st.refValue = deg; restoreForm();
-  }
-
-  function describe(rows, side) {
-    const cur = currentFor(rows) || [];
-    const sides = side === 'both' ? ['left', 'right'] : [side];
-    return sides.map((s) => { const l = cur.find((x) => x.side === s); return `${s} ${l ? l.maxAngle + '°' : 'no limit'}`; }).join(', ');
-  }
+  function describe(list) { return list.length ? list.map((l) => rangeText(l)).join(', ') : 'no limit'; }
 
   function confirmPanel() {
     const p = st.pending;
     const q = p.action === 'lifted'
-      ? `Lift the shoulder limit (${describe(st.rows, p.side)})? The client's camera will stop marking a red zone for ${p.side === 'both' ? 'both arms' : 'the ' + p.side + ' arm'}.`
-      : `Change the shoulder limit from ${describe(st.rows, p.side)} to ${p.max}°? The client's camera will use ${p.max}° as the red zone from now on (amber margin ${p.margin}°).`;
+      ? `Lift the ${p.label} limit (${p.before}) for ${p.scope}? The client's camera will stop marking a red zone for it${p.name && p.inheritsAll ? ' on this exercise; the all-exercises limit is ignored here' : ''}.`
+      : `Change the ${p.label} limit for ${p.scope} from ${p.before} to ${p.after}? The client's camera will use it as the red zone from now on (amber margin ${p.margin}°).`;
     return `<div class="card" style="margin-bottom:var(--sp-3)"><p style="margin:0 0 var(--sp-3);font-size:13px">${esc(q)}</p>
       <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
         <button class="btn btn-teal" type="button" data-ml="confirm" ${st.busy ? 'disabled' : ''}>${p.action === 'lifted' ? 'Lift limit' : 'Confirm change'}</button>
@@ -250,14 +350,17 @@
     if (st.busy || st.loading || st.loadFailed) return;
     readForm();
     st.error = '';
-    const side = draft.side;
-    const margin = Number(draft.margin);
-    const max = Number(draft.limit);
-    const bad = action === 'set' ? validate(max, margin) : '';
-    if (bad) { st.error = bad; return render(); }
-    const plan = planSave(currentFor(st.rows), side, action);
-    if (plan === 'none') { st.error = 'There is no limit to lift for that arm.'; return render(); }
-    st.pending = { action, side, max: action === 'set' ? max : null, margin: action === 'set' ? margin : PRESET.margin };
+    const E = engine(), m = measures()[draft.measure];
+    if (!E || !m) return;
+    const built = buildRow(st.clientId, Object.assign({ action, source: action === 'set' && st.refUsed && String(st.refValue) === draft.max ? 'assessment_reference' : 'coach' }, draft), m, E);
+    if (built.error) { st.error = built.error; return render(); }
+    const side = built.row.side;
+    const before = effective(st.rows, built.name, draft.measure, side);
+    const plan = planSave(before, action);
+    if (plan === 'none') { st.error = 'There is no limit to lift there.'; return render(); }
+    const inheritsAll = before.some((l) => l.exerciseKey == null);
+    st.pending = { action, row: built.row, name: built.name, label: m.label.toLowerCase(), scope: built.name || 'all exercises', before: describe(before),
+      after: describe([{ minAngle: built.row.min_angle_deg, maxAngle: built.row.max_angle_deg }]), margin: built.row.margin_deg, inheritsAll };
     if (plan === 'direct') return commit();   // a first limit needs no confirm
     render();
   }
@@ -268,8 +371,7 @@
     readForm();   // the note may have been edited while the confirm was open
     const p = s.pending;
     s.busy = true; render();
-    const source = p.action === 'set' && s.refUsed && s.refValue === p.max ? 'assessment_reference' : 'coach';
-    const row = { client_id: s.clientId, region: 'shoulder', measure: MEASURE, side: p.side, action: p.action, max_angle_deg: p.max, margin_deg: p.margin, note: draft.note.trim() || null, source };
+    const row = Object.assign({}, p.row, { note: draft.note.trim() || null });
     let saved = false;
     try {
       const { error } = await sb.from(TABLE).insert(row);
@@ -283,7 +385,7 @@
     if (st !== s) return;
     s.pending = null; s.busy = false;
     if (saved) {
-      s.refUsed = false; draft.limit = ''; draft.note = ''; s.error = '';
+      s.refUsed = false; draft.max = ''; draft.min = ''; draft.note = ''; s.error = '';
       await loadRows(s);   // a failed reload sets its own error, so it is not cleared here
       if (st !== s) return;
     }
@@ -319,5 +421,5 @@
     } finally { clearTimeout(timer); }
   }
 
-  window.MovementLimits = { openCoach, loadMine, _internal: { validate, planSave } };
+  window.MovementLimits = { openCoach, loadMine, _internal: { validate, planSave, buildRow, effective, sideOptions } };
 })();
