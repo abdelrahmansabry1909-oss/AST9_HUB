@@ -2,6 +2,7 @@
    NeuCore — Movement limits (coach screen)
 
    Public surface (window.MovementLimits):
+     loadMine()                  → client's own limits for Form Check: { status: 'none'|'ready'|'error', limits }
      openCoach(clientId, name)   → opens the limits dialog for one client
 
    A coach (or the admin) sets "up to N degrees" for a client's shoulder. The client's Form Check
@@ -290,5 +291,30 @@
   }
 
   // Pure helpers, exported so tests can check them without a page.
-  window.MovementLimits = { openCoach, _internal: { validate, planSave } };
+  // The client's own limits, read once when Form Check starts. Never rejects. 'error' is not 'none': a failed read
+  // must show "limits unavailable", not quietly turn the red zone off.
+  async function loadMine() {
+    const E = window.FormCheckEngine;
+    const uid = myId();
+    if (!E || !E.currentLimits || !uid) return { status: 'error', limits: [] };
+    const ms = Object.keys(E.LIMIT_MEASURES);
+    const regions = Array.from(new Set(ms.map((m) => E.LIMIT_MEASURES[m].region)));
+    let timer;
+    try {
+      const read = sb.from(TABLE)
+        .select('region, measure, side, action, max_angle_deg, margin_deg, note, set_at')   // not set_by or source: the client never needs them
+        .eq('client_id', uid).in('region', regions).in('measure', ms)
+        .order('set_at', { ascending: false }).limit(200);
+      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), 4000); });
+      const { data, error } = await Promise.race([read, timeout]);
+      if (error) throw error;
+      const limits = E.currentLimits(data || []);
+      return { status: limits.length ? 'ready' : 'none', limits };
+    } catch (e) {
+      console.warn('[movement-limits] client load failed:', e && e.message);
+      return { status: 'error', limits: [] };
+    } finally { clearTimeout(timer); }
+  }
+
+  window.MovementLimits = { openCoach, loadMine, _internal: { validate, planSave } };
 })();

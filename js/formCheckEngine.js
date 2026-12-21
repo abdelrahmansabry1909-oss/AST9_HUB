@@ -473,7 +473,8 @@
   // shoulder_elevation: 0 with the arm at the side, 180 overhead, measured against the trunk so a lying
   // exercise is not read as overhead. pts = [hip, shoulder, elbow] (+ wrist, drawn only).
   const LIMIT_MEASURES = {
-    shoulder_elevation: { region: 'shoulder', label: 'Shoulder elevation', pts: ['hip', 'shoulder', 'elbow'], draw: ['hip', 'shoulder', 'elbow', 'wrist'] },
+    shoulder_elevation: { region: 'shoulder', label: 'Shoulder elevation', pts: ['hip', 'shoulder', 'elbow'], draw: ['hip', 'shoulder', 'elbow', 'wrist'],
+      tip: 'Turn side-on for forward raises, face the camera for side raises.', lower: 'Lower your arm.' },
   };
   const ZONE_HYST = 3;        // degrees the angle must drop below a boundary before the zone steps down
   const RED_FRAMES = 3;       // consecutive frames over the limit before red starts (about 100 ms)
@@ -584,6 +585,43 @@
     };
   }
 
-  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate };
+  // ── What the client sees and hears ────────────────────────────────────────
+  // Wording is about the coach's limit only. It never says anything about injury or pain.
+  const LIMIT_LINES = { red: (m) => `That is past your coach's limit. ${m.lower}`, back: 'Back in range.' };
+
+  // Feeds createAlertGate: true = an arm is in red, false = in view and not red, null = nothing in view (hold state).
+  function limitAlertInput(view) {
+    const arms = view && view.arms ? view.arms : [];
+    if (arms.some((a) => a.zone === 'red')) return true;
+    return arms.some((a) => a.zone !== 'unknown') ? false : null;
+  }
+
+  // A rep count must not cancel or talk over a limit alert that is still playing.
+  const repMaySpeak = (now, alertUntil) => now >= (alertUntil || 0);
+
+  // The status chip. state = { status: 'none'|'ready'|'error', limits }, view = the monitor's last push() result.
+  function limitChip(state, view) {
+    if (!state || state.status === 'none') return null;
+    if (state.status === 'error') return { text: 'Limits unavailable', tone: 'wait' };
+    const ls = state.limits || [];
+    if (!ls.length) return null;
+    const same = ls.every((l) => l.maxAngle === ls[0].maxAngle);
+    let text = same ? `Limit ${ls[0].maxAngle}°` : 'Limit ' + ls.map((l) => `${l.side === 'left' ? 'L' : 'R'} ${l.maxAngle}°`).join(' · ');
+    const w = view ? view.worst : 'unknown';
+    if (w === 'unknown') text += ' · not in view';
+    return { text, tone: w === 'red' ? 'red' : w === 'green' ? 'ok' : 'wait' };
+  }
+
+  // Arc for one coloured band around the shoulder, in canvas radians (pixel points). 0 is the shoulder→hip
+  // direction, because the angle is measured against the trunk; it sweeps toward the side the arm is on.
+  function limitArc(hip, shoulder, elbow, band) {
+    const base = Math.atan2(hip.y - shoulder.y, hip.x - shoulder.x);
+    const cross = (hip.x - shoulder.x) * (elbow.y - shoulder.y) - (hip.y - shoulder.y) * (elbow.x - shoulder.x);
+    const dir = cross >= 0 ? 1 : -1;
+    const d = Math.PI / 180;
+    return [base + dir * band.from * d, base + dir * band.to * d, dir < 0];
+  }
+
+  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
