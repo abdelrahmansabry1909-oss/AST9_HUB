@@ -465,6 +465,125 @@
     return createMovementCounter(profile);
   }
 
-  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter };
+  // ── Coach movement limits ─────────────────────────────────────────────────
+  // A limit is an upper bound on a joint angle ("more = more of the restricted movement"). It is checked
+  // on every frame next to whatever counter is running, because the exercise profile does not say which
+  // joint is at risk (a shoulder press is counted at the elbow). Camera angles are approximate: a form
+  // guide, never a clinical measurement.
+  // shoulder_elevation: 0 with the arm at the side, 180 overhead, measured against the trunk so a lying
+  // exercise is not read as overhead. pts = [hip, shoulder, elbow] (+ wrist, drawn only).
+  const LIMIT_MEASURES = {
+    shoulder_elevation: { region: 'shoulder', label: 'Shoulder elevation', pts: ['hip', 'shoulder', 'elbow'], draw: ['hip', 'shoulder', 'elbow', 'wrist'] },
+  };
+  const ZONE_HYST = 3;        // degrees the angle must drop below a boundary before the zone steps down
+  const RED_FRAMES = 3;       // consecutive frames over the limit before red starts (about 100 ms)
+  const SIDES = ['left', 'right'];
+
+  // Rows are client_movement_limits rows, any order. The newest row for (region, measure, side) wins; a
+  // 'lifted' row removes the limit. A side-specific row and a 'both' row compete by time, per arm.
+  function currentLimits(rows) {
+    const list = (rows || []).filter((r) => r && LIMIT_MEASURES[r.measure] && LIMIT_MEASURES[r.measure].region === r.region);
+    const out = [];
+    Object.keys(LIMIT_MEASURES).forEach((measure) => {
+      SIDES.forEach((side) => {
+        const hit = list
+          .filter((r) => r.measure === measure && (r.side === side || r.side === 'both'))
+          .sort((a, b) => ((Date.parse(b.set_at) || 0) - (Date.parse(a.set_at) || 0)) || ((a.side === 'both') - (b.side === 'both')))[0];   // equal time: the side-specific row wins
+        if (!hit || hit.action !== 'set' || typeof hit.max_angle_deg !== 'number') return;
+        out.push({ region: hit.region, measure, side, maxAngle: hit.max_angle_deg, margin: typeof hit.margin_deg === 'number' ? hit.margin_deg : 10, note: hit.note || '', setAt: hit.set_at });
+      });
+    });
+    return out;
+  }
+
+  // green below the amber band, amber within `margin` of the limit, red past it. Stepping down needs
+  // ZONE_HYST degrees of clearance, so a hand hovering on a boundary does not flicker.
+  function zoneFor(angle, maxAngle, margin, prevZone, hyst) {
+    if (angle == null || !isFinite(angle)) return 'unknown';
+    const h = hyst == null ? ZONE_HYST : hyst;
+    if (angle > maxAngle || (prevZone === 'red' && angle >= maxAngle - h)) return 'red';
+    if (angle >= maxAngle - margin || ((prevZone === 'amber' || prevZone === 'red') && angle >= maxAngle - margin - h)) return 'amber';
+    return 'green';
+  }
+
+  // The coloured arc segments the overlay draws, in degrees from the arm hanging down.
+  function bandsFor(maxAngle, margin) {
+    const lo = Math.max(0, maxAngle - margin);
+    return [{ zone: 'green', from: 0, to: lo }, { zone: 'amber', from: lo, to: maxAngle }, { zone: 'red', from: maxAngle, to: 180 }];
+  }
+
+  function createLimitMonitor(limits) {
+    const arms = (limits || []).filter((l) => LIMIT_MEASURES[l.measure]).map((l) => ({
+      limit: l, s: SIDES.indexOf(l.side), smoothed: null, zone: 'unknown', over: 0, lostSent: false, maxSeen: null, crossings: 0, redMs: 0,
+    }));
+    let lastT = null, tick = 0;
+
+    function push(lm, aspect, t) {
+      tick += 1;
+      const now = t != null ? t : tick * FRAME_MS;
+      const dt = lastT == null ? 0 : Math.min(Math.max(0, now - lastT), 200);   // a stall must not count as red time
+      lastT = now;
+      const events = [];
+      const view = arms.map((a) => {
+        const m = LIMIT_MEASURES[a.limit.measure];
+        const idx = m.pts.map((k) => LM[k][a.s]);
+        const seen = Math.min.apply(null, idx.map((i) => _vis(lm && lm[i]))) >= VISIBLE_MIN;
+        const raw = seen ? jointAngle(lm[idx[0]], lm[idx[1]], lm[idx[2]], aspect) : null;
+        const before = a.zone;
+        if (raw == null) {
+          a.smoothed = null; a.over = 0; a.zone = 'unknown';
+          if (!a.lostSent) {   // once per spell out of view, including a spell that starts on the first frame
+            a.lostSent = true;
+            events.push({ type: 'not_seen', side: a.limit.side, missing: m.pts.filter((k, i) => _vis(lm && lm[idx[i]]) < VISIBLE_MIN) });
+          }
+        } else {
+          a.lostSent = false;
+          a.smoothed = a.smoothed == null ? raw : a.smoothed + SMOOTH * (raw - a.smoothed);
+          a.over = a.smoothed > a.limit.maxAngle ? a.over + 1 : 0;
+          let z = zoneFor(a.smoothed, a.limit.maxAngle, a.limit.margin, before);
+          if (z === 'red' && before !== 'red' && a.over < RED_FRAMES) z = 'amber';
+          a.zone = z;
+          if (a.maxSeen == null || a.smoothed > a.maxSeen) a.maxSeen = a.smoothed;
+          if (z === 'red' && before !== 'red') { a.crossings += 1; events.push({ type: 'enter_red', side: a.limit.side }); }
+          if (z === 'red') a.redMs += dt;
+        }
+        if (before === 'red' && a.zone !== 'red' && a.zone !== 'unknown') events.push({ type: 'exit_red', side: a.limit.side });
+        return { measure: a.limit.measure, side: a.limit.side, angle: a.smoothed == null ? null : _round(a.smoothed), zone: a.zone, limit: a.limit, points: m.draw.map((k) => LM[k][a.s]) };
+      });
+      const order = { green: 0, unknown: 1, amber: 2, red: 3 };   // an arm out of view outranks green: it is not checked
+      const worst = view.length ? view.reduce((w, v) => (order[v.zone] > order[w] ? v.zone : w), 'green') : 'unknown';
+      return { arms: view, worst, events };
+    }
+
+    function summary() {
+      return arms.map((a) => ({ measure: a.limit.measure, side: a.limit.side, maxAngle: a.limit.maxAngle, maxSeen: a.maxSeen == null ? null : _round(a.maxSeen), crossings: a.crossings, redSeconds: _round(a.redMs / 1000) }));
+    }
+    return { push, summary };
+  }
+
+  // Decides when the voice speaks, so a hand hovering at the limit does not become a stream of speech.
+  // step(isRed, nowMs) → 'red' (speak the limit alert), 'back' (speak the back-in-range line) or null.
+  function createAlertGate(opts) {
+    const o = Object.assign({ cooldownMs: 5000, backMinMs: 500, backCooldownMs: 3000 }, opts || {});
+    let wasRed = false, redSince = 0, spoke = false, lastRed = -Infinity, lastBack = -Infinity;
+    return {
+      // isRed: true / false, or null when the arm is out of view (holds state: leaving the frame is not "back in range")
+      step(isRed, now) {
+        if (isRed == null) return null;
+        if (isRed) {
+          if (!wasRed) redSince = now;
+          wasRed = true;
+          if (now - lastRed >= o.cooldownMs) { lastRed = now; spoke = true; return 'red'; }
+          return null;
+        }
+        const heardAlert = wasRed && spoke && now - redSince >= o.backMinMs;
+        wasRed = false; spoke = false;
+        if (heardAlert && now - lastBack >= o.backCooldownMs) { lastBack = now; return 'back'; }
+        return null;
+      },
+    };
+  }
+
+  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
