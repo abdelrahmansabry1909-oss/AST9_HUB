@@ -293,23 +293,25 @@
   // Pure helpers, exported so tests can check them without a page.
   // The client's own limits, read once when Form Check starts. Never rejects. 'error' is not 'none': a failed read
   // must show "limits unavailable", not quietly turn the red zone off.
-  async function loadMine() {
+  // exerciseName: the exercise the client is about to do. Rows for it and all-exercises rows come back; the engine picks.
+  async function loadMine(exerciseName) {
     const E = window.FormCheckEngine;
     const uid = myId();
     if (!E || !E.currentLimits || !uid) return { status: 'error', limits: [] };
-    // Until the camera understands per-exercise and min limits (PR7) it reads only the all-exercises shoulder rows.
-    const ms = ['shoulder_elevation'];
-    const regions = ['shoulder'];
+    const ms = Object.keys(E.LIMIT_MEASURES);
+    const regions = Array.from(new Set(ms.map((k) => E.LIMIT_MEASURES[k].region)));
+    const key = E.exerciseKey ? E.exerciseKey(exerciseName) : null;   // [a-z0-9 ] only, so it is safe inside the filter
     let timer;
     try {
-      const read = sb.from(TABLE)
-        .select('region, measure, side, action, max_angle_deg, margin_deg, note, set_at')   // not set_by or source: the client never needs them
-        .eq('client_id', uid).is('exercise_key', null).in('region', regions).in('measure', ms)
+      let read = sb.from(TABLE)
+        .select('region, measure, side, action, max_angle_deg, min_angle_deg, margin_deg, note, set_at, exercise_key')   // not set_by or source: the client never needs them
+        .eq('client_id', uid).in('region', regions).in('measure', ms);
+      read = (key ? read.or(`exercise_key.is.null,exercise_key.eq."${key}"`) : read.is('exercise_key', null))
         .order('set_at', { ascending: false }).limit(200);
       const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), 4000); });
       const { data, error } = await Promise.race([read, timeout]);
       if (error) throw error;
-      const limits = E.currentLimits(data || []);
+      const limits = E.currentLimits(data || [], exerciseName);
       return { status: limits.length ? 'ready' : 'none', limits };
     } catch (e) {
       console.warn('[movement-limits] client load failed:', e && e.message);
