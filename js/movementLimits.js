@@ -114,7 +114,7 @@
     try {
       const { data, error } = await sb.from(TABLE)
         .select('id, client_id, region, measure, side, action, max_angle_deg, margin_deg, note, source, set_by, set_at')
-        .eq('client_id', s.clientId).eq('region', 'shoulder').eq('measure', MEASURE).order('set_at', { ascending: false }).limit(200);
+        .eq('client_id', s.clientId).is('exercise_key', null).eq('region', 'shoulder').eq('measure', MEASURE).order('set_at', { ascending: false }).limit(200);
       if (error) throw error;
       rows = data || [];
     } catch (e) {
@@ -297,13 +297,14 @@
     const E = window.FormCheckEngine;
     const uid = myId();
     if (!E || !E.currentLimits || !uid) return { status: 'error', limits: [] };
-    const ms = Object.keys(E.LIMIT_MEASURES);
-    const regions = Array.from(new Set(ms.map((m) => E.LIMIT_MEASURES[m].region)));
+    // Until the camera understands per-exercise and min limits (PR7) it reads only the all-exercises shoulder rows.
+    const ms = ['shoulder_elevation'];
+    const regions = ['shoulder'];
     let timer;
     try {
       const read = sb.from(TABLE)
         .select('region, measure, side, action, max_angle_deg, margin_deg, note, set_at')   // not set_by or source: the client never needs them
-        .eq('client_id', uid).in('region', regions).in('measure', ms)
+        .eq('client_id', uid).is('exercise_key', null).in('region', regions).in('measure', ms)
         .order('set_at', { ascending: false }).limit(200);
       const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), 4000); });
       const { data, error } = await Promise.race([read, timeout]);

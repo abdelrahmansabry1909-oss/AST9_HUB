@@ -25,7 +25,7 @@
   'use strict';
 
   // MediaPipe pose landmark indices (left, right).
-  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28], foot: [31, 32], index: [19, 20] };
+  const LM = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28], foot: [31, 32], heel: [29, 30], index: [19, 20] };
   const NOSE = 0, EAR = [7, 8];
 
   // kind 'angle': the angle at the middle landmark. kind 'tilt': how far the segment p→q leans from straight down.
@@ -190,7 +190,11 @@
     return { side: l >= r ? 0 : 1, vis: Math.max(l, r) };
   }
 
-  function createSquatCounter() {
+  function createSquatCounter(opts) {
+    // A coach's knee-bend cap can sit above the usual depth target: ask for a depth the client is allowed to reach.
+    const cap = opts && typeof opts.flexCap === 'number' ? opts.flexCap : null;
+    const depthAngle = cap == null ? DEPTH_ANGLE : Math.min(145, Math.max(DEPTH_ANGLE, 180 - cap + (opts && typeof opts.flexMargin === 'number' ? opts.flexMargin : 5)));   // inside the cap's amber band, so a counted rep is not amber
+    const startAngle = Math.max(START_ANGLE, depthAngle + 8);
     let smoothed = null;
     let phase = 'up';          // up | down (inside a rep)
     let reachedDepth = false;
@@ -204,7 +208,7 @@
     let points = null;
 
     function _state(angle) {
-      return { angle, phase, reps: reps.length, shallow, cue, points, progress: angle == null ? 0 : _clamp01((STAND_ANGLE - angle) / (STAND_ANGLE - DEPTH_ANGLE)), lastScore: scored.length ? scored[scored.length - 1].score : null, ready: true, joint: 'knee', label: 'Knee', unit: '°', guides: [STAND_ANGLE, DEPTH_ANGLE], profile: 'squat', channels: {} };
+      return { angle, phase, reps: reps.length, shallow, cue, points, progress: angle == null ? 0 : _clamp01((STAND_ANGLE - angle) / (STAND_ANGLE - depthAngle)), lastScore: scored.length ? scored[scored.length - 1].score : null, ready: true, joint: 'knee', label: 'Knee', unit: '°', guides: [STAND_ANGLE, depthAngle], profile: 'squat', channels: {} };
     }
 
     function push(lm, aspect, t) {
@@ -220,15 +224,15 @@
       smoothed = smoothed == null ? raw : smoothed + SMOOTH * (raw - smoothed);
       cue = null;
 
-      const x = (STAND_ANGLE - smoothed) / (STAND_ANGLE - DEPTH_ANGLE);   // 1 = at the depth rule
+      const x = (STAND_ANGLE - smoothed) / (STAND_ANGLE - depthAngle);   // 1 = at the depth rule
       if (phase === 'up') { restT = curT; peakX = 0; peakT = curT; }
-      if (phase === 'up' && smoothed < START_ANGLE) {
+      if (phase === 'up' && smoothed < startAngle) {
         phase = 'down'; reachedDepth = false; minAngle = smoothed;
       }
       if (phase === 'down') {
         if (x > peakX) { peakX = x; peakT = curT; }
         if (smoothed < minAngle) minAngle = smoothed;
-        if (smoothed <= DEPTH_ANGLE) reachedDepth = true;
+        if (smoothed <= depthAngle) reachedDepth = true;
         if (smoothed >= STAND_ANGLE) {
           if (reachedDepth) {
             reps.push(minAngle);
@@ -457,67 +461,171 @@
     return { push, summary };
   }
 
-  function createCounter(exerciseName) {
+  // opts comes from counterOptions(): the coach's limits must not make the normal rep unreachable, and the
+  // coaching must not ask for more range on a joint the coach has capped.
+  function createCounter(exerciseName, opts) {
     const profile = profileFor(exerciseName);
-    if (profile.kind === 'squat') return createSquatCounter();
-    if (profile.kind === 'hold') return createHoldCounter();
     if (profile.kind === 'manual') return null;
-    return createMovementCounter(profile);
+    if (profile.kind === 'hold') return createHoldCounter();
+    const counter = profile.kind === 'squat' ? createSquatCounter(opts) : createMovementCounter(profile);
+    if (!opts || !opts.respectLimit) return counter;
+    const MORE_RANGE = /Reach a little further|small reps? (was|were) not counted/;
+    return {
+      push(lm, aspect, t) { const st = counter.push(lm, aspect, t); if (st && (st.cue === 'small_rep' || st.cue === 'go_deeper')) st.cue = null; return st; },
+      summary() { const s = counter.summary(); if (s && s.coaching && MORE_RANGE.test(s.coaching)) s.coaching = "Stay inside your coach's range. Smooth, even reps are the goal."; return s; },
+    };
   }
 
   // ── Coach movement limits ─────────────────────────────────────────────────
-  // A limit is an upper bound on a joint angle ("more = more of the restricted movement"). It is checked
-  // on every frame next to whatever counter is running, because the exercise profile does not say which
-  // joint is at risk (a shoulder press is counted at the elbow). Camera angles are approximate: a form
-  // guide, never a clinical measurement.
-  // shoulder_elevation: 0 with the arm at the side, 180 overhead, measured against the trunk so a lying
-  // exercise is not read as overhead. pts = [hip, shoulder, elbow] (+ wrist, drawn only).
-  const LIMIT_MEASURES = {
-    shoulder_elevation: { region: 'shoulder', label: 'Shoulder elevation', pts: ['hip', 'shoulder', 'elbow'], draw: ['hip', 'shoulder', 'elbow', 'wrist'],
-      tip: 'Turn side-on for forward raises, face the camera for side raises.', lower: 'Lower your arm.' },
+  // A limit is a safe range for one joint angle: red above `max`, red below `min`, amber for `margin` degrees
+  // inside each set end. Either end may be missing. It is checked on every frame next to whatever counter is
+  // running, because the exercise profile does not say which joint the coach cares about. Camera angles are
+  // approximate: a form guide, never a clinical measurement.
+  //
+  // Every measure uses the goniometer convention (0 = neutral). The raw joint angle is interior (180 = straight),
+  // so  coach = conv.off + conv.sgn * interior.  conv is also what limitArc needs to place the coloured arc.
+  const _mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const _flex = { off: 180, sgn: -1 };
+  function _interior(m) {
+    return (lm, s, aspect) => {
+      const p = m.pts.map((k) => lm[LM[k][s]]);
+      const a = jointAngle(p[0], p[1], p[2], aspect);
+      return a == null ? null : m.conv.off + m.conv.sgn * a;
+    };
+  }
+  const _M = {
+    shoulder_elevation: { region: 'shoulder', label: 'Shoulder elevation', short: 'Shoulder', noun: '', counts: 'shoulder', pair: false, conv: { off: 0, sgn: 1 }, range: [0, 180],
+      pts: ['hip', 'shoulder', 'elbow'], draw: ['hip', 'shoulder', 'elbow', 'wrist'],
+      tip: 'Turn side-on for forward raises, face the camera for side raises.', lowerMax: 'Lower your arm.', raiseMin: 'Raise your arm a little.' },
+    elbow_flexion: { region: 'elbow', label: 'Elbow bend', short: 'Elbow', noun: 'elbow', counts: 'elbow', pair: true, conv: _flex, range: [0, 160],
+      pts: ['shoulder', 'elbow', 'wrist'], draw: ['shoulder', 'elbow', 'wrist'],
+      tip: 'Put the camera where your whole arm is in view. Side-on works best.', lowerMax: 'Bend less.', raiseMin: 'Do not straighten fully.' },
+    knee_flexion: { region: 'knee', label: 'Knee bend', short: 'Knee', noun: 'knee', counts: 'knee', pair: true, conv: _flex, range: [0, 160],
+      pts: ['hip', 'knee', 'ankle'], draw: ['hip', 'knee', 'ankle'],
+      tip: 'Turn side-on so your hip, knee and foot are in view.', lowerMax: 'Bend less.', raiseMin: 'Do not straighten fully.' },
+    hip_flexion: { region: 'hip', label: 'Hip bend', short: 'Hip', noun: 'hip', counts: ['hip', 'thigh'], pair: true, conv: _flex, range: [0, 140],
+      pts: ['shoulder', 'hip', 'knee'], draw: ['shoulder', 'hip', 'knee'],
+      tip: 'Turn side-on so your shoulder, hip and knee are in view. Hip extension shows as a small bend.', lowerMax: 'Fold less.', raiseMin: 'Do not straighten fully.' },
+    ankle_dorsiflexion: { region: 'ankle', label: 'Ankle', short: 'Ankle', noun: 'ankle', counts: 'ankle', pair: true, conv: { off: 90, sgn: -1 }, range: [-40, 40], lowConfidence: true,
+      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot'], needNames: ['knee', 'ankle', 'heel', 'foot'],
+      tip: 'Camera close and side-on, shoes off if you can. Ankle readings are the least exact.', lowerMax: 'Let your knee come back a little.', raiseMin: 'Point your toes less.' },
+    trunk_lean: { region: 'lumbar', label: 'Trunk lean (approximate lower back)', short: 'Trunk', noun: 'trunk', counts: 'trunk', pair: false, single: true, mid: true, conv: { off: 0, sgn: 1 }, range: [0, 90], perExerciseOnly: true,   // measured against gravity: lying flat reads 90, so it only makes sense for one named exercise
+      pts: ['hip', 'shoulder'], draw: ['hip', 'hip', 'shoulder', 'shoulder'],
+      tip: 'Keep your shoulders and hips in view. This is the lean of your trunk, not a spine measurement.', lowerMax: 'Stand taller.', raiseMin: 'Lean a little more.' },
   };
-  const ZONE_HYST = 3;        // degrees the angle must drop below a boundary before the zone steps down
-  const RED_FRAMES = 3;       // consecutive frames over the limit before red starts (about 100 ms)
+  Object.keys(_M).forEach((k) => {
+    const m = _M[k];
+    if (m.single) {
+      m.need = () => [LM.hip[0], LM.hip[1], LM.shoulder[0], LM.shoulder[1]];
+      m.drawIdx = () => [LM.hip[0], LM.hip[1], LM.shoulder[0], LM.shoulder[1]];
+      m.angle = (lm, s, aspect) => {
+        const t = tiltAngle(_mid(lm[LM.hip[0]], lm[LM.hip[1]]), _mid(lm[LM.shoulder[0]], lm[LM.shoulder[1]]), aspect);
+        return t == null ? null : 180 - t;   // 0 upright, grows as the trunk leans
+      };
+    } else if (k === 'ankle_dorsiflexion') {
+      // The ankle point sits above the toe, so the foot's direction is heel -> toe, not ankle -> toe.
+      m.need = (s) => m.needNames.map((p) => LM[p][s]);
+      m.drawIdx = (s) => m.draw.map((p) => LM[p][s]);
+      m.angle = (lm, s, aspect) => {
+        const kn = lm[LM.knee[s]], an = lm[LM.ankle[s]], he = lm[LM.heel[s]], fo = lm[LM.foot[s]];
+        const a = jointAngle(kn, an, { x: an.x + fo.x - he.x, y: an.y + fo.y - he.y }, aspect);
+        return a == null ? null : m.conv.off + m.conv.sgn * a;
+      };
+    } else {
+      m.need = (s) => m.pts.map((p) => LM[p][s]);
+      m.drawIdx = (s) => m.draw.map((p) => LM[p][s]);
+      m.angle = _interior(m);
+    }
+    if (!m.needNames) m.needNames = m.single ? ['hip', 'hip', 'shoulder', 'shoulder'] : m.pts;
+    m.lower = m.lowerMax;   // v1 name
+  });
+  const LIMIT_MEASURES = _M;
+  const ZONE_HYST = 3;        // degrees the angle must step back inside a boundary before the zone steps down
+  const RED_FRAMES = 3;       // consecutive frames outside the range before red starts (about 100 ms)
   const SIDES = ['left', 'right'];
 
-  // Rows are client_movement_limits rows, any order. The newest row for (region, measure, side) wins; a
-  // 'lifted' row removes the limit. A side-specific row and a 'both' row compete by time, per arm.
-  function currentLimits(rows) {
-    const list = (rows || []).filter((r) => r && LIMIT_MEASURES[r.measure] && LIMIT_MEASURES[r.measure].region === r.region);
+  // The same exercise in two spellings must give one key: lower case, letters and digits only, single spaces.
+  // The database stores this (client_movement_limits.exercise_key); NULL there means "every exercise".
+  function exerciseKey(name) {
+    const k = String(name == null ? '' : name).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 80).trim();
+    return k || null;
+  }
+
+  // Rows are client_movement_limits rows, any order. For one exercise: a row made for THAT exercise beats an
+  // all-exercises row, even a 'lifted' one (a lift on this exercise means no limit here). Within a level the
+  // newest row for (measure, side) wins; a side row and a 'both' row compete by time. A row needs a min or a max.
+  function currentLimits(rows, exerciseName) {
+    const key = exerciseName == null ? null : exerciseKey(exerciseName);
+    const list = (rows || []).filter((r) => r && LIMIT_MEASURES[r.measure] && LIMIT_MEASURES[r.measure].region === r.region
+      && (r.exercise_key == null ? !LIMIT_MEASURES[r.measure].perExerciseOnly : (key != null && r.exercise_key === key)));
+    const newest = (a) => a.sort((x, y) => ((Date.parse(y.set_at) || 0) - (Date.parse(x.set_at) || 0)) || ((x.side === 'both') - (y.side === 'both')))[0];   // equal time: the side row wins
     const out = [];
     Object.keys(LIMIT_MEASURES).forEach((measure) => {
-      SIDES.forEach((side) => {
-        const hit = list
-          .filter((r) => r.measure === measure && (r.side === side || r.side === 'both'))
-          .sort((a, b) => ((Date.parse(b.set_at) || 0) - (Date.parse(a.set_at) || 0)) || ((a.side === 'both') - (b.side === 'both')))[0];   // equal time: the side-specific row wins
-        if (!hit || hit.action !== 'set' || typeof hit.max_angle_deg !== 'number') return;
-        out.push({ region: hit.region, measure, side, maxAngle: hit.max_angle_deg, margin: typeof hit.margin_deg === 'number' ? hit.margin_deg : 10, note: hit.note || '', setAt: hit.set_at });
-      });
+      const m = LIMIT_MEASURES[measure];
+      const pick = (side) => {
+        const mine = list.filter((r) => r.measure === measure && (m.single || r.side === side || r.side === 'both'));   // one-per-body measures ignore the side
+        const forThis = mine.filter((r) => r.exercise_key != null);
+        return newest(forThis.length ? forThis : mine.filter((r) => r.exercise_key == null));
+      };
+      const make = (hit, side) => {
+        const hasMax = typeof hit.max_angle_deg === 'number', hasMin = typeof hit.min_angle_deg === 'number';
+        if (hit.action !== 'set' || (!hasMax && !hasMin)) return;
+        out.push({ region: hit.region, measure, side, maxAngle: hasMax ? hit.max_angle_deg : null, minAngle: hasMin ? hit.min_angle_deg : null,
+          margin: typeof hit.margin_deg === 'number' ? hit.margin_deg : 10, note: hit.note || '', setAt: hit.set_at,
+          exerciseKey: hit.exercise_key || null, exerciseName: hit.exercise_name || '' });
+      };
+      if (m.single) { const h = pick('both'); if (h) make(h, 'both'); return; }
+      const hits = SIDES.map(pick);
+      if (m.pair && hits[0] && hits[0] === hits[1] && hits[0].side === 'both') { make(hits[0], 'both'); return; }   // one limit, whichever limb the camera sees
+      SIDES.forEach((side, i) => { if (hits[i]) make(hits[i], side); });
     });
     return out;
   }
 
-  // green below the amber band, amber within `margin` of the limit, red past it. Stepping down needs
-  // ZONE_HYST degrees of clearance, so a hand hovering on a boundary does not flicker.
-  function zoneFor(angle, maxAngle, margin, prevZone, hyst) {
-    if (angle == null || !isFinite(angle)) return 'unknown';
+  // Zone for one angle against {minAngle, maxAngle, margin}: red outside the range, amber within `margin` inside
+  // an end that is set, green between. Stepping back needs ZONE_HYST degrees of clearance so a joint hovering on
+  // a boundary does not flicker. bound says which end decided it ('max' | 'min').
+  function _zoneBound(angle, lim, prev, prevBound, hyst) {
+    if (angle == null || !isFinite(angle)) return { zone: 'unknown', bound: null };
     const h = hyst == null ? ZONE_HYST : hyst;
-    if (angle > maxAngle || (prevZone === 'red' && angle >= maxAngle - h)) return 'red';
-    if (angle >= maxAngle - margin || ((prevZone === 'amber' || prevZone === 'red') && angle >= maxAngle - margin - h)) return 'amber';
-    return 'green';
+    const mx = typeof lim.maxAngle === 'number' ? lim.maxAngle : null, mn = typeof lim.minAngle === 'number' ? lim.minAngle : null;
+    const mg = lim.margin == null ? 10 : lim.margin;
+    if (mx != null && (angle > mx || (prev === 'red' && prevBound !== 'min' && angle >= mx - h))) return { zone: 'red', bound: 'max' };
+    if (mn != null && (angle < mn || (prev === 'red' && prevBound !== 'max' && angle <= mn + h))) return { zone: 'red', bound: 'min' };
+    const keep = prev === 'amber' || prev === 'red';
+    if (mx != null && (angle >= mx - mg || (keep && prevBound !== 'min' && angle >= mx - mg - h))) return { zone: 'amber', bound: 'max' };
+    if (mn != null && (angle <= mn + mg || (keep && prevBound !== 'max' && angle <= mn + mg + h))) return { zone: 'amber', bound: 'min' };
+    return { zone: 'green', bound: null };
   }
+  const zoneForRange = (angle, lim, prev, hyst, prevBound) => _zoneBound(angle, lim, prev, prevBound, hyst).zone;
+  const zoneFor = (angle, maxAngle, margin, prev, hyst) => zoneForRange(angle, { maxAngle, margin }, prev, hyst);   // v1 shape
 
-  // The coloured arc segments the overlay draws, in degrees from the arm hanging down.
+  // The coloured arc segments the overlay draws, in coach degrees from the arm hanging down (v1, max only).
   function bandsFor(maxAngle, margin) {
     const lo = Math.max(0, maxAngle - margin);
     return [{ zone: 'green', from: 0, to: lo }, { zone: 'amber', from: lo, to: maxAngle }, { zone: 'red', from: maxAngle, to: 180 }];
   }
 
+  // The same for any limit: red / amber / green / amber / red across the measure's own range.
+  function bandsForRange(lim, range) {
+    const lo = range[0], hi = range[1], mg = lim.margin == null ? 10 : lim.margin;
+    const mn = typeof lim.minAngle === 'number' ? lim.minAngle : null, mx = typeof lim.maxAngle === 'number' ? lim.maxAngle : null;
+    const out = [];
+    if (mn != null) { out.push({ zone: 'red', from: lo, to: mn }); out.push({ zone: 'amber', from: mn, to: mn + mg }); }
+    out.push({ zone: 'green', from: mn != null ? mn + mg : lo, to: mx != null ? mx - mg : hi });
+    if (mx != null) { out.push({ zone: 'amber', from: mx - mg, to: mx }); out.push({ zone: 'red', from: mx, to: hi }); }
+    return out.map((b) => ({ zone: b.zone, from: Math.max(lo, b.from), to: Math.min(hi, b.to) })).filter((b) => b.to > b.from);
+  }
+
   function createLimitMonitor(limits) {
-    const arms = (limits || []).filter((l) => LIMIT_MEASURES[l.measure]).map((l) => ({
-      limit: l, s: SIDES.indexOf(l.side), smoothed: null, zone: 'unknown', over: 0, lostSent: false, maxSeen: null, crossings: 0, redMs: 0,
-    }));
+    const arms = (limits || []).filter((l) => LIMIT_MEASURES[l.measure]).map((l) => {
+      const m = LIMIT_MEASURES[l.measure];
+      const sides = m.single ? [null] : (l.side === 'both' ? [0, 1] : [SIDES.indexOf(l.side)]);
+      return { limit: l, m, lostSent: false, zone: 'unknown',
+        subs: sides.map((s) => ({ s, smoothed: null, zone: 'unknown', bound: null, over: 0, armedMin: false, maxSeen: null, minSeen: null, crossings: 0, redMs: 0 })) };
+    });
     let lastT = null, tick = 0;
+    const order = { green: 0, unknown: 1, amber: 2, red: 3 };   // an arm out of view outranks green: it is not checked
 
     function push(lm, aspect, t) {
       tick += 1;
@@ -526,38 +634,55 @@
       lastT = now;
       const events = [];
       const view = arms.map((a) => {
-        const m = LIMIT_MEASURES[a.limit.measure];
-        const idx = m.pts.map((k) => LM[k][a.s]);
-        const seen = Math.min.apply(null, idx.map((i) => _vis(lm && lm[i]))) >= VISIBLE_MIN;
-        const raw = seen ? jointAngle(lm[idx[0]], lm[idx[1]], lm[idx[2]], aspect) : null;
-        const before = a.zone;
-        if (raw == null) {
-          a.smoothed = null; a.over = 0; a.zone = 'unknown';
+        const { m, limit } = a;
+        const mx = limit.maxAngle, mn = limit.minAngle;
+        a.subs.forEach((b) => {
+          const need = m.need(b.s);
+          const seen = Math.min.apply(null, need.map((i) => _vis(lm && lm[i]))) >= VISIBLE_MIN;
+          const raw = seen ? m.angle(lm, b.s, aspect) : null;
+          const before = b.zone, beforeBound = b.bound;
+          if (raw == null || !isFinite(raw)) { b.smoothed = null; b.over = 0; b.zone = 'unknown'; b.bound = null; return; }
+          b.smoothed = b.smoothed == null ? raw : b.smoothed + SMOOTH * (raw - b.smoothed);
+          const sm = b.smoothed;
+          if (mn != null && sm >= mn) b.armedMin = true;   // a minimum only counts once the joint has first been inside the range
+          b.over = ((mx != null && sm > mx) || (mn != null && sm < mn)) ? b.over + 1 : 0;
+          let r = _zoneBound(sm, limit, before, beforeBound);
+          if (r.zone === 'red' && r.bound === 'min' && !b.armedMin) r = { zone: 'amber', bound: 'min' };
+          if (r.zone === 'red' && before !== 'red' && b.over < RED_FRAMES) r = { zone: 'amber', bound: r.bound };
+          b.zone = r.zone; b.bound = r.bound;
+          if (b.maxSeen == null || sm > b.maxSeen) b.maxSeen = sm;
+          if (b.minSeen == null || sm < b.minSeen) b.minSeen = sm;
+          const label = b.s == null ? limit.side : SIDES[b.s];
+          if (r.zone === 'red' && before !== 'red') { b.crossings += 1; events.push({ type: 'enter_red', side: label, measure: limit.measure, bound: r.bound }); }
+          if (r.zone === 'red') b.redMs += dt;
+          if (before === 'red' && r.zone !== 'red') events.push({ type: 'exit_red', side: label, measure: limit.measure, bound: beforeBound });
+        });
+        const known = a.subs.filter((b) => b.zone !== 'unknown');
+        if (!known.length) {
+          a.zone = 'unknown';
           if (!a.lostSent) {   // once per spell out of view, including a spell that starts on the first frame
             a.lostSent = true;
-            events.push({ type: 'not_seen', side: a.limit.side, missing: m.pts.filter((k, i) => _vis(lm && lm[idx[i]]) < VISIBLE_MIN) });
+            const b0 = a.subs[0], need = m.need(b0.s);
+            events.push({ type: 'not_seen', side: limit.side, measure: limit.measure, missing: m.needNames.filter((k, i, all) => _vis(lm && lm[need[i]]) < VISIBLE_MIN && all.indexOf(k) === i) });
           }
-        } else {
-          a.lostSent = false;
-          a.smoothed = a.smoothed == null ? raw : a.smoothed + SMOOTH * (raw - a.smoothed);
-          a.over = a.smoothed > a.limit.maxAngle ? a.over + 1 : 0;
-          let z = zoneFor(a.smoothed, a.limit.maxAngle, a.limit.margin, before);
-          if (z === 'red' && before !== 'red' && a.over < RED_FRAMES) z = 'amber';
-          a.zone = z;
-          if (a.maxSeen == null || a.smoothed > a.maxSeen) a.maxSeen = a.smoothed;
-          if (z === 'red' && before !== 'red') { a.crossings += 1; events.push({ type: 'enter_red', side: a.limit.side }); }
-          if (z === 'red') a.redMs += dt;
+          return { measure: limit.measure, side: limit.side, angle: null, zone: 'unknown', bound: null, limit, points: m.drawIdx(a.subs[0].s) };
         }
-        if (before === 'red' && a.zone !== 'red' && a.zone !== 'unknown') events.push({ type: 'exit_red', side: a.limit.side });
-        return { measure: a.limit.measure, side: a.limit.side, angle: a.smoothed == null ? null : _round(a.smoothed), zone: a.zone, limit: a.limit, points: m.draw.map((k) => LM[k][a.s]) };
+        a.lostSent = false;
+        const shown = known.reduce((w, b) => (order[b.zone] > order[w.zone] ? b : w), known[0]);   // the limb that is limiting
+        a.zone = shown.zone;
+        return { measure: limit.measure, side: limit.side, angle: _round(shown.smoothed), zone: shown.zone, bound: shown.bound, limit, points: m.drawIdx(shown.s) };
       });
-      const order = { green: 0, unknown: 1, amber: 2, red: 3 };   // an arm out of view outranks green: it is not checked
       const worst = view.length ? view.reduce((w, v) => (order[v.zone] > order[w] ? v.zone : w), 'green') : 'unknown';
       return { arms: view, worst, events };
     }
 
     function summary() {
-      return arms.map((a) => ({ measure: a.limit.measure, side: a.limit.side, maxAngle: a.limit.maxAngle, maxSeen: a.maxSeen == null ? null : _round(a.maxSeen), crossings: a.crossings, redSeconds: _round(a.redMs / 1000) }));
+      return arms.map((a) => {
+        const mxs = a.subs.map((b) => b.maxSeen).filter((v) => v != null), mns = a.subs.map((b) => b.minSeen).filter((v) => v != null);
+        return { measure: a.limit.measure, side: a.limit.side, maxAngle: a.limit.maxAngle, minAngle: a.limit.minAngle,
+          maxSeen: mxs.length ? _round(Math.max.apply(null, mxs)) : null, minSeen: mns.length ? _round(Math.min.apply(null, mns)) : null,
+          crossings: a.subs.reduce((n, b) => n + b.crossings, 0), redSeconds: _round(a.subs.reduce((n, b) => n + b.redMs, 0) / 1000) };
+      });
     }
     return { push, summary };
   }
@@ -587,7 +712,11 @@
 
   // ── What the client sees and hears ────────────────────────────────────────
   // Wording is about the coach's limit only. It never says anything about injury or pain.
-  const LIMIT_LINES = { red: (m) => `That is past your coach's limit. ${m.lower}`, back: 'Back in range.' };
+  // m = a LIMIT_MEASURES entry; bound = which end was crossed.
+  const LIMIT_LINES = {
+    red: (m, bound) => `That is past your coach's ${m.noun ? m.noun + ' ' : ''}limit. ${bound === 'min' ? (m.raiseMin || '') : (m.lowerMax || m.lower || '')}`.trim(),
+    back: 'Back in range.',
+  };
 
   // Feeds createAlertGate: true = an arm is in red, false = in view and not red, null = nothing in view (hold state).
   function limitAlertInput(view) {
@@ -596,8 +725,18 @@
     return arms.some((a) => a.zone !== 'unknown') ? false : null;
   }
 
+  // The arm the voice and the status line talk about: a red one first, the one furthest past its end.
+  function limitWorstArm(view) {
+    const reds = (view && view.arms ? view.arms : []).filter((a) => a.zone === 'red');
+    if (!reds.length) return null;
+    const past = (a) => (a.bound === 'min' ? a.limit.minAngle - a.angle : a.angle - a.limit.maxAngle);
+    return reds.reduce((w, a) => (past(a) > past(w) ? a : w), reds[0]);
+  }
+
   // A rep count must not cancel or talk over a limit alert that is still playing.
   const repMaySpeak = (now, alertUntil) => now >= (alertUntil || 0);
+
+  const _rangeText = (l) => (l.minAngle != null && l.maxAngle != null ? `${l.minAngle}–${l.maxAngle}°` : l.maxAngle != null ? `≤ ${l.maxAngle}°` : `≥ ${l.minAngle}°`);
 
   // The status chip. state = { status: 'none'|'ready'|'error', limits }, view = the monitor's last push() result.
   function limitChip(state, view) {
@@ -605,23 +744,57 @@
     if (state.status === 'error') return { text: 'Limits unavailable', tone: 'wait' };
     const ls = state.limits || [];
     if (!ls.length) return null;
-    const same = ls.every((l) => l.maxAngle === ls[0].maxAngle);
-    let text = same ? `Limit ${ls[0].maxAngle}°` : 'Limit ' + ls.map((l) => `${l.side === 'left' ? 'L' : 'R'} ${l.maxAngle}°`).join(' · ');
     const w = view ? view.worst : 'unknown';
+    let text;
+    if (ls.every((l) => l.measure === 'shoulder_elevation' && l.minAngle == null)) {   // v1 wording, unchanged
+      const same = ls.every((l) => l.maxAngle === ls[0].maxAngle);
+      text = same ? `Limit ${ls[0].maxAngle}°` : 'Limit ' + ls.map((l) => `${l.side === 'left' ? 'L' : 'R'} ${l.maxAngle}°`).join(' · ');
+    } else if (ls.length === 1) {
+      text = `${LIMIT_MEASURES[ls[0].measure].short} ${_rangeText(ls[0])}`;
+    } else {
+      const shown = (view && view.arms ? view.arms : []).filter((a) => a.angle != null)
+        .sort((a, b) => ({ red: 0, amber: 1, green: 2 }[a.zone] - { red: 0, amber: 1, green: 2 }[b.zone]))[0];
+      text = `${ls.length} limits` + (shown ? ` · ${LIMIT_MEASURES[shown.measure].short} ${Math.round(shown.angle)}°` : '');
+    }
     if (w === 'unknown') text += ' · not in view';
     return { text, tone: w === 'red' ? 'red' : w === 'green' ? 'ok' : 'wait' };
   }
 
-  // Arc for one coloured band around the shoulder, in canvas radians (pixel points). 0 is the shoulder→hip
-  // direction, because the angle is measured against the trunk; it sweeps toward the side the arm is on.
-  function limitArc(hip, shoulder, elbow, band) {
-    const base = Math.atan2(hip.y - shoulder.y, hip.x - shoulder.x);
-    const cross = (hip.x - shoulder.x) * (elbow.y - shoulder.y) - (hip.y - shoulder.y) * (elbow.x - shoulder.x);
+  // Arc for one coloured band around the joint, in canvas radians (pixel points {x, y}). prox is the point on the
+  // proximal side (for the trunk, a point straight above the hip). The band edges are coach degrees; conv turns
+  // them back into interior angles measured from the vertex→prox direction, sweeping toward the side the limb is on.
+  function limitArc(prox, vertex, distal, band, conv) {
+    const c = conv || { off: 0, sgn: 1 };
+    const base = Math.atan2(prox.y - vertex.y, prox.x - vertex.x);
+    const cross = (prox.x - vertex.x) * (distal.y - vertex.y) - (prox.y - vertex.y) * (distal.x - vertex.x);
     const dir = cross >= 0 ? 1 : -1;
     const d = Math.PI / 180;
-    return [base + dir * band.from * d, base + dir * band.to * d, dir < 0];
+    let i0 = c.sgn * (band.from - c.off), i1 = c.sgn * (band.to - c.off);
+    if (i0 > i1) { const t = i0; i0 = i1; i1 = t; }
+    return [base + dir * i0 * d, base + dir * i1 * d, dir < 0];
   }
 
-  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc };
+  // What the rep counter must know about the limits so a limit never makes the normal rep unreachable.
+  // flexCap: the largest knee bend a squat may reach; respectLimit: a limit sits on the joint being counted.
+  function counterOptions(limits, exerciseName) {
+    const profile = profileFor(exerciseName);
+    const out = { flexCap: null, flexMargin: 5, respectLimit: false, countable: true };
+    (limits || []).forEach((l) => {
+      const m = LIMIT_MEASURES[l.measure];
+      if (!m || ![].concat(m.counts).some((c) => profile.measures.indexOf(c) >= 0)) return;
+      out.respectLimit = true;
+      if (profile.kind === 'squat' && l.measure === 'knee_flexion' && typeof l.maxAngle === 'number') {
+        if (out.flexCap == null || l.maxAngle < out.flexCap) { out.flexCap = l.maxAngle; out.flexMargin = Math.max(5, l.margin == null ? 10 : l.margin); }
+      }
+      // A range too small for one rep (a squat needs about 40 degrees of bend, a raise its full excursion)
+      // cannot be counted at all. Say so, so the camera can check the form without a rep count.
+      const lo = typeof l.minAngle === 'number' ? l.minAngle : m.range[0], hi = typeof l.maxAngle === 'number' ? l.maxAngle : m.range[1];
+      if (profile.kind === 'squat' && l.measure === 'knee_flexion' && (hi < 40 || lo > 180 - STAND_ANGLE - 3)) out.countable = false;
+      if (profile.kind === 'movement' && MEASURES[profile.measures[0]] && hi - lo < MEASURES[profile.measures[0]].delta) out.countable = false;
+    });
+    return out;
+  }
+
+  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc, exerciseKey, zoneForRange, bandsForRange, limitWorstArm, counterOptions };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
