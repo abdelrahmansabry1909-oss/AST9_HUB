@@ -57,6 +57,9 @@
     const paper = tok('--bg-surface', 'currentColor');
     return {
       accent: `color-mix(in srgb, ${tok('--teal', 'currentColor')} 48%, ${paper})`,   // the theme's green, lifted so it reads on the dark camera view
+      green: `color-mix(in srgb, ${tok('--teal', 'currentColor')} 70%, ${paper})`,    // the three limit zones, from the theme
+      amber: `color-mix(in srgb, ${tok('--amber', 'currentColor')} 70%, ${paper})`,
+      red: `color-mix(in srgb, ${tok('--rose', 'currentColor')} 70%, ${paper})`,
       ink: tok('--text-primary', 'currentColor'),
       paper,
     };
@@ -97,6 +100,7 @@
   const GLASS = 'background:color-mix(in srgb, var(--text-primary) 62%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent)';
   const BADGE_OK = 'background:color-mix(in srgb, var(--teal) 30%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--teal) 55%, var(--bg-surface))';
   const BADGE_WAIT = 'background:color-mix(in srgb, var(--amber) 22%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--amber) 55%, transparent)';
+  const BADGE_RED = 'background:color-mix(in srgb, var(--rose) 30%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--rose) 55%, transparent)';
   const SOFT = 'color:color-mix(in srgb, var(--bg-surface) 72%, transparent)';
   const trackLine = (profile) => (profile.kind === 'squat' ? 'Tracks your knee angle and the depth of each squat.'
     : profile.kind === 'movement' ? `Tracks your ${profile.label.toLowerCase()} movement.`
@@ -158,6 +162,10 @@
                 <span data-fc="angle" style="font-size:13px;font-variant-numeric:tabular-nums;${SOFT}"></span>
               </div>
               <canvas data-fc="graph" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px"></canvas>
+              <div data-fc="limit" class="hidden" style="margin-top:8px">
+                <span data-fc="limitchip" class="badge badge-dot" style="${BADGE_WAIT}"></span>
+                <p data-fc="limitnote" style="margin:6px 0 0;font-size:12px;line-height:1.45;${SOFT}"></p>
+              </div>
             </div>
           </div>
           <div data-fc="report" class="hidden" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px"></div>
@@ -206,6 +214,7 @@
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
     let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1, voiceOn = true;
     let colors = null, cueFilter = null, series = [], setMarks = [], history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0, shownProgress = 0, pulseUntil = 0;
+    let limitState = { status: 'none', limits: [] }, monitor = null, gate = null, alertUntil = 0, numFont = '';   // coach limits for this client
     if (reduceMotion) stage.style.transition = 'none';
     const show = (k, on) => q(k).classList.toggle('hidden', !on);
     const hasVoice = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
@@ -260,7 +269,7 @@
     // The client's own body, drawn on their joints: smoothed, faded where tracking is weak, drawn in from the torso when they step into view.
     const skin = { pts: {}, born: 0, trail: [] };
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
-    function drawBody(lm, points, now, info) {
+    function drawBody(lm, points, now, info, lv) {
       const { ctx, w, h } = prep(canvas);
       if (!lm) { skin.born = 0; skin.pts = {}; skin.trail = []; return; }
       if (!skin.born) skin.born = now;
@@ -320,6 +329,45 @@
       });
       ctx.globalAlpha = 1;
       drawFocus(ctx, points, now, info, fade);
+      drawLimits(ctx, lv, now, fade);
+    }
+
+    // The coach's limit, drawn on the arm it applies to: coloured zones around the shoulder, the arm in the zone
+    // it is in, numbered joints (1 hip, 2 shoulder, 3 elbow, 4 wrist) and a ring that pulses in red.
+    function drawLimits(ctx, lv, now, fade) {
+      if (!lv || !lv.arms.length) return;
+      lv.arms.forEach((a) => {
+        const [ih, is, ie, iw] = a.points;
+        if (![ih, is, ie].every((i) => skin.pts[i])) return;
+        const H = skin.pts[ih], S = skin.pts[is], E = skin.pts[ie], W = skin.pts[iw];
+        const zone = colors[a.zone] || colors.paper;
+        const xy = (p) => ({ x: p[0], y: p[1] });   // limitArc takes {x, y} points
+        ctx.lineCap = 'butt'; ctx.lineWidth = 5;
+        FormCheckEngine.bandsFor(a.limit.maxAngle, a.limit.margin).forEach((b) => {
+          if (b.to <= b.from) return;
+          const [a0, a1, ccw] = FormCheckEngine.limitArc(xy(H), xy(S), xy(E), b);
+          ctx.globalAlpha = 0.55 * fade; ctx.strokeStyle = colors[b.zone];
+          ctx.beginPath(); ctx.arc(S[0], S[1], 44, a0, a1, ccw); ctx.stroke();
+        });
+        ctx.lineCap = 'round'; ctx.strokeStyle = zone; ctx.lineWidth = 4;
+        ctx.globalAlpha = 0.9 * fade;
+        ctx.beginPath(); ctx.moveTo(S[0], S[1]); ctx.lineTo(E[0], E[1]); if (W) ctx.lineTo(W[0], W[1]); ctx.stroke();
+        if (a.zone === 'red') {
+          const pulse = reduceMotion ? 0 : Math.sin(now / 140) * 3;
+          ctx.lineWidth = 3; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(S[0], S[1], 18 + pulse, 0, Math.PI * 2); ctx.stroke();
+        }
+        [H, S, E, W].forEach((p, n) => { if (p) numberedPoint(ctx, p[0], p[1], n + 1, zone, fade); });
+        if (a.angle != null) pill(ctx, E[0], E[1] - 28, `Shoulder ${Math.round(a.angle)}°`, fade);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // Drawn flipped back like the pills, because the camera stage is mirrored.
+    function numberedPoint(ctx, x, y, n, fill, alpha) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
+      ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = colors.paper; ctx.font = numFont; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), 0, 1);
+      ctx.restore();
     }
 
     // The joint being counted: a fading motion trail, a pulsing halo, and the live angle drawn as an arc with its number.
@@ -420,7 +468,52 @@
       pulseUntil = now + 450;
       if (!reduceMotion && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
       if (navigator.vibrate) navigator.vibrate(30);
-      if (voiceOn && hasVoice) { window.speechSynthesis.cancel(); const u = new window.SpeechSynthesisUtterance(String(n)); u.rate = 1.1; window.speechSynthesis.speak(u); }
+      if (voiceOn && hasVoice && FormCheckEngine.repMaySpeak(now, alertUntil)) speak(String(n), 1.1);   // never talks over a limit alert
+    }
+
+    function speak(text, rate) {
+      try {   // a speech failure must never stop the camera loop
+        window.speechSynthesis.cancel();
+        const u = new window.SpeechSynthesisUtterance(text); u.rate = rate || 1; window.speechSynthesis.speak(u);
+      } catch (e) { console.warn('[form-check] speech failed:', e && e.message); }
+    }
+
+    // The limit chip, the one-line note under it, the alert voice and the buzz. Runs on every frame, including frames with no body.
+    function handleLimits(lm, now) {
+      if (!monitor) return null;
+      const lv = monitor.push(lm, aspect, now);
+      if (lv.events.some((e) => e.type === 'enter_red') && navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      const say = gate.step(FormCheckEngine.limitAlertInput(lv), now);
+      if (say && voiceOn && hasVoice) {
+        speak(say === 'red' ? FormCheckEngine.LIMIT_LINES.red(FormCheckEngine.LIMIT_MEASURES.shoulder_elevation) : FormCheckEngine.LIMIT_LINES.back, 1);
+        alertUntil = now + (say === 'red' ? 3500 : 1500);
+      }
+      showLimitChip(lv);
+      return lv;
+    }
+
+    function showLimitChip(view) {
+      const chip = FormCheckEngine.limitChip(limitState, view);
+      if (!chip) return;
+      const el = q('limitchip');
+      if (el.textContent !== chip.text) el.textContent = chip.text;
+      el.style.cssText = chip.tone === 'red' ? BADGE_RED : chip.tone === 'ok' ? BADGE_OK : BADGE_WAIT;
+    }
+
+    function setupLimits() {
+      monitor = limitState.status === 'ready' ? FormCheckEngine.createLimitMonitor(limitState.limits) : null;
+      gate = FormCheckEngine.createAlertGate(); alertUntil = 0;
+      numFont = `600 11px ${getComputedStyle(canvas).fontFamily}`;
+      const row = q('limit');
+      if (limitState.status === 'none') { row.classList.add('hidden'); return; }
+      const m = FormCheckEngine.LIMIT_MEASURES.shoulder_elevation;
+      const notes = Array.from(new Set(limitState.limits.map((l) => l.note).filter(Boolean)));
+      q('limitnote').textContent = limitState.status === 'error'
+        ? "Your coach's limits could not be loaded, so they are not being checked. Counting works as normal."
+        : `${m.tip} ${notes.length ? 'Coach note: ' + notes.join(' / ') + '. ' : ''}A form guide, not a clinical measurement.`;
+      showLimitChip(null);
+      row.classList.remove('hidden');
+      if (limitState.status === 'ready' && hasVoice) show('voice', true);
     }
 
     function showBadge(st) {
@@ -449,6 +542,7 @@
         const res = landmarker.detectForVideo(video, now);
         const lm = res && res.landmarks && res.landmarks[0];
         const st = counter.push(lm, aspect, now);
+        const lv = handleLimits(lm, now);
         if (typeof window.FormCheckTrace === 'function') window.FormCheckTrace(st);   // numbers only; the local test page uses it
         showReps(st.hold ? Math.floor(st.holdSeconds) : st.reps, now, st.hold);
         showBadge(st);
@@ -458,9 +552,9 @@
         const cue = cueFilter(st.cue, now);
         setStatus(cue ? CUES[cue] : (now < readyUntil ? 'Ready. Start your first rep.' : ''));
         track(st, now);
-        if (lm) { lastDrawn = { lm, points: st.angle == null ? null : st.points }; lastSeen = now; }
+        if (lm) { lastDrawn = { lm, points: st.angle == null ? null : st.points, lv }; lastSeen = now; }
         else if (now - lastSeen > 300) lastDrawn = null;   // keep the last pose for a moment so the overlay does not blink
-        drawBody(lastDrawn && lastDrawn.lm, lastDrawn && lastDrawn.points, now, st);
+        drawBody(lastDrawn && lastDrawn.lm, lastDrawn && lastDrawn.points, now, st, lastDrawn && lastDrawn.lv);
         drawRing(now, st.progress || 0);
         drawGraph(now, st.guides);
       }
@@ -558,6 +652,7 @@
       resetPanel();
       q('start').disabled = true;
       setStatus('Starting the camera. The first time can take a few seconds…');
+      const limitsP = (window.MovementLimits && window.MovementLimits.loadMine) ? window.MovementLimits.loadMine() : Promise.resolve({ status: 'none', limits: [] });   // never rejects; read once per start so a raised limit is picked up
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         if (closed) { stopCamera(); return; }   // dialog was closed while the permission prompt was open
@@ -566,6 +661,8 @@
         const landmarker = await loadLandmarker();
         if (closed) { stopCamera(); return; }   // closed while the pose model was downloading
         aspect = (video.videoWidth || 640) / (video.videoHeight || 480);
+        limitState = await limitsP;
+        if (closed) { stopCamera(); return; }
         show('intro', false); show('hero', false); show('live', true); show('start', false); show('stop', true);
         dismiss.classList.add('hidden'); show('meta', true); q('live').style.justifyContent = '';
         stage.style.opacity = '1';
@@ -574,6 +671,7 @@
         colors = readColors(); cueFilter = createCueFilter();
         history = []; marks = []; series = []; setMarks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0; shownProgress = 0; pulseUntil = 0;
         counter = FormCheckEngine.createCounter(exerciseName);
+        setupLimits();
         q('reps').textContent = '0'; q('angle').textContent = '';
         q('badge').textContent = 'Get in position'; q('badge').style.cssText = BADGE_WAIT;
         setStatus(CUES.get_ready);

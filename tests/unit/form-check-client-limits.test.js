@@ -107,3 +107,37 @@ test('loadMine gives up after 4 seconds instead of blocking the camera', async (
   const r = await w.MovementLimits.loadMine();
   assert.equal(r.status, 'error');
 });
+
+const FC = read('js/formCheck.js');
+const body = (name) => { const i = FC.indexOf(`function ${name}(`); return FC.slice(i, i + 1800); };
+
+test('formCheck.js: the limit monitor is built once per start, never inside the frame loop', () => {
+  assert.equal((FC.match(/createLimitMonitor\(/g) || []).length, 1);
+  assert.ok(!body('tick').includes('createLimitMonitor('));
+  assert.ok(body('setupLimits').includes('createLimitMonitor('));
+});
+
+test('formCheck.js: limits are fetched once, at the start of start()', () => {
+  assert.equal((FC.match(/MovementLimits\.loadMine\(/g) || []).length, 1);
+  const start = FC.slice(FC.indexOf('async function start('));
+  assert.ok(start.indexOf('MovementLimits.loadMine') > -1 && start.indexOf('MovementLimits.loadMine') < start.indexOf('getUserMedia'));
+});
+
+test('formCheck.js: a rep number never cancels or talks over a limit alert', () => {
+  assert.match(FC, /repMaySpeak\(now, alertUntil\)\) speak\(String\(n\)/);
+});
+
+test('formCheck.js: the red pulse respects reduced motion, and no literal colours are used', () => {
+  assert.match(FC, /const pulse = reduceMotion \? 0 : Math\.sin\(now \/ 140\)/);
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(FC));
+});
+
+test('formCheck.js: a failed limits read says so and is not drawn as "no limit"', () => {
+  assert.match(FC, /could not be loaded, so they are not being checked/);
+  assert.match(FC, /if \(limitState\.status === 'none'\) \{ row\.classList\.add\('hidden'\)/);
+});
+
+test('formCheck.js: limitArc gets {x, y} points (the overlay holds [x, y] pairs), and speech cannot stop the frame loop', () => {
+  assert.match(FC, /limitArc\(xy\(H\), xy\(S\), xy\(E\), b\)/);
+  assert.match(FC, /try \{   \/\/ a speech failure must never stop the camera loop/);
+});
