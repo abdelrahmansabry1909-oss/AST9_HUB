@@ -2,13 +2,13 @@
 
 ## Summary
 
-The repository contains **79** forward migrations. By the
+The repository contains **80** forward migrations. By the
 `<version>_<name>.sql` / `<version>_<name>_down.sql` naming convention,
-**44 are paired** and **35 lack a paired down-file**.
+**45 are paired** and **35 lack a paired down-file**.
 
 Rollback files are split across two directories:
 `supabase/rollbacks/` contains **19** files, and
-`supabase/migrations/rollbacks/` contains **25** files. There are **0 orphan**
+`supabase/migrations/rollbacks/` contains **26** files. There are **0 orphan**
 rollback files and **0 duplicate** rollback files across the two directories.
 The directory ranges interleave, so the split follows no rule; the inventory
 must be consulted for the location of a specific rollback.
@@ -117,3 +117,4 @@ verification.
 | `20261222000000_client_post_notify.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **NOT APPLIED TO PRODUCTION.** Adds an AFTER INSERT trigger on `client_posts` that writes one inbox notification each to the assigned coach and the admin, never the author. |
 | `20261223000000_revoke_trigger_fn_service_role.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **APPLIED TO PRODUCTION 2026-12-20** (owner-approved, Opus-gated; a rolled-back rehearsal first proved a client post still saves and still notifies, then one atomic `execute_sql` block with in-transaction checks, version pinned by hand, no `db push`). Grants only: removes service_role EXECUTE from the 22 `RETURNS trigger` functions in `public` (and anon/authenticated EXECUTE from two of them) so live matches `tests/acl-expectations.json`. Role predicates, `notify()` and RPCs are not touched. |
 | `20261224000000_client_movement_limits.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **APPLIED TO PRODUCTION 2026-12-21** (owner-approved, Opus-gated; a rolled-back rehearsal first proved 23 permission checks, then one atomic `execute_sql` block with in-transaction checks, version pinned by hand, no `db push`; advisors showed no new finding on the table). Adds the append-only `client_movement_limits` table (coach-set Form Check angle limits; coach/admin insert, client read, no update/delete). The down file drops the table and every limit in it. |
+| `20261226000000_client_movement_limits_v2.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present (deletes v2 rows, restores the v1 shape). NOT APPLIED to production: needs a rolled-back rehearsal, an Opus gate and owner approval. |
