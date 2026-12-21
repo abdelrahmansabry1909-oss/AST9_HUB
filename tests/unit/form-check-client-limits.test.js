@@ -87,7 +87,7 @@ test('loadMine reads only this client, only the needed columns, newest first', a
   const sel = calls.find((c) => c[0] === 'select')[1];
   assert.ok(!/set_by|source/.test(sel));
   assert.deepEqual(plain(calls.find((c) => c[0] === 'eq')), ['eq', 'client_id', 'me']);
-  assert.deepEqual(plain(calls.filter((c) => c[0] === 'in')), [['in', 'region', ['shoulder']], ['in', 'measure', ['shoulder_elevation']]]);
+  assert.deepEqual(plain(calls.filter((c) => c[0] === 'in')), [['in', 'region', ['shoulder', 'elbow', 'knee', 'hip', 'ankle', 'lumbar']], ['in', 'measure', ['shoulder_elevation', 'elbow_flexion', 'knee_flexion', 'hip_flexion', 'ankle_dorsiflexion', 'trunk_lean']]]);
   assert.deepEqual(plain(calls.find((c) => c[0] === 'order')), ['order', 'set_at', { ascending: false }]);
 });
 

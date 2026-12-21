@@ -1,0 +1,258 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const src = readFileSync(new URL('../../js/formCheckEngine.js', import.meta.url), 'utf8');
+const sandbox = {};
+vm.runInNewContext(src, sandbox);
+const E = sandbox.FormCheckEngine;
+const plain = (x) => JSON.parse(JSON.stringify(x));   // the engine runs in a vm: its arrays are not this realm's
+
+// One limb: proximal point above the vertex, distal point `interior` degrees round from it (180 = straight down).
+function limb(measure, interior, { side = 0, vis = 0.9 } = {}) {
+  const m = E.LIMIT_MEASURES[measure];
+  const lm = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0 }));
+  const V = { x: 0.5, y: 0.5 }, a = (interior * Math.PI) / 180;
+  const at = (p) => ({ x: p.x, y: p.y, visibility: vis });
+  lm[E.LM[m.pts[0]][side]] = at({ x: V.x, y: V.y - 0.2 });
+  lm[E.LM[m.pts[1]][side]] = at(V);
+  lm[E.LM[m.pts[2]][side]] = at({ x: V.x + 0.2 * Math.sin(a), y: V.y - 0.2 * Math.cos(a) });
+  return lm;
+}
+const row = (o) => Object.assign({ region: 'knee', measure: 'knee_flexion', side: 'both', action: 'set', max_angle_deg: 90, min_angle_deg: null, margin_deg: 10, set_at: '2026-12-01T10:00:00Z', exercise_key: null }, o);
+const lim = (o) => Object.assign({ region: 'knee', measure: 'knee_flexion', side: 'both', maxAngle: 90, minAngle: null, margin: 10 }, o);
+const run = (limit, frames) => {   // frames: [measure interior angle, opts]
+  const m = E.createLimitMonitor([limit]);
+  let r, t = 0;
+  frames.forEach(([deg, o]) => { r = m.push(limb(limit.measure, deg, o), 1, t); t += 33; });
+  return { r, m };
+};
+
+test('exerciseKey: spellings of one exercise give one key, nothing else survives', () => {
+  assert.equal(E.exerciseKey('Hip Thrust (BB)'), 'hip thrust bb');
+  assert.equal(E.exerciseKey("  Farmer's   Carry "), 'farmer s carry');
+  assert.equal(E.exerciseKey('Curl & Press'), 'curl and press');
+  assert.equal(E.exerciseKey('   '), null);
+  assert.equal(E.exerciseKey(null), null);
+  assert.ok(E.exerciseKey('x'.repeat(200)).length <= 80);
+});
+
+test('currentLimits: a row for this exercise beats an all-exercises row; other exercises are ignored', () => {
+  const rows = [row({ max_angle_deg: 120 }), row({ exercise_key: 'squat', max_angle_deg: 80, set_at: '2026-11-01T10:00:00Z' }), row({ exercise_key: 'lunge', max_angle_deg: 60 })];
+  assert.equal(E.currentLimits(rows, 'Squat')[0].maxAngle, 80);        // older, but made for this exercise
+  assert.equal(E.currentLimits(rows, 'Lunge')[0].maxAngle, 60);
+  assert.equal(E.currentLimits(rows, 'Row')[0].maxAngle, 120);         // falls back to all exercises
+  assert.equal(E.currentLimits(rows)[0].maxAngle, 120);               // no exercise given: only all-exercises rows
+});
+
+test('currentLimits: a lift on one exercise means no limit there, even when an all-exercises limit exists', () => {
+  const rows = [row({ max_angle_deg: 120 }), row({ exercise_key: 'squat', action: 'lifted', max_angle_deg: null, set_at: '2026-12-05T10:00:00Z' })];
+  assert.deepEqual(plain(E.currentLimits(rows, 'Squat')), []);
+  assert.equal(E.currentLimits(rows, 'Lunge').length, 1);
+  const later = rows.concat(row({ exercise_key: 'squat', max_angle_deg: 70, set_at: '2026-12-09T10:00:00Z' }));
+  assert.equal(E.currentLimits(later, 'Squat')[0].maxAngle, 70);       // a new row after the lift sets it again
+});
+
+test('currentLimits: a min-only row is a limit, a set row with neither end is not, one both-sides row is one pair limit', () => {
+  const minOnly = E.currentLimits([row({ max_angle_deg: null, min_angle_deg: 10 })]);
+  assert.equal(minOnly.length, 1);
+  assert.equal(minOnly[0].minAngle, 10);
+  assert.equal(minOnly[0].maxAngle, null);
+  assert.deepEqual(plain(E.currentLimits([row({ max_angle_deg: null, min_angle_deg: null })])), []);
+  assert.deepEqual(plain(E.currentLimits([row()]).map((l) => l.side)), ['both']);
+  assert.deepEqual(plain(E.currentLimits([row({ side: 'left' })]).map((l) => l.side)), ['left']);
+  assert.deepEqual(plain(E.currentLimits([row({ measure: 'shoulder_elevation', region: 'shoulder' })]).map((l) => l.side)), ['left', 'right']);   // the shoulder keeps one limit per arm
+});
+
+test('zoneForRange: red outside both ends, amber inside each margin, green between', () => {
+  const l = { minAngle: 10, maxAngle: 90, margin: 10 };
+  const z = (a, prev, pb) => E.zoneForRange(a, l, prev, undefined, pb);
+  assert.equal(z(50), 'green');
+  assert.equal(z(85), 'amber');
+  assert.equal(z(91), 'red');
+  assert.equal(z(15), 'amber');
+  assert.equal(z(9), 'red');
+  assert.equal(z(null), 'unknown');
+  assert.equal(z(11, 'red', 'min'), 'red');      // hysteresis at the low end
+  assert.equal(z(14, 'red', 'min'), 'amber');
+  assert.equal(z(89, 'red', 'max'), 'red');
+  assert.equal(E.zoneForRange(5, { minAngle: 10, margin: 10 }, 'green'), 'red');                 // min only
+  assert.equal(E.zoneForRange(500, { minAngle: 10, margin: 10 }, 'green'), 'green');
+});
+
+test('bandsForRange: red, amber, green, amber, red across the measure range; a missing end drops its bands', () => {
+  const b = (l) => plain(E.bandsForRange(l, [0, 160]).map((x) => [x.zone, x.from, x.to]));
+  assert.deepEqual(b({ minAngle: 10, maxAngle: 90, margin: 10 }), [['red', 0, 10], ['amber', 10, 20], ['green', 20, 80], ['amber', 80, 90], ['red', 90, 160]]);
+  assert.deepEqual(b({ maxAngle: 90, margin: 10 }), [['green', 0, 80], ['amber', 80, 90], ['red', 90, 160]]);
+  assert.deepEqual(b({ minAngle: 10, margin: 10 }), [['red', 0, 10], ['amber', 10, 20], ['green', 20, 160]]);
+});
+
+test('every joint reads 0 at neutral and grows with the movement (coach convention, not the raw interior angle)', () => {
+  const read = (measure, interior) => run(lim({ measure, region: E.LIMIT_MEASURES[measure].region, maxAngle: 170 }), Array(6).fill([interior])).r.arms[0].angle;
+  assert.equal(read('knee_flexion', 180), 0);
+  assert.ok(Math.abs(read('knee_flexion', 90) - 90) < 0.2);
+  assert.equal(read('elbow_flexion', 180), 0);
+  assert.ok(Math.abs(read('elbow_flexion', 45) - 135) < 0.2);
+  assert.equal(read('hip_flexion', 180), 0);
+  assert.ok(Math.abs(read('hip_flexion', 100) - 80) < 0.2);
+  assert.ok(Math.abs(read('ankle_dorsiflexion', 90)) < 0.2);          // standing neutral
+  assert.ok(Math.abs(read('ankle_dorsiflexion', 70) - 20) < 0.2);     // shin tipped forward
+  assert.equal(read('shoulder_elevation', 0), 0);
+  assert.ok(Math.abs(read('shoulder_elevation', 135) - 135) < 0.2);
+});
+
+test('trunk lean: 0 upright, grows as the trunk tips, read from both hips and both shoulders', () => {
+  const body = (lean) => {
+    const lm = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0.9 }));
+    const a = (lean * Math.PI) / 180;
+    [0, 1].forEach((s) => {
+      lm[E.LM.hip[s]] = { x: 0.45 + 0.1 * s, y: 0.7, visibility: 0.9 };
+      lm[E.LM.shoulder[s]] = { x: 0.45 + 0.1 * s + 0.3 * Math.sin(a), y: 0.7 - 0.3 * Math.cos(a), visibility: 0.9 };
+    });
+    return lm;
+  };
+  const m = E.createLimitMonitor([lim({ region: 'lumbar', measure: 'trunk_lean', side: 'both', maxAngle: 30 })]);
+  let r; for (let i = 0; i < 6; i += 1) r = m.push(body(0), 1, i * 33);
+  assert.equal(r.arms.length, 1);
+  assert.ok(r.arms[0].angle < 1);
+  assert.equal(r.arms[0].zone, 'green');
+  for (let i = 6; i < 40; i += 1) r = m.push(body(50), 1, i * 33);
+  assert.ok(Math.abs(r.arms[0].angle - 50) < 1);
+  assert.equal(r.arms[0].zone, 'red');
+  assert.equal(r.arms[0].points.length, 4);
+});
+
+test('a minimum only counts once the joint has been inside the range: walking into position is not red', () => {
+  const l = lim({ maxAngle: null, minAngle: 20 });
+  const m = E.createLimitMonitor([l]);
+  let t = 0, events = [], r;
+  const go = (deg, n) => { for (let i = 0; i < n; i += 1) { r = m.push(limb('knee_flexion', deg), 1, t); t += 33; events.push(...r.events.map((e) => e.type)); } };
+  go(175, 8);                                    // standing straight: 5 degrees of bend, below the minimum
+  assert.notEqual(r.arms[0].zone, 'red');
+  assert.ok(!events.includes('enter_red'));
+  go(140, 12);                                   // bends to 40 degrees: inside the range, now armed
+  assert.equal(r.arms[0].zone, 'green');
+  go(178, 12);                                   // straightens again: now red, below the minimum
+  assert.equal(r.arms[0].zone, 'red');
+  assert.equal(r.arms[0].bound, 'min');
+  assert.equal(events.filter((e) => e === 'enter_red').length, 1);
+});
+
+test('crossing the maximum is red with bound max, and leaving it sends exit_red', () => {
+  const l = lim({ maxAngle: 90, minAngle: 10 });
+  const { r, m } = run(l, [[180], [180], [180], [180], [180], [30], [30], [30], [30], [30], [30], [30]]);
+  assert.equal(r.arms[0].zone, 'red');
+  assert.equal(r.arms[0].bound, 'max');
+  const out = []; for (let i = 0; i < 14; i += 1) out.push(...m.push(limb('knee_flexion', 130), 1, 1000 + i * 33).events.map((e) => e.type));
+  assert.equal(out.filter((t) => t === 'exit_red').length, 1);
+  assert.equal(m.summary()[0].crossings, 1);
+  assert.ok(m.summary()[0].maxSeen > 90 && m.summary()[0].minSeen < 90);
+});
+
+test('a both-sides limit on a side-on joint: the limb the camera sees decides, the hidden one is not "not in view"', () => {
+  const l = lim({ side: 'both', maxAngle: 100 });
+  const m = E.createLimitMonitor([l]);
+  let r; for (let i = 0; i < 6; i += 1) r = m.push(limb('knee_flexion', 175, { side: 0 }), 1, i * 33);   // only the left leg is in view
+  assert.equal(r.arms.length, 1);
+  assert.equal(r.arms[0].zone, 'green');
+  assert.equal(r.worst, 'green');
+  const m2 = E.createLimitMonitor([l]);
+  assert.equal(m2.push(limb('knee_flexion', 175, { vis: 0 }), 1, 0).arms[0].zone, 'unknown');
+  const both = E.createLimitMonitor([l]);
+  const lm = limb('knee_flexion', 175, { side: 0 }); const right = limb('knee_flexion', 40, { side: 1 });
+  [24, 26, 28].forEach((i) => { lm[i] = right[i]; });   // right leg is the one that is bent too far
+  for (let i = 0; i < 20; i += 1) r = both.push(lm, 1, i * 33);
+  assert.equal(r.arms[0].zone, 'red');                   // the worse limb is shown
+});
+
+test('limitArc: the arc for a flexion joint starts along the straight line and sweeps toward the bent side', () => {
+  const prox = { x: 100, y: 50 }, vertex = { x: 100, y: 100 }, distal = { x: 150, y: 100 };   // bent: the lower leg points to the right
+  const flex = { off: 180, sgn: -1 };
+  const [a0, a1, ccw] = E.limitArc(prox, vertex, distal, { from: 0, to: 90 }, flex);
+  const pt = (rad) => [Math.round(Math.cos(rad)) + 0, Math.round(Math.sin(rad)) + 0].map((v) => (Object.is(v, -0) ? 0 : v));
+  const ends = [pt(a0), pt(a1)].map(String).sort();   // the arc spans the straight-down line (0 degrees of bend) and the pointing-right line (90)
+  assert.deepEqual(ends, ['0,1', '1,0']);
+  assert.equal(ccw, false);
+  assert.equal(typeof ccw, 'boolean');
+  const v1 = E.limitArc({ x: 100, y: 150 }, { x: 100, y: 100 }, { x: 150, y: 100 }, { from: 0, to: 90 });   // shoulder, no conv: v1 call shape
+  assert.deepEqual(pt(v1[0]), [0, 1]);
+});
+
+test('the voice names the joint and the end that was crossed, and never talks about injury', () => {
+  const M = E.LIMIT_MEASURES;
+  assert.equal(E.LIMIT_LINES.red(M.shoulder_elevation), "That is past your coach's limit. Lower your arm.");   // v1 wording unchanged
+  assert.equal(E.LIMIT_LINES.red(M.knee_flexion, 'max'), "That is past your coach's knee limit. Bend less.");
+  assert.equal(E.LIMIT_LINES.red(M.knee_flexion, 'min'), "That is past your coach's knee limit. Do not straighten fully.");
+  Object.keys(M).forEach((k) => ['max', 'min'].forEach((b) => assert.ok(!/pain|hurt|injur|damage|danger|risk/i.test(E.LIMIT_LINES.red(M[k], b) + M[k].tip))));
+});
+
+test('limitChip: one limit shows its range, several show a count and the joint that matters, v1 text is unchanged', () => {
+  const state = (limits) => ({ status: 'ready', limits });
+  const L = (o) => lim(o);
+  assert.equal(E.limitChip(state([L({ maxAngle: 90 })]), { worst: 'green' }).text, 'Knee ≤ 90°');
+  assert.equal(E.limitChip(state([L({ maxAngle: 90, minAngle: 10 })]), { worst: 'green' }).text, 'Knee 10–90°');
+  assert.equal(E.limitChip(state([L({ minAngle: 10, maxAngle: null })]), { worst: 'green' }).text, 'Knee ≥ 10°');
+  const two = state([L({ maxAngle: 90 }), L({ measure: 'elbow_flexion', region: 'elbow', maxAngle: 120 })]);
+  const view = { worst: 'red', arms: [{ measure: 'knee_flexion', angle: 95, zone: 'red' }, { measure: 'elbow_flexion', angle: 40, zone: 'green' }] };
+  assert.equal(E.limitChip(two, view).text, '2 limits · Knee 95°');
+  assert.equal(E.limitChip(two, view).tone, 'red');
+  assert.equal(E.limitChip(two, { worst: 'unknown', arms: [] }).text, '2 limits · not in view');
+  assert.equal(E.limitChip(state([L({ measure: 'shoulder_elevation', region: 'shoulder', side: 'left', maxAngle: 140 })]), { worst: 'green' }).text, 'Limit 140°');
+});
+
+test('limitWorstArm: the arm furthest past its end, or null when none is red', () => {
+  const a = (angle, zone, bound, l) => ({ angle, zone, bound, limit: l });
+  const view = { arms: [a(95, 'red', 'max', { maxAngle: 90 }), a(5, 'red', 'min', { minAngle: 30 }), a(40, 'green', null, { maxAngle: 90 })] };
+  assert.equal(E.limitWorstArm(view).angle, 5);
+  assert.equal(E.limitWorstArm({ arms: [a(40, 'green', null, {})] }), null);
+});
+
+// ── counting must adapt to a limit, never break ──
+function squatKnee(interior) {
+  const lm = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0.9 }));
+  const a = (interior * Math.PI) / 180;
+  lm[E.LM.hip[0]] = { x: 0.5, y: 0.3, visibility: 0.9 };
+  lm[E.LM.knee[0]] = { x: 0.5, y: 0.5, visibility: 0.9 };
+  lm[E.LM.ankle[0]] = { x: 0.5 + 0.2 * Math.sin(a), y: 0.5 - 0.2 * Math.cos(a), visibility: 0.9 };
+  return lm;
+}
+function squats(opts, depthInterior) {
+  const c = E.createCounter('Squat', opts);
+  let t = 0;
+  const go = (from, to, n) => { for (let i = 1; i <= n; i += 1) { c.push(squatKnee(from + ((to - from) * i) / n), 1, t); t += 33; } };
+  go(170, 170, 10); go(170, depthInterior, 15); go(depthInterior, depthInterior, 6); go(depthInterior, 170, 15); go(170, 170, 6);
+  return c.summary();
+}
+
+test('counterOptions: a knee-bend cap on a squat sets flexCap; a limit on another joint changes nothing', () => {
+  assert.equal(E.counterOptions([lim({ maxAngle: 60 })], 'Back squat').flexCap, 60);
+  assert.equal(E.counterOptions([lim({ maxAngle: 60 })], 'Back squat').respectLimit, true);
+  assert.equal(E.counterOptions([lim({ maxAngle: 60 })], 'Lateral raise').respectLimit, false);
+  assert.equal(E.counterOptions([lim({ maxAngle: 60 })], 'Lateral raise').flexCap, null);
+  assert.equal(E.counterOptions([lim({ measure: 'shoulder_elevation', region: 'shoulder', maxAngle: 140 })], 'Lateral raise').respectLimit, true);
+  assert.equal(E.counterOptions([], 'Back squat').respectLimit, false);
+});
+
+test('squat with a knee cap: the depth target moves inside the cap, so the allowed rep still counts', () => {
+  const plainSquat = squats(undefined, 122);                  // 58 degrees of bend: just inside the cap, shallower than the usual target
+  assert.equal(plainSquat.reps, 0);
+  assert.equal(plainSquat.shallow, 1);
+  const capped = squats(E.counterOptions([lim({ maxAngle: 60 })], 'Back squat'), 122);
+  assert.equal(capped.reps, 1);
+  assert.equal(capped.shallow, 0);
+});
+
+test('without a limit nothing about counting changes: same reps with and without options', () => {
+  assert.equal(squats(undefined, 90).reps, 1);
+  assert.equal(squats({ flexCap: null, respectLimit: false }, 90).reps, 1);
+  assert.equal(squats(E.counterOptions([lim({ maxAngle: 120 })], 'Back squat'), 90).reps, 1);   // a loose cap leaves the usual depth
+});
+
+test('limits take priority over coaching: the "reach further" lines are replaced and the live cue is dropped', () => {
+  assert.match(src, /Reach a little further\|small reps\? \(was\|were\) not counted/);
+  assert.match(src, /st\.cue === 'small_rep' \|\| st\.cue === 'go_deeper'\)\) st\.cue = null/);
+  const c = E.createCounter('Lateral raise', { respectLimit: true });
+  assert.equal(typeof c.push, 'function');
+  assert.equal(c.summary().coaching, null);
+});
