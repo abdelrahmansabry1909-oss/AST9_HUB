@@ -141,3 +141,18 @@ test('formCheck.js: limitArc gets {x, y} points (the overlay holds [x, y] pairs)
   assert.match(FC, /limitArc\(xy\(H\), xy\(S\), xy\(E\), b\)/);
   assert.match(FC, /try \{   \/\/ a speech failure must never stop the camera loop/);
 });
+
+test('formCheck.js: alert voice respects mute, colours are read before the limits are set up, and a close during the read stops the start', () => {
+  assert.match(FC, /if \(say && voiceOn && hasVoice\)/);
+  const start = FC.slice(FC.indexOf('async function start('));
+  assert.ok(start.indexOf('readColors()') < start.indexOf('setupLimits()'));
+  assert.match(start, /limitState = await limitsP;\s*if \(closed\)/);
+});
+
+test('formCheck.js: red is also written in words, limit work cannot freeze the loop, the voice button is reset on every start', () => {
+  assert.match(FC, /lv && lv\.worst === 'red' \? FormCheckEngine\.LIMIT_LINES\.red/);
+  assert.match(FC, /try \{ lv = handleLimits\(lm, now\); \} catch/);
+  assert.match(FC, /try \{ drawLimits\(ctx, lv, now, fade, points\); \} catch/);
+  assert.match(FC, /show\('voice', hasVoice && \(!isHold \|\| limitState\.status === 'ready'\)\)/);
+  assert.match(FC, /-webkit-line-clamp:3/);
+});
