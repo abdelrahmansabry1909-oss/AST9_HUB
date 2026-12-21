@@ -46,7 +46,10 @@ test('angle ranges allow ankle and trunk values; the old 30 floor and 10-degree 
 });
 
 test('exercise key is a normalised name, or NULL for every exercise', () => {
-  assert.match(fwd, /exercise_key IS NULL OR exercise_key ~ '\^\[a-z0-9\]\[a-z0-9 \]\{0,79\}\$'/);
+  assert.match(fwd, /char_length\(exercise_key\) <= 80 AND exercise_key ~ '\^\[a-z0-9\]\+\( \[a-z0-9\]\+\)\*\$'/);
+  const re = /^[a-z0-9]+( [a-z0-9]+)*$/;   // the same pattern, to prove which keys it accepts
+  for (const ok of ['squat', 'hip thrust bb', 't bar row']) assert.ok(re.test(ok), ok);
+  for (const bad of ['squat ', 'hip  thrust', "farmer's carry", 'Squat', '']) assert.ok(!re.test(bad), bad);
   assert.match(fwd, /char_length\(exercise_name\) <= 120/);
 });
 
@@ -66,4 +69,16 @@ test('the down file removes v2 rows first, then restores the v1 constraints, ind
   assert.match(down, /max_angle_deg - margin_deg >= 10/);
   assert.match(down, /\(client_id, region, measure, side, set_at DESC\)/);
   assert.match(down, /REVOKE INSERT \(exercise_key, exercise_name, min_angle_deg\)/);
+});
+
+test('v1 constraints are dropped by name, and the migration fails loudly if any v1 check survives', () => {
+  assert.match(fwd, /DROP CONSTRAINT IF EXISTS client_movement_limits_region_check/);
+  assert.match(fwd, /DROP CONSTRAINT IF EXISTS client_movement_limits_max_angle_deg_check/);
+  assert.match(fwd, /RAISE EXCEPTION 'client_movement_limits v1 region\/max checks are still present'/);
+});
+
+test('the down file deletes on every v2 feature and restores the v1 action rule', () => {
+  assert.match(down, /exercise_key IS NOT NULL/);
+  assert.match(down, /min_angle_deg IS NOT NULL/);
+  assert.match(down, /ADD CONSTRAINT cml_angle_matches_action CHECK \(\(action = 'set'\) = \(max_angle_deg IS NOT NULL\)\)/);
 });

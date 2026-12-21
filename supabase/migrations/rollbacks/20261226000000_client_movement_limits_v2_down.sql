@@ -2,6 +2,7 @@
 --  ROLLBACK for 20261226000000_client_movement_limits_v2.sql
 --  WARNING: this deletes every limit that uses the v2 features (a min angle, an exercise,
 --  or a region other than shoulder/lumbar/knee) and then restores the v1 shape.
+--  Deleting the newest per-exercise row can make an older all-exercises row current again.
 -- ═══════════════════════════════════════
 
 BEGIN;

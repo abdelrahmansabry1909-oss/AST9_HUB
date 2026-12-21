@@ -33,7 +33,8 @@ ALTER TABLE public.client_movement_limits
   ADD CONSTRAINT cml_region CHECK (region IN ('shoulder', 'elbow', 'hip', 'knee', 'ankle', 'lumbar')),
   ADD CONSTRAINT cml_max_range CHECK (max_angle_deg BETWEEN -90 AND 180),
   ADD CONSTRAINT cml_min_range CHECK (min_angle_deg BETWEEN -90 AND 180),
-  ADD CONSTRAINT cml_exercise_key_format CHECK (exercise_key IS NULL OR exercise_key ~ '^[a-z0-9][a-z0-9 ]{0,79}$'),
+  ADD CONSTRAINT cml_exercise_key_format
+    CHECK (exercise_key IS NULL OR (char_length(exercise_key) <= 80 AND exercise_key ~ '^[a-z0-9]+( [a-z0-9]+)*$')),
   ADD CONSTRAINT cml_exercise_name_len CHECK (char_length(exercise_name) <= 120),
   ADD CONSTRAINT cml_angle_matches_action
     CHECK ((action = 'set') = (max_angle_deg IS NOT NULL OR min_angle_deg IS NOT NULL)),
@@ -48,5 +49,20 @@ CREATE INDEX IF NOT EXISTS client_movement_limits_current_idx
 -- The INSERT grant is column-listed: without this the coach's save would fail on the new columns.
 GRANT INSERT (exercise_key, exercise_name, min_angle_deg)
   ON public.client_movement_limits TO authenticated;
+
+-- Guard against a silent no-op: if production's constraint names differ from the repo's, the DROP ... IF EXISTS
+-- above does nothing and the v1 region / 30..180 checks would survive. Fail the whole migration instead.
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM pg_constraint
+       WHERE conrelid = 'public.client_movement_limits'::regclass AND contype = 'c'
+         AND pg_get_constraintdef(oid) ~ 'region') <> 1
+  OR (SELECT count(*) FROM pg_constraint
+       WHERE conrelid = 'public.client_movement_limits'::regclass AND contype = 'c'
+         AND pg_get_constraintdef(oid) ~ 'max_angle_deg') <> 3
+  THEN
+    RAISE EXCEPTION 'client_movement_limits v1 region/max checks are still present';
+  END IF;
+END $$;
 
 COMMIT;
