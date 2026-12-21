@@ -64,7 +64,7 @@ const Clients = (() => {
             <button class="btn btn-ghost btn-xs" onclick="Dashboard.startSessionFor('${c.id}','${_esc(c.full_name||'')}','${c.current_phase||'Phase 1'}')">+ Session</button>
             <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${c.id}'; Dashboard.showSection('workout-history')">◐ Workouts</button>
             <button class="btn btn-ghost btn-xs" onclick="Clients.openRecovery('${c.id}','${_esc(c.full_name||c.email)}')">◉ Recovery</button>
-            <button class="btn btn-ghost btn-xs" onclick="MovementLimits.openCoach('${c.id}','${_esc(c.full_name||c.email)}')" title="Set shoulder limits for Form Check">◐ Limits</button>
+            <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="MovementLimits.openCoach('${c.id}',this.dataset.name)" title="Set shoulder limits for Form Check">◐ Limits</button>
             <button class="btn btn-teal btn-xs"
               ${c.current_phase === 'Phase 3' ? 'disabled title="Already at top phase"' : `onclick="Clients.prepPhaseUpgrade('${c.id}','${_esc(c.full_name||c.email)}')"`}>⬆ Phase</button>
             ${isAdmin ? `
