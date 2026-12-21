@@ -12,10 +12,10 @@ test('limits are written with a plain insert: the table is append-only and set_b
 });
 
 test('the insert only sends columns the table grants to authenticated', () => {
-  const granted = ['client_id', 'region', 'measure', 'side', 'action', 'max_angle_deg', 'margin_deg', 'note', 'source'];
-  const line = JS.match(/const row = \{([^}]*)\}/)[1];
-  const sent = line.split(',').map((p) => p.trim().split(':')[0].trim());
-  assert.deepEqual(sent.sort(), granted.slice().sort());
+  const granted = ['client_id', 'region', 'measure', 'side', 'action', 'max_angle_deg', 'min_angle_deg', 'margin_deg', 'note', 'source', 'exercise_key', 'exercise_name'];
+  const block = JS.match(/row: \{([\s\S]*?)\} \};/)[1];
+  const sent = Array.from(block.matchAll(/(\w+):/g)).map((m) => m[1]);
+  assert.deepEqual(Array.from(new Set(sent)).sort(), granted.slice().sort());
 });
 
 test('history reads newest first, and the coach row button is wired in clients.js', () => {
@@ -31,35 +31,128 @@ test('the dialog says the camera is approximate and that the client sees the not
 const win = {};
 win.window = win;
 vm.runInNewContext(JS, win);
-const { validate, planSave } = win.MovementLimits._internal;
+const { validate, planSave, buildRow, effective, sideOptions, scopes } = win.MovementLimits._internal;
+const E = (() => { const w = {}; vm.runInNewContext(readFileSync(new URL('../../js/formCheckEngine.js', import.meta.url), 'utf8'), w); return w.FormCheckEngine; })();
+const M = E.LIMIT_MEASURES;
+win.FormCheckEngine = E;
+const plain = (x) => JSON.parse(JSON.stringify(x));
+const form = (o) => Object.assign({ exercise: '', custom: '', measure: 'knee_flexion', side: 'both', max: '90', min: '', margin: '10', note: '', action: 'set' }, o);
 
-test('validate mirrors the table CHECKs: 30..180, margin 3..30, at least 10 degrees of green', () => {
-  assert.equal(validate(140, 10), '');
-  assert.equal(validate(30, 3), '');
-  assert.equal(validate(180, 30), '');
-  assert.notEqual(validate(29, 10), '');
-  assert.notEqual(validate(181, 10), '');
-  assert.notEqual(validate(140, 2), '');
-  assert.notEqual(validate(140, 31), '');
-  assert.notEqual(validate(35, 30), '');     // 35 - 30 = 5 < 10
-  assert.equal(validate(40, 30), '');        // exactly 10 of green
-  assert.notEqual(validate(140.5, 10), '');
-  assert.notEqual(validate(NaN, 10), '');
+test('validate mirrors the table CHECKs and the per-joint range', () => {
+  const k = M.knee_flexion;
+  assert.equal(validate(k, 90, null, 10), '');
+  assert.equal(validate(k, null, 10, 10), '');
+  assert.equal(validate(k, 90, 10, 10), '');
+  assert.notEqual(validate(k, null, null, 10), '');              // a set needs at least one end
+  assert.notEqual(validate(k, 170, null, 10), '');               // past the knee's 0..160
+  assert.notEqual(validate(k, 90.5, null, 10), '');
+  assert.notEqual(validate(k, 90, null, 2), '');
+  assert.notEqual(validate(k, 90, null, 31), '');
+  assert.notEqual(validate(k, 50, 30, 10), '');                  // 50 - 30 = 20, not more than twice the margin
+  assert.equal(validate(k, 51, 30, 10), '');
+  assert.notEqual(validate(k, 15, null, 10), '');                // less than 10 degrees of green
+  assert.notEqual(validate(k, null, 150, 10), '');
+  assert.equal(validate(M.ankle_dorsiflexion, 10, -10, 5), '');  // the ankle range is -40..40
+  assert.equal(validate(M.shoulder_elevation, 140, null, 10), '');
+  assert.notEqual(validate(M.trunk_lean, 100, null, 10), '');    // trunk is 0..90
 });
 
-test('planSave: first limit saves directly, changing or lifting an existing one confirms, lifting nothing is refused', () => {
-  const L = (side) => ({ side, maxAngle: 140, margin: 10 });
-  assert.equal(planSave([], 'both', 'set'), 'direct');
-  assert.equal(planSave([L('left')], 'right', 'set'), 'direct');
-  assert.equal(planSave([L('left')], 'left', 'set'), 'confirm');
-  assert.equal(planSave([L('left')], 'both', 'set'), 'confirm');
-  assert.equal(planSave([L('left')], 'both', 'lifted'), 'confirm');
-  assert.equal(planSave([], 'both', 'lifted'), 'none');
-  assert.equal(planSave([L('left')], 'right', 'lifted'), 'none');
+test('planSave: a first limit saves directly, changing or lifting one in force confirms, lifting nothing is refused', () => {
+  const L = { maxAngle: 90 };
+  assert.equal(planSave([], 'set'), 'direct');
+  assert.equal(planSave([L], 'set'), 'confirm');
+  assert.equal(planSave([L], 'lifted'), 'confirm');
+  assert.equal(planSave([], 'lifted'), 'none');
+});
+
+test('buildRow: all-exercises row has no key; a named exercise gets the same key the camera computes', () => {
+  const all = buildRow('c1', form({}), M.knee_flexion, E);
+  assert.equal(all.row.exercise_key, null);
+  assert.equal(all.row.exercise_name, null);
+  assert.equal(all.row.region, 'knee');
+  assert.equal(all.row.max_angle_deg, 90);
+  assert.equal(all.row.min_angle_deg, null);
+  const one = buildRow('c1', form({ exercise: 'Back Squat (BB)' }), M.knee_flexion, E);
+  assert.equal(one.row.exercise_key, E.exerciseKey('Back Squat (BB)'));
+  assert.equal(one.row.exercise_name, 'Back Squat (BB)');
+  const typed = buildRow('c1', form({ exercise: '__custom', custom: '  Lunge ' }), M.knee_flexion, E);
+  assert.equal(typed.row.exercise_key, 'lunge');
+  assert.equal(typed.row.exercise_name, 'Lunge');
+});
+
+test('buildRow refuses a name with no usable key (null would mean every exercise), and a trunk limit with no exercise', () => {
+  assert.match(buildRow('c1', form({ exercise: '__custom', custom: 'سكوات' }), M.knee_flexion, E).error, /Latin/);
+  assert.match(buildRow('c1', form({ exercise: '__custom', custom: '   ' }), M.knee_flexion, E).error, /Type the exercise name/);   // a blank name must not become an all-exercises row
+  assert.match(buildRow('c1', form({ measure: 'trunk_lean', max: '30' }), M.trunk_lean, E).error, /named exercise/);
+  assert.equal(buildRow('c1', form({ measure: 'trunk_lean', max: '30', exercise: 'Plank' }), M.trunk_lean, E).row.side, 'both');
+});
+
+test('buildRow: a lift sends no angles, a set with bad angles is refused, a one-per-body joint always writes side both', () => {
+  const lift = buildRow('c1', form({ action: 'lifted', max: '' }), M.knee_flexion, E);
+  assert.equal(lift.row.action, 'lifted');
+  assert.equal(lift.row.max_angle_deg, null);
+  assert.equal(lift.row.min_angle_deg, null);
+  assert.ok(buildRow('c1', form({ max: '' }), M.knee_flexion, E).error);
+  assert.equal(buildRow('c1', form({ measure: 'trunk_lean', exercise: 'Plank', side: 'left', max: '30' }), M.trunk_lean, E).row.side, 'both');
+  assert.equal(buildRow('c1', form({ note: '  keep it low ' }), M.knee_flexion, E).row.note, 'keep it low');
+});
+
+test('effective: the limits in force for an exercise, joint and side, all-exercises rows included, a lift removes it', () => {
+  const r = (o) => Object.assign({ region: 'knee', measure: 'knee_flexion', side: 'both', action: 'set', max_angle_deg: 120, min_angle_deg: null, margin_deg: 10, set_at: '2026-12-01T10:00:00Z', exercise_key: null }, o);
+  const rows = [r({}), r({ exercise_key: 'squat', max_angle_deg: 80 })];
+  assert.equal(effective(rows, 'Squat', 'knee_flexion', 'both')[0].maxAngle, 80);
+  assert.equal(effective(rows, 'Lunge', 'knee_flexion', 'both')[0].maxAngle, 120);
+  assert.deepEqual(plain(effective(rows, 'Lunge', 'elbow_flexion', 'both')), []);
+  const lifted = rows.concat(r({ exercise_key: 'squat', action: 'lifted', max_angle_deg: null, set_at: '2026-12-05T10:00:00Z' }));
+  assert.deepEqual(plain(effective(lifted, 'Squat', 'knee_flexion', 'both')), []);
+});
+
+test('sideOptions: the shoulder is per arm, other joints per side, the trunk has no side', () => {
+  assert.deepEqual(plain(sideOptions(M.shoulder_elevation).map((o) => o[1])), ['Both arms', 'Left arm', 'Right arm']);
+  assert.deepEqual(plain(sideOptions(M.knee_flexion).map((o) => o[1])), ['Both sides', 'Left side', 'Right side']);
+  assert.equal(sideOptions(M.trunk_lean).length, 1);
+});
+
+test('exercise names are escaped wherever they are drawn, and the coach load reads every limit joint', () => {
+  assert.match(JS, /esc\(s\.title\)/);
+  assert.match(JS, /esc\(r\.exercise_name \|\| 'All exercises'\)/);
+  assert.match(JS, /\.in\('measure', Object\.keys\(measures\(\)\)\)/);
+  assert.ok(!/is\('exercise_key', null\)/.test(JS.slice(0, JS.indexOf('async function loadMine'))), 'the coach sees per-exercise rows too');
 });
 
 test('async results are tied to the dialog that asked for them, and the form resets per client', () => {
   assert.match(JS, /if \(st !== s\) return;/);
-  assert.match(JS, /draft = \{ side: 'both', limit: '', margin: String\(PRESET\.margin\), note: '' \};/);
+  assert.match(JS, /draft = freshDraft\(\);/);
   assert.match(JS, /st\.loadFailed/);
+});
+
+test('scopes: a both-arms shoulder row is one entry, a differing left and right stay two, one exercise lists only its own limits', () => {
+  const r = (o) => Object.assign({ region: 'shoulder', measure: 'shoulder_elevation', side: 'both', action: 'set', max_angle_deg: 140, min_angle_deg: null, margin_deg: 10, set_at: '2026-12-01T10:00:00Z', exercise_key: null, exercise_name: null }, o);
+  const both = plain(scopes([r({})]));
+  assert.equal(both.length, 1);
+  assert.equal(both[0].list.length, 1);
+  assert.equal(both[0].list[0].side, 'both');
+  const split = plain(scopes([r({ side: 'left' }), r({ side: 'right', max_angle_deg: 120, set_at: '2026-12-02T10:00:00Z' })]));
+  assert.equal(split[0].list.length, 2);
+  const per = plain(scopes([r({}), r({ exercise_key: 'lateral raise', exercise_name: 'Lateral raise', max_angle_deg: 100 })]));
+  assert.deepEqual(per.map((x) => x.title), ['All exercises', 'Lateral raise']);
+  assert.equal(per[1].list.length, 1);
+  assert.equal(per[1].list[0].maxAngle, 100);
+});
+
+test('buildRow: a lift row carries the default margin, a min-only row has no max, an emoji name is cut by character', () => {
+  assert.equal(buildRow('c1', form({ action: 'lifted', max: '' }), M.knee_flexion, E).row.margin_deg, 10);
+  const minOnly = buildRow('c1', form({ max: '', min: '20' }), M.knee_flexion, E).row;
+  assert.equal(minOnly.max_angle_deg, null);
+  assert.equal(minOnly.min_angle_deg, 20);
+  const long = 'squat' + '😀'.repeat(130);
+  const name = buildRow('c1', form({ exercise: '__custom', custom: long }), M.knee_flexion, E);
+  assert.ok(!name.error);
+  assert.ok(Array.from(name.row.exercise_name).length <= 120);
+  assert.ok(!/[\ud800-\udbff]$/.test(name.row.exercise_name));
+});
+
+test('an open confirm is cancelled when any field but the note is edited, so the saved row matches the screen', () => {
+  assert.match(JS, /f !== 'note'\) \{ readForm\(\); st\.pending = null; render\(\); \}/);
+  assert.match(JS, /st\.pending = null; if \(f === 'measure'\) fitSide\(\)/);
 });
