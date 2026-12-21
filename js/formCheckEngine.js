@@ -468,11 +468,12 @@
     if (profile.kind === 'manual') return null;
     if (profile.kind === 'hold') return createHoldCounter();
     const counter = profile.kind === 'squat' ? createSquatCounter(opts) : createMovementCounter(profile);
-    if (!opts || !opts.respectLimit) return counter;
+    if (!opts || !(opts.respectLimit || opts.countable === false)) return counter;
+    const none = opts.countable === false;   // the range is too small for a rep: nothing is counted, the camera only checks the limit
     const MORE_RANGE = /Reach a little further|small reps? (was|were) not counted/;
     return {
-      push(lm, aspect, t) { const st = counter.push(lm, aspect, t); if (st && (st.cue === 'small_rep' || st.cue === 'go_deeper')) st.cue = null; return st; },
-      summary() { const s = counter.summary(); if (s && s.coaching && MORE_RANGE.test(s.coaching)) s.coaching = "Stay inside your coach's range. Smooth, even reps are the goal."; return s; },
+      push(lm, aspect, t) { const st = counter.push(lm, aspect, t); if (st && (st.cue === 'small_rep' || st.cue === 'go_deeper')) st.cue = null; if (st && none) { st.reps = 0; st.lastScore = null; } return st; },
+      summary() { const s = counter.summary(); if (s && s.coaching && MORE_RANGE.test(s.coaching)) s.coaching = "Stay inside your coach's range. Smooth, even reps are the goal."; if (s && none) { s.reps = 0; s.shallow = 0; s.coaching = null; } return s; },
     };
   }
 

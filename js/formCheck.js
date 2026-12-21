@@ -329,11 +329,11 @@
       });
       ctx.globalAlpha = 1;
       drawFocus(ctx, points, now, info, fade);
-      try { drawLimits(ctx, lv, now, fade, points); } catch (e) { monitor = null; console.warn('[form-check] limit drawing off:', e && e.message); }   // a drawing bug must not freeze the camera
+      try { drawLimits(ctx, lv, now, fade, points); } catch (e) { monitor = null; limitState = { status: 'error', limits: [] }; showLimitChip(null); console.warn('[form-check] limit drawing off:', e && e.message); }   // a drawing bug must not freeze the camera
     }
 
-    // The coach's limit, drawn on the arm it applies to: coloured zones around the shoulder, the arm in the zone
-    // it is in, numbered joints (1 hip, 2 shoulder, 3 elbow, 4 wrist) and a ring that pulses in red.
+    // The coach's limits, drawn on the joints they apply to: coloured zones around the joint (the two that matter most),
+    // the limb in the zone it is in, numbered joints and a ring that pulses in red.
     function drawLimits(ctx, lv, now, fade, points) {
       if (!lv || !lv.arms.length) return;
       const rank = { red: 0, amber: 1, green: 2 };
@@ -370,7 +370,7 @@
         }
         const dots = m.mid ? [V, D] : P4;
         dots.forEach((p, n) => { if (p) numberedPoint(ctx, p[0], p[1], n + 1, zone, fade); });
-        const counted = points && (m.mid ? false : points.includes(a.points[1]));   // the counted joint already shows its own angle
+        const counted = points && m.conv.off === 0 && m.conv.sgn === 1 && !m.mid && points.includes(a.points[1]);   // only a joint the counter shows in the same convention (the shoulder)   // the counted joint already shows its own angle
         if (a.angle != null && full.includes(a) && !counted) pill(ctx, D[0], D[1] - 28, `${m.short} ${Math.round(a.angle)}°`, fade);
       });
       ctx.globalAlpha = 1;
@@ -533,7 +533,7 @@
       const notes = Array.from(new Set(limitState.limits.map((l) => l.note).filter(Boolean)));
       const note = limitState.status === 'error'
         ? "Your coach's limits could not be loaded, so they are not being checked. Form Check works as normal."
-        : `${tips.join(' ')} ${countable ? '' : 'Reps cannot be counted with this limit, so count them by hand. '}${notes.length ? 'Coach note: ' + notes.join(' / ') + '. ' : ''}A form guide, not a clinical measurement.`;
+        : `A form guide, not a clinical measurement. ${countable ? '' : 'Reps cannot be counted with this limit, so count them by hand. '}${tips.join(' ')} ${notes.length ? 'Coach note: ' + notes.join(' / ') + '.' : ''}`.trim();
       q('limitnote').textContent = note; q('limitnote').title = note;   // clamped to three lines; the full text is in the tooltip
       showLimitChip(null);
       row.classList.remove('hidden');
