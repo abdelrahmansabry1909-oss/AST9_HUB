@@ -135,7 +135,7 @@ const ExerciseUI = (() => {
     return `
       <div class="ex-card" id="ex-card-${ex.id}">
         ${thumbUrl ? `
-          <div class="ex-card-thumb" onclick="ExerciseUI.openVideoModal('${_esc(ex.id)}','${_esc(ex.name)}','${_esc(ex.video_url || '')}')">
+          <div class="ex-card-thumb" data-name="${_esc(ex.name)}" data-video="${_esc(ex.video_url || '')}" onclick="ExerciseUI.openVideoModal('${_esc(ex.id)}',this.dataset.name,this.dataset.video)">
             <img src="${thumbUrl}" alt="${_esc(ex.name)}" loading="lazy"/>
             <div class="ex-card-play-btn">▶</div>
           </div>` : `
@@ -151,9 +151,9 @@ const ExerciseUI = (() => {
             <div class="ex-card-tags">${ex.tags.map(t => `<span class="case-tag">${_esc(t)}</span>`).join('')}</div>` : ''}
           <div class="ex-card-actions">
             <button class="btn btn-primary btn-xs" onclick="ExerciseUI.addToProgram('${ex.id}')">+ Add to Program</button>
-            ${hasVideo ? `<button class="btn btn-ghost btn-xs" onclick="ExerciseUI.openVideoModal('${_esc(ex.id)}','${_esc(ex.name)}','${_esc(ex.video_url || '')}')">▶ Preview</button>` : ''}
+            ${hasVideo ? `<button class="btn btn-ghost btn-xs" data-name="${_esc(ex.name)}" data-video="${_esc(ex.video_url || '')}" onclick="ExerciseUI.openVideoModal('${_esc(ex.id)}',this.dataset.name,this.dataset.video)">▶ Preview</button>` : ''}
             ${Auth.isAdminOrCoach() ? `<button class="btn btn-ghost btn-xs" onclick="ExerciseUI.openEditModal('${ex.id}')">Edit</button>` : ''}
-            ${Auth.isAdminOrCoach() ? `<button class="btn btn-ghost btn-xs" style="color:var(--rose)" onclick="ExerciseUI.deleteExercise('${ex.id}','${_esc(ex.name)}')">✕</button>` : ''}
+            ${Auth.isAdminOrCoach() ? `<button class="btn btn-ghost btn-xs" style="color:var(--rose)" data-name="${_esc(ex.name)}" onclick="ExerciseUI.deleteExercise('${ex.id}',this.dataset.name)">✕</button>` : ''}
           </div>
         </div>
       </div>`;
