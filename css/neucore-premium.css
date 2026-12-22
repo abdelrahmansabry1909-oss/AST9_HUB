@@ -6263,6 +6263,31 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-actions .btn
   body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-lib { padding: 0 !important; min-width: 0 !important; }
 }
 
+/* Program builder on a phone: the modal, card and day boxes each took padding, so the fields had almost no room. One box per exercise is left.
+   Never set display on #modal-program-edit: an ID rule could beat .hidden. */
+@media (max-width: 640px) {
+  #modal-program-edit { padding: 0; }
+  #modal-program-edit > .modal { width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; border: 0 !important; border-radius: 0 !important; }
+  #modal-program-edit .modal-header { padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px !important; }
+  /* the phone toast sits 80px up; this lets the last button scroll clear of it */
+  #modal-program-edit .modal-body { padding: 16px 16px calc(160px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  #program-edit-container > .card { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; overflow: visible; }
+  #program-review-panel > .card { padding: 16px !important; }
+  .pp-day { padding: 12px 0 0 !important; border-width: 1px 0 0 !important; border-radius: 0 !important; background: transparent !important; }
+  .pp-day-head input { flex: 1 1 0; min-width: 0; max-width: none !important; }
+  .pp-day-head .btn { flex: none; }
+
+  .pp-ex-num { align-self: center; padding-top: 0; }
+  .pp-ex-fields { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pp-ex-more { grid-column: 1 / -1; }
+  .pp-ex-more > summary { min-height: 36px; white-space: nowrap; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .form-input { padding: 0 10px !important; }
+
+  .pp-actions { flex-direction: column; align-items: stretch !important; }
+  .pp-actions .btn { width: 100%; }
+}
+
 /* ═══ Movement Simulation on phones (640px and below) ═════════════════════════
    Before: the worst-phase pill and the muscle cards were laid over the 3D view and hid the skeleton; the cards were a sideways scroller; the toolbar was a
    ragged wrap; the gait-cycle tabs sat in a 540px strip that scrolled sideways. Now: the pill sits in the page above the 3D view, the cards are stacked below

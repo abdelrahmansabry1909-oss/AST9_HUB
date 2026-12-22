@@ -272,7 +272,7 @@
         <div id="pp-routine" style="margin-top:18px"></div>
         <div id="pp-schedule" style="margin-top:18px"></div>
 
-        <div style="display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap">
+        <div class="pp-actions" style="display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap">
           ${actionButtons}
           <span id="pp-status" style="font-size:12px;color:var(--text-tertiary)"></span>
         </div>
@@ -376,7 +376,8 @@
     return `<div data-pp-dayrail style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
       ${workouts.map((wk, wi) => {
         const days = daysFor(wk.id);
-        const dayLbl = days.length ? ` · Day ${days.join(', ')}` : '';
+        const daysTxt = days.length ? `Day ${days.join(', ')}` : '';
+        const dayLbl = daysTxt && daysTxt !== String(wk.label || '').trim() ? ` · ${daysTxt}` : '';   // "Day 1 · Day 1" said it twice
         return chip(`${esc(wk.label || ('Workout ' + wk.id))}${dayLbl}`, wi, _activeW === wi);
       }).join('')}
       ${chip('All days', 'all', _activeW === 'all')}
@@ -405,9 +406,9 @@
 
   function _workoutEditor(wi, wk, count) {
     return `
-      <div style="margin-bottom:18px;border:1px solid var(--border-subtle);border-radius:10px;
+      <div class="pp-day" style="margin-bottom:18px;border:1px solid var(--border-subtle);border-radius:10px;
                   padding:12px;background:rgba(255,255,255,.015)">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px">
+        <div class="pp-day-head" style="display:flex;align-items:center;gap:9px;margin-bottom:10px">
           <span style="width:26px;height:26px;border-radius:7px;background:rgba(20,184,166,.16);
                        border:1px solid rgba(20,184,166,.35);color:var(--nc-teal);font-weight:700;
                        font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${esc(wk.id)}</span>
@@ -481,7 +482,7 @@
         <details class="pp-ex-more" data-more="${rk}" ${open ? 'open' : ''}>
           <summary>Notes &amp; demo${hasNotes || hasVideo ? ' <span class="pp-ex-dot" aria-label="has content"></span>' : ''}</summary>
           <div class="pp-ex-more-body">
-            ${linked ? `<div class="pp-ex-linked">◈ linked · ${esc(ex.exercise_id).slice(0, 8)}…</div>` : ''}
+            ${linked ? `<div class="pp-ex-linked">◈ From library</div>` : ''}
             <div class="pp-ex-demo">
               ${hasVideo
                 ? `<span class="pp-ex-demo-ok">▶ Demo linked</span>
@@ -822,7 +823,7 @@
           ${chip('ongoing_auto', 'Automated', 'Coach-approved AI updates — coming soon.', true)}
         </div>
         <div id="pp-mode-meta" style="margin-top:9px;font-size:12px;color:var(--text-tertiary)"></div>
-        <input id="pp-change-note" class="form-input" placeholder="Change note (optional) — what changed in this update?"
+        <input id="pp-change-note" class="form-input" placeholder="What changed? (optional)"
           value="${esc(_changeNote || '')}" style="margin-top:10px;font-size:12px"/>
       </div>`;
     host.querySelectorAll('[data-pp-mode]').forEach((b) => {
