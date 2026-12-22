@@ -18,6 +18,13 @@
   const TABLE = 'client_movement_limits';
   const SHOULDER = 'shoulder_elevation';
   const PRESET = { limit: 140, margin: 10 };          // "avoid overhead"
+  // One-tap starting points. The coach still checks the numbers and saves; nothing is applied by itself.
+  const PRESETS = [
+    { label: `Avoid overhead (${PRESET.limit}°)`, measure: SHOULDER, max: PRESET.limit },
+    { label: 'No deep knee bend (90°)', measure: 'knee_flexion', max: 90 },
+    { label: 'No elbow lock-out (min 10°)', measure: 'elbow_flexion', min: 10 },
+    { label: 'Limit forward bend (trunk 30°)', measure: 'trunk_lean', max: 30 },
+  ];
   const ALL = '';                                      // the exercise select's value for "all exercises"
   const CUSTOM = '__custom';
 
@@ -111,7 +118,7 @@
       if (!act) return;
       const a = act.getAttribute('data-ml');
       if (a === 'close') close();
-      else if (a === 'preset') applyPreset();
+      else if (a === 'preset') applyPreset(Number(act.getAttribute('data-i')));
       else if (a === 'save') requestSave('set');
       else if (a === 'lift') requestSave('lifted');
       else if (a === 'confirm') commit();
@@ -129,6 +136,7 @@
     overlay.addEventListener('input', (e) => {
       const f = e.target && e.target.getAttribute && e.target.getAttribute('data-ml-field');
       if (st && st.pending && f && f !== 'note') { readForm(); st.pending = null; render(); }
+      else if (st && (f === 'max' || f === 'min' || f === 'margin')) updateBar();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st && !overlay.classList.contains('hidden')) close(); });
   }
@@ -307,7 +315,8 @@
           <input id="ml-min" class="form-input" type="number" min="${m.range[0]}" max="${m.range[1]}" step="5" inputmode="numeric" data-ml-field="min" placeholder="e.g. ${Math.round(m.range[0] + (m.range[1] - m.range[0]) * 0.1)}">
         </div>
       </div>
-      ${draft.measure === SHOULDER ? `<div style="margin:calc(var(--sp-2) * -1) 0 var(--sp-2)"><button class="btn btn-ghost btn-xs" type="button" data-ml="preset">Avoid overhead (${PRESET.limit}°)</button></div>` : ''}
+      <div data-ml="bar">${rangeBar(m)}</div>
+      <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap;margin:0 0 var(--sp-2)">${PRESETS.map((p, i) => `<button class="btn btn-ghost btn-xs" type="button" data-ml="preset" data-i="${i}">${esc(p.label)}</button>`).join('')}</div>
       ${sugg}
       <div class="form-group">
         <label class="form-label" for="ml-margin">Amber margin (degrees inside each limit, 3–30)</label>
@@ -338,7 +347,31 @@
   function restoreForm() { FIELDS.forEach((k) => { const el = $(`[data-ml-field="${k}"]`); if (el) el.value = draft[k]; }); }
   function fitSide() { const m = measures()[draft.measure]; if (m && !sideOptions(m).some((o) => o[0] === draft.side)) draft.side = 'both'; }
 
-  function applyPreset() { readForm(); draft.measure = SHOULDER; draft.max = String(PRESET.limit); draft.min = ''; draft.margin = String(PRESET.margin); st.refUsed = false; fitSide(); render(); }
+  function applyPreset(i) {
+    const p = PRESETS[i]; if (!p || !st || st.busy) return;
+    readForm(); draft.measure = p.measure; draft.max = p.max != null ? String(p.max) : ''; draft.min = p.min != null ? String(p.min) : '';
+    draft.margin = String(PRESET.margin); st.refUsed = false; st.pending = null; fitSide();
+    const needsName = measures()[p.measure].perExerciseOnly && draft.exercise === ALL;   // a trunk limit is per exercise
+    if (needsName) draft.exercise = CUSTOM;
+    render(needsName ? 'custom' : p.min != null ? 'min' : 'max');
+  }
+
+  // The range as the client's camera will colour it: red outside, amber near a limit, green inside. Theme tokens only.
+  const ZONE_VAR = { green: 'var(--teal)', amber: 'var(--amber)', red: 'var(--rose)' };
+  function rangeBar(m, d = draft) {
+    const E = engine(); if (!E || !m) return '';
+    const num = (v) => (String(v).trim() === '' || !isFinite(Number(v)) ? null : Number(v));
+    const lim = { maxAngle: num(d.max), minAngle: num(d.min), margin: num(d.margin) };
+    if (lim.maxAngle == null && lim.minAngle == null) return '';
+    if (validate(m, lim.maxAngle, lim.minAngle, lim.margin)) return '';   // only draw a range that can be saved
+    const [lo, hi] = m.range, span = hi - lo;
+    const segs = E.bandsForRange(lim, m.range).map((b) => `<span style="flex:${((b.to - b.from) / span).toFixed(4)};background:${ZONE_VAR[b.zone]}"></span>`).join('');
+    const said = `Preview of the colours the client sees: ${rangeText({ minAngle: lim.minAngle, maxAngle: lim.maxAngle })} is green or amber, outside it is red.`;
+    return `<div role="img" aria-label="${esc(said)}" style="margin:var(--sp-1) 0 var(--sp-2)">
+      <div style="display:flex;height:10px;border-radius:var(--r-full);overflow:hidden;opacity:.9">${segs}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-tertiary)"><span>${lo}°</span><span>${hi}°</span></div></div>`;
+  }
+  function updateBar() { const el = $('[data-ml="bar"]'), m = measures()[draft.measure]; if (el && m) { readForm(); el.innerHTML = rangeBar(m); } }
   function useRef(side, deg) { readForm(); draft.measure = SHOULDER; draft.side = side; draft.max = String(deg); st.refUsed = true; st.refValue = deg; render(); }
 
   // "Edit" on a limit in force fills the form with it, ready to change and confirm.
@@ -440,5 +473,5 @@
     } finally { clearTimeout(timer); }
   }
 
-  window.MovementLimits = { openCoach, loadMine, _internal: { validate, planSave, buildRow, effective, sideOptions, scopes } };
+  window.MovementLimits = { openCoach, loadMine, _internal: { validate, planSave, buildRow, effective, sideOptions, scopes, PRESETS, PRESET, rangeBar } };
 })();
