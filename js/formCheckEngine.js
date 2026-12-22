@@ -806,6 +806,20 @@
     return out;
   }
 
+  // The head ring and neck, in screen pixels. Seen from the side the two ears overlap, so the ring used to shrink to its
+  // floor and the neck ran to a point under the nose (about twice a real neck). The ring now also scales with the torso,
+  // and the neck stops on the ring edge that faces the body. earL/earR/hipMid are null when not seen.
+  const HEAD_PER_TORSO = 0.2;
+  function neckGeometry(nose, sl, sr, earL, earR, hipMid) {
+    const mid = [(sl[0] + sr[0]) / 2, (sl[1] + sr[1]) / 2];
+    const sw = Math.hypot(sl[0] - sr[0], sl[1] - sr[1]);
+    const head = earL && earR ? Math.hypot(earL[0] - earR[0], earL[1] - earR[1]) * 0.75 : sw * 0.3;
+    const torso = hipMid ? Math.hypot(mid[0] - hipMid[0], mid[1] - hipMid[1]) * HEAD_PER_TORSO : 0;
+    const R = Math.max(14, head, torso);
+    const dx = nose[0] - mid[0], dy = nose[1] - mid[1], d = Math.hypot(dx, dy);
+    return { R, mid, end: d > R ? [nose[0] - dx / d * R, nose[1] - dy / d * R] : mid };   // a nose inside the ring has no neck to draw, so the neck has zero length
+  }
+
   // ── one number per joint ───────────────────────────────────────────────────
   // The counter works in interior angles (straight = 180); limits use the coach's goniometer angle (neutral = 0).
   // Everything a client reads is shown in the coach convention, so a joint never shows two different numbers.
@@ -889,6 +903,6 @@
     return out;
   }
 
-  const api = { ownsJoint, shownAngle, jointReadings, panelReading, placeLabels, scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc, exerciseKey, zoneForRange, bandsForRange, limitWorstArm, counterOptions };
+  const api = { neckGeometry, ownsJoint, shownAngle, jointReadings, panelReading, placeLabels, scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc, exerciseKey, zoneForRange, bandsForRange, limitWorstArm, counterOptions };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

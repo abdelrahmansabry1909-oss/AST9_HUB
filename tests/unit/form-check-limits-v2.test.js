@@ -446,6 +446,34 @@ test('placeLabels: nothing overlaps, everything stays in the box, the same input
   assert.deepEqual(plain(E.placeLabels(items.slice().reverse(), box, {})), plain(a));
 });
 
+// Real-ish proportions, body height H = 700 px: nose 60 from the top, shoulders 130, hips 370.
+const H = 700, neckLen = (g) => Math.hypot(g.end[0] - g.mid[0], g.end[1] - g.mid[1]);
+test('neckGeometry: seen from the front it is exactly the old ring and neck (straight down, ring radius from the ears)', () => {
+  const g = E.neckGeometry([400, 60], [310, 130], [490, 130], [358, 62], [442, 62], [400, 370]);   // ears 84 px apart, like a real head at this size
+  assert.ok(Math.abs(g.R - 84 * 0.75) < 0.5);
+  assert.ok(Math.abs(g.end[1] - (60 + g.R)) < 0.5 && Math.abs(g.end[0] - 400) < 0.5);
+});
+
+test('neckGeometry: seen from the side the neck is no longer about twice a real neck, and the ring does not collapse', () => {
+  const g = E.neckGeometry([425, 62], [392, 130], [408, 130], [418, 64], [421, 64], [400, 370]);
+  assert.ok(neckLen(g) <= 0.07 * H, `neck ${neckLen(g)}`);
+  assert.ok(g.R >= 0.05 * H, `ring ${g.R}`);
+  assert.ok(Math.abs(Math.hypot(g.end[0] - 425, g.end[1] - 62) - g.R) < 0.5);   // the neck ends on the ring edge
+});
+
+test('neckGeometry: a nose inside the ring or on the shoulder midpoint draws no neck and no NaN', () => {
+  const g = E.neckGeometry([400, 120], [310, 130], [490, 130], null, null, [400, 370]);
+  assert.deepEqual(plain(g.end), plain(g.mid));
+  const z = E.neckGeometry([400, 130], [310, 130], [490, 130], null, null, null);
+  assert.ok(z.end.every(Number.isFinite));
+});
+
+test('neckGeometry: no ears and no hips falls back to the shoulder width and never throws', () => {
+  const g = E.neckGeometry([400, 60], [310, 130], [490, 130], null, null, null);
+  assert.ok(Math.abs(g.R - 54) < 0.5);
+  assert.doesNotThrow(() => E.neckGeometry([400, 130], [310, 130], [490, 130], null, null, null));
+});
+
 test('placeLabels: last frame\'s mode is kept while it is still free, even when it is not the first choice', () => {
   const it = [{ key: 7, x: 180, y: 200, out: { x: 1, y: 0 }, w: 80, h: 24 }];
   assert.equal(E.placeLabels(it, { w: 360, bottom: 420 }, {})[7].mode, 'out');

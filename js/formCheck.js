@@ -300,11 +300,10 @@
       // head ring and neck
       if (alphaOf(0) > 0 && alphaOf(11) > 0 && alphaOf(12) > 0) {
         const n = P(0), sl = P(11), sr = P(12);
-        const sw = Math.hypot(sl[0] - sr[0], sl[1] - sr[1]);
-        const R = Math.max(14, (P(7) && P(8) ? Math.hypot(P(7)[0] - P(8)[0], P(7)[1] - P(8)[1]) * 0.75 : sw * 0.3));
-        const mid = [(sl[0] + sr[0]) / 2, (sl[1] + sr[1]) / 2];
+        const seenNow = (i) => alphaOf(i) > 0 && P(i);   // an ear no longer seen must not keep sizing the head from its old position
+        const { R, mid, end } = FormCheckEngine.neckGeometry(n, sl, sr, seenNow(7) && seenNow(8) ? P(7) : null, seenNow(7) && seenNow(8) ? P(8) : null, alphaOf(23) > 0 && alphaOf(24) > 0 ? [(P(23)[0] + P(24)[0]) / 2, (P(23)[1] + P(24)[1]) / 2] : alphaOf(23) > 0 ? P(23) : alphaOf(24) > 0 ? P(24) : null);   // side on, one hip is enough: the two nearly coincide
         ctx.strokeStyle = colors.paper; ctx.globalAlpha = 0.7 * reveal * fade; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(mid[0], mid[1]); ctx.lineTo(n[0], n[1] + R); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mid[0], mid[1]); ctx.lineTo(end[0], end[1]); ctx.stroke();
         ctx.strokeStyle = colors.accent; ctx.globalAlpha = 0.25 * reveal * fade; ctx.lineWidth = 8;
         ctx.beginPath(); ctx.arc(n[0], n[1], R, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = colors.paper; ctx.globalAlpha = 0.85 * reveal * fade; ctx.lineWidth = 2;
