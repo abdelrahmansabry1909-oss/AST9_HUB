@@ -118,7 +118,7 @@ test('builder: each exercise row has four labelled number fields, one Notes & de
   for (const hook of ['data-up', 'data-down', 'data-rm', 'data-pick', 'data-linkdemo', 'data-unlinkdemo', 'data-suggest', 'data-row']) {
     assert.ok(pp.includes(`${hook}="`), `${hook} still rendered`);
   }
-  assert.ok(HTML.includes('js/programPublish.js?v=20261220a'));
+  assert.ok(HTML.includes('js/programPublish.js?v=20261222a'));
 });
 test('builder: row CSS keeps the ▲▼✕ buttons small and beats the light-theme button padding', () => {
   assert.match(STYLES, /\.pp-ex \.pp-ex-actions \.btn \{[^}]*width: 36px/);
@@ -213,4 +213,15 @@ test('gait phone colours: the phone block uses theme tokens only (no hex, rgb or
     assert.ok(ov.includes(`class="${c}"`), `${c} is in the markup`);
   }
   assert.match(ov, /data-tone="\$\{tone\}"/);
+});
+
+test('builder on a phone: full-screen modal, 2x2 fields, stacked buttons, no raw library ID', () => {
+  const pp = read('js/programPublish.js'), prem = read('css/neucore-premium.css');
+  assert.ok(!pp.includes('linked · $') && pp.includes('◈ From library'));
+  assert.match(pp, /daysTxt !== String\(wk\.label \|\| ''\)\.trim\(\)/);
+  for (const c of ['pp-day', 'pp-day-head', 'pp-actions']) assert.ok(pp.includes(`class="${c}"`), c);
+  assert.match(prem, /#modal-program-edit > \.modal \{[^}]*height: 100% !important/);
+  assert.match(prem, /\.pp-ex-fields \{ grid-column: 1 \/ -1; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(prem, /\.pp-ex \.form-input \{ padding: 0 10px !important; \}/);
+  assert.ok(!/#modal-program-edit \{[^}]*display/.test(prem), 'an ID display rule could defeat .hidden');
 });

@@ -6951,7 +6951,6 @@ body:has(.modal-overlay:not(.hidden)) { overflow: hidden; }
   position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 9999; max-height: 220px; overflow: auto;
   background: var(--bg-raised); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: var(--shadow-lg);
 }
-@media (max-width: 340px) { .pp-ex-fields { grid-template-columns: 1fr 1fr; } }
 /* desktop and tablet: the whole exercise is one line, with the fold underneath */
 @media (min-width: 900px) {
   .pp-ex { grid-template-columns: 24px minmax(220px, 1fr) 290px auto; }
