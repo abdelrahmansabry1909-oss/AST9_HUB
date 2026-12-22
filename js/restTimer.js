@@ -167,30 +167,35 @@
 
   // ── the small Rest pill, shown on every screen while a rest runs ─────────────
   function mountPill(timer) {
+    if (!document.getElementById('nc-rest-style')) {   // the Porcelain card forces 24px padding; these small cards need less
+      const st = document.createElement('style');
+      st.id = 'nc-rest-style';
+      st.textContent = '#nc-rest-pill{padding:8px 8px 8px 16px !important}#nc-rest-over{padding:14px 14px 14px 18px !important}#nc-rest-pill .btn{padding:0 12px !important}#nc-rest-pill,#nc-rest-over{box-shadow:var(--shadow-xl) !important;border:1px solid var(--nc-border-strong) !important}#nc-rest-pill{overflow:hidden}#nc-rest-pill:not(.hidden),#nc-rest-over:not(.hidden){animation:nc-rest-in var(--t-base) var(--ease-out)}@keyframes nc-rest-in{from{opacity:0;translate:0 8px}}#nc-rest-pill [data-rt=bar]{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--nc-teal);transform-origin:left;transition:transform 1s linear}@media (prefers-reduced-motion:reduce){#nc-rest-pill,#nc-rest-over{animation:none}#nc-rest-pill [data-rt=bar]{transition:none}}';
+      document.head.appendChild(st);
+    }
     const pill = document.createElement('div');
     pill.id = 'nc-rest-pill';
     pill.setAttribute('role', 'group');
     pill.setAttribute('aria-label', 'Rest timer');
-    pill.className = 'hidden';
-    pill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:850;display:flex;align-items:center;gap:10px;'
-      + 'padding:8px 8px 8px 16px;border-radius:999px;background:var(--text-primary);color:var(--bg-surface);box-shadow:var(--shadow-xl);max-width:calc(100vw - 24px)';
+    pill.className = 'card hidden';
+    pill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:850;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px)';
     pill.innerHTML = `
-      <span aria-hidden="true" style="font-size:12px;opacity:.7">Rest</span>
+      <span aria-hidden="true" class="badge nc-tone nc-tone--teal">Rest</span>
       <span data-rt="time" style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2ch">0:00</span>
       <span data-rt="live" role="status" class="sr-only"></span>
-      <button type="button" data-rt="add" style="min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb, var(--bg-surface) 30%, transparent);background:transparent;color:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">+15 s</button>
-      <button type="button" data-rt="skip" style="min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:0;background:var(--bg-surface);color:var(--text-primary);font-size:13px;font-weight:700;cursor:pointer">Skip</button>`;
+      <button type="button" data-rt="add" class="btn btn-ghost" style="min-height:44px;min-width:44px;padding:0 12px;white-space:nowrap">+15 s</button>
+      <button type="button" data-rt="skip" class="btn btn-primary" style="min-height:44px;min-width:44px;padding:0 14px">Skip</button>
+      <span data-rt="bar" aria-hidden="true"></span>`;
     document.body.appendChild(pill);
     // When the rest ends, a full-width banner stays until it is tapped, so the end cannot be missed even with the phone silent.
     const over = document.createElement('div');
     over.id = 'nc-rest-over';
     over.setAttribute('role', 'alert');
-    over.className = 'hidden';
-    over.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:900;display:flex;align-items:center;gap:12px;'
-      + 'padding:14px 14px 14px 18px;border-radius:16px;background:var(--text-primary);color:var(--bg-surface);box-shadow:var(--shadow-xl)';
+    over.className = 'card hidden';
+    over.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:900;display:flex;align-items:center;gap:12px';
     over.innerHTML = `
-      <span style="flex:1;min-width:0"><span style="display:block;font-size:17px;font-weight:700">Rest over</span><span style="display:block;font-size:13px;opacity:.8;margin-top:2px">Time for your next set.</span></span>
-      <button type="button" data-rt="gotit" style="min-height:44px;min-width:44px;padding:0 18px;border-radius:999px;border:0;background:var(--bg-surface);color:var(--text-primary);font-size:14px;font-weight:700;cursor:pointer">Got it</button>`;
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:17px;font-weight:700">Rest over</span><span style="display:block;font-size:13px;color:var(--text-secondary);margin-top:2px">Time for your next set.</span></span>
+      <button type="button" data-rt="gotit" class="btn btn-primary" style="min-height:44px;min-width:44px;padding:0 18px">Got it</button>`;
     document.body.appendChild(over);
     let overTimer = null;
     const hideOver = () => { clearTimeout(overTimer); over.classList.add('hidden'); };
@@ -199,11 +204,16 @@
     let hideTimer = null;
     q('add').addEventListener('click', () => timer.add(15));
     q('skip').addEventListener('click', () => timer.skip());
+    // A new rest starts full without sweeping up from the empty bar left by the last one.
+    function setBar(s) {
+      const b = q('bar'), ratio = s.total > 0 ? Math.min(1, s.remaining / s.total) : 0;
+      if (ratio >= 1) { b.style.transition = 'none'; b.style.transform = 'scaleX(1)'; void b.offsetWidth; b.style.transition = ''; } else b.style.transform = `scaleX(${ratio})`;
+    }
     timer.subscribe((s) => {
       clearTimeout(hideTimer);
-      if (s.running) { hideOver(); pill.classList.remove('hidden'); q('time').textContent = `${Math.floor(s.remaining / 60)}:${String(s.remaining % 60).padStart(2, '0')}`; return; }
+      if (s.running) { hideOver(); pill.classList.remove('hidden'); q('time').textContent = `${Math.floor(s.remaining / 60)}:${String(s.remaining % 60).padStart(2, '0')}`; setBar(s); return; }
       if (s.finished) {
-        q('time').textContent = 'Go!'; q('live').textContent = 'Rest over. Time for your next set.';
+        q('time').textContent = 'Done'; q('bar').style.transform = 'scaleX(0)'; q('live').textContent = 'Rest over. Time for your next set.';
         pill.classList.remove('hidden');
         hideTimer = setTimeout(() => pill.classList.add('hidden'), 8000);
         over.classList.remove('hidden');
