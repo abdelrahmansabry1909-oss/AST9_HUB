@@ -61,6 +61,7 @@
       amber: `color-mix(in srgb, ${tok('--amber', 'currentColor')} 70%, ${paper})`,
       red: `color-mix(in srgb, ${tok('--rose', 'currentColor')} 70%, ${paper})`,
       ink: tok('--text-primary', 'currentColor'),
+      teal: tok('--teal', 'currentColor'),   // on the card (not the video) the lifted accent is too pale
       paper,
     };
   }
@@ -97,11 +98,10 @@
     return typeof FormCheckEngine !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
 
-  const GLASS = 'background:color-mix(in srgb, var(--text-primary) 62%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent)';
-  const BADGE_OK = 'background:color-mix(in srgb, var(--teal) 30%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--teal) 55%, var(--bg-surface))';
-  const BADGE_WAIT = 'background:color-mix(in srgb, var(--amber) 22%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--amber) 55%, transparent)';
-  const BADGE_RED = 'background:color-mix(in srgb, var(--rose) 30%, transparent);color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--rose) 55%, transparent)';
-  const SOFT = 'color:color-mix(in srgb, var(--bg-surface) 72%, transparent)';
+  const BADGE_OK = 'badge badge-dot nc-tone nc-tone--teal';
+  const BADGE_WAIT = 'badge badge-dot nc-tone nc-tone--amber';
+  const BADGE_RED = 'badge badge-dot nc-tone nc-tone--rose';
+  const SOFT = 'color:var(--text-secondary)';
   const trackLine = (profile) => (profile.kind === 'squat' ? 'Tracks your knee angle and the depth of each squat.'
     : profile.kind === 'movement' ? `Tracks your ${profile.label.toLowerCase()} movement.`
     : profile.kind === 'hold' ? 'Times how long you stay steady.'
@@ -113,30 +113,33 @@
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
     modal.id = 'modal-form-check';
-    modal.style.cssText = 'padding:0;align-items:stretch;background:var(--text-primary);-webkit-backdrop-filter:none;backdrop-filter:none';
+    modal.style.cssText = 'padding:0;align-items:stretch;background:var(--bg-base) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important';
     modal.innerHTML = `
-      <style>#modal-form-check button:focus-visible{outline:2px solid var(--bg-surface);outline-offset:2px}
+      <style>#modal-form-check button:focus-visible{outline:2px solid var(--text-primary);outline-offset:2px}
+      /* the Porcelain card forces 24px padding; these small cards over the camera need less */
+      #modal-form-check .fc-chip{padding:8px 14px !important}
+      #modal-form-check .fc-btns{padding:4px !important}
+      #modal-form-check .fc-panel{padding:16px !important}
       /* portrait phones, while the camera runs: a shorter panel so the legs stay above it */
       #modal-form-check .fc-compact .fc-ring{width:72px !important;height:72px !important}
       #modal-form-check .fc-compact:not([data-hold]) .fc-reps{font-size:34px !important}
       #modal-form-check .fc-compact [data-fc="graph"]{display:none !important}
       #modal-form-check .fc-compact [data-fc="limitnote"]{-webkit-line-clamp:2 !important}
       #modal-form-check .fc-compact .fc-status{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style>
-      <div data-fc="dialog" role="dialog" aria-modal="true" aria-labelledby="fc-title" style="position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;color:var(--bg-surface)">
+      <div data-fc="dialog" role="dialog" aria-modal="true" aria-labelledby="fc-title" style="position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;color:var(--text-primary)">
         <div data-fc="stage" style="position:absolute;inset:0;transform:scaleX(-1);opacity:0;transition:opacity .4s var(--ease-out)" data-motion>
           <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block"></video>
           <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
         </div>
-        <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 55%, transparent), transparent 28%, transparent 52%, color-mix(in srgb, var(--text-primary) 70%, transparent))"></div>
 
         <div style="position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 12px 0">
-          <div style="${GLASS};border-radius:999px;padding:8px 16px;min-width:0">
-            <h2 id="fc-title" data-fc="name" style="margin:0;font-size:15px;line-height:1.2;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bg-surface) !important"></h2>
+          <div class="card fc-chip" style="min-width:0">
+            <h2 id="fc-title" data-fc="name" style="margin:0;font-size:15px;line-height:1.2;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h2>
             <p style="margin:0;font-size:12px;${SOFT}">Form check</p>
           </div>
-          <div style="display:flex;gap:8px;flex:none">
-            <button class="btn btn-ghost ${manual ? 'hidden' : ''}" data-fc="voice" aria-pressed="true" style="${GLASS};color:var(--bg-surface) !important;border-radius:999px;min-height:44px;padding:0 16px">Voice</button>
-            <button class="btn btn-ghost" data-fc="close" aria-label="Close" style="${GLASS};color:var(--bg-surface) !important;border-radius:999px;min-height:44px;min-width:44px;padding:0">✕</button>
+          <div class="card fc-btns" style="display:flex;gap:8px;flex:none">
+            <button class="btn btn-ghost ${manual ? 'hidden' : ''}" data-fc="voice" aria-pressed="true" style="min-height:44px;padding:0 16px">Voice</button>
+            <button class="btn btn-ghost" data-fc="close" aria-label="Close" style="min-height:44px;min-width:44px;padding:0">✕</button>
           </div>
         </div>
 
@@ -145,7 +148,7 @@
           <p style="margin:0;font-size:15px;line-height:1.5;${SOFT};text-wrap:balance">${trackLine(profile)}</p>
         </div>
 
-        <div data-fc="panel" style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-height:calc(100vh - 88px - env(safe-area-inset-top));max-height:calc(100dvh - 88px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;max-width:520px;margin:0 auto;${GLASS};border-radius:28px;padding:16px;box-shadow:var(--shadow-xl)">
+        <div data-fc="panel" class="card fc-panel" style="position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-height:calc(100vh - 88px - env(safe-area-inset-top));max-height:calc(100dvh - 88px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;max-width:520px;margin:0 auto">
           <div data-fc="intro">
             <p style="margin:0 0 10px;font-size:15px;line-height:1.5">${profile.setup}</p>
             ${manual ? '' : `<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.6;${SOFT}">
@@ -164,12 +167,12 @@
             </div>
             <div data-fc="meta" style="flex:1;min-width:0">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-                <span data-fc="badge" class="badge badge-dot" style="${BADGE_WAIT}">Get in position</span>
+                <span data-fc="badge" class="${BADGE_WAIT}">Get in position</span>
                 <span data-fc="angle" style="font-size:13px;font-variant-numeric:tabular-nums;${SOFT}"></span>
               </div>
               <canvas data-fc="graph" aria-hidden="true" style="display:block;width:100%;height:${GRAPH_HEIGHT}px"></canvas>
               <div data-fc="limit" class="hidden" style="margin-top:8px">
-                <span data-fc="limitchip" class="badge badge-dot" style="${BADGE_WAIT}"></span>
+                <span data-fc="limitchip" class="${BADGE_WAIT}"></span>
                 <p data-fc="limitnote" style="margin:6px 0 0;font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;${SOFT}"></p>
               </div>
             </div>
@@ -177,10 +180,10 @@
           <div data-fc="report" class="hidden" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px"></div>
           <p data-fc="status" class="fc-status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.45;min-height:1.45em"></p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
-            ${manual ? '' : `<button class="btn btn-primary hidden" data-fc="use" style="flex:1 1 100%;min-height:48px;border-radius:999px">Use reps</button>`}
-            <button class="btn btn-ghost" data-fc="close" data-dismiss style="flex:1 1 120px;min-height:48px;border-radius:999px;color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--bg-surface) 30%, transparent)">${manual ? 'Close' : 'Cancel'}</button>
-            ${manual ? '' : `<button class="btn btn-primary" data-fc="start" style="flex:1 1 160px;min-height:48px;border-radius:999px">Start camera</button>
-            <button class="btn btn-primary hidden" data-fc="stop" style="flex:1 1 160px;min-height:48px;border-radius:999px">Stop</button>`}
+            ${manual ? '' : `<button class="btn btn-primary hidden" data-fc="use" style="flex:1 1 100%;min-height:48px">Use reps</button>`}
+            <button class="btn btn-ghost" data-fc="close" data-dismiss style="flex:1 1 120px;min-height:48px">${manual ? 'Close' : 'Cancel'}</button>
+            ${manual ? '' : `<button class="btn btn-primary" data-fc="start" style="flex:1 1 160px;min-height:48px">Start camera</button>
+            <button class="btn btn-primary hidden" data-fc="stop" style="flex:1 1 160px;min-height:48px">Stop</button>`}
           </div>
         </div>
       </div>`;
@@ -498,12 +501,12 @@
       if (!w) return;
       const cx = w / 2, cy = h / 2, r = w / 2 - 7, start = -Math.PI / 2;
       ctx.lineCap = 'round'; ctx.lineWidth = 8;
-      ctx.globalAlpha = now < pulseUntil ? 0.5 : 0.22; ctx.strokeStyle = now < pulseUntil ? colors.accent : colors.paper;
+      ctx.globalAlpha = now < pulseUntil ? 0.5 : 0.22; ctx.strokeStyle = now < pulseUntil ? colors.teal : colors.ink;
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
       shownProgress += (progress - shownProgress) * (reduceMotion ? 1 : 0.3);
       if (shownProgress < 0.01) return;
-      ctx.strokeStyle = colors.accent; ctx.shadowColor = colors.accent; ctx.shadowBlur = 10;
+      ctx.strokeStyle = colors.teal; ctx.shadowColor = colors.teal; ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.arc(cx, cy, r, start, start + shownProgress * Math.PI * 2); ctx.stroke();
       ctx.shadowBlur = 0;
     }
@@ -518,7 +521,7 @@
       const X = (t) => w - ((now - t) / (GRAPH_SECONDS * 1000)) * w;
       const Y = (v) => h - 6 - ((v - lo) / (hi - lo)) * (h - 12);
       if (guides && guides.length === 3) {                                  // the band around the starting position; leaving it and coming back is a rep
-        ctx.globalAlpha = 0.18; ctx.fillStyle = colors.accent;
+        ctx.globalAlpha = 0.18; ctx.fillStyle = colors.teal;
         ctx.fillRect(0, Y(guides[2]), w, Y(guides[0]) - Y(guides[2]));
         ctx.globalAlpha = 1;
       }
@@ -529,8 +532,8 @@
         ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
       };
       curve(); ctx.lineTo(pts[pts.length - 1][0], h); ctx.lineTo(pts[0][0], h); ctx.closePath();
-      ctx.globalAlpha = 0.16; ctx.fillStyle = colors.accent; ctx.fill(); ctx.globalAlpha = 1;
-      curve(); ctx.strokeStyle = colors.accent; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.globalAlpha = 0.16; ctx.fillStyle = colors.teal; ctx.fill(); ctx.globalAlpha = 1;
+      curve(); ctx.strokeStyle = colors.teal; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
       ctx.fillStyle = colors.paper; ctx.lineWidth = 2;
       marks.forEach((m) => { ctx.beginPath(); ctx.arc(X(m.t), Y(m.v), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
     }
@@ -580,7 +583,7 @@
       if (!chip) return;
       const el = q('limitchip');
       if (el.textContent !== chip.text) el.textContent = chip.text;
-      if (el.dataset.tone !== chip.tone) { el.dataset.tone = chip.tone; el.style.cssText = chip.tone === 'red' ? BADGE_RED : chip.tone === 'ok' ? BADGE_OK : BADGE_WAIT; }
+      if (el.dataset.tone !== chip.tone) { el.dataset.tone = chip.tone; el.className = chip.tone === 'red' ? BADGE_RED : chip.tone === 'ok' ? BADGE_OK : BADGE_WAIT; }
     }
 
     function setupLimits() {
@@ -607,7 +610,7 @@
       const live = st.hold ? (st.steady ? 'Holding' : 'Paused') : 'Counting';
       const [text, tone] = lost ? ['Cannot see you', BADGE_WAIT] : (st.ready && (!st.hold || st.steady) ? [live, BADGE_OK] : [st.ready ? live : 'Get in position', BADGE_WAIT]);
       const el = q('badge');
-      if (el.textContent !== text) { el.textContent = text; el.style.cssText = tone; }
+      if (el.textContent !== text) { el.textContent = text; el.className = tone; }
     }
 
     function track(st, now) {
@@ -651,8 +654,8 @@
     }
 
 
-    const scoreInk = (n) => (n >= 80 ? colors.accent : (n >= 50 ? 'var(--amber)' : 'var(--rose)'));
-    const bar = (n) => `<span aria-hidden="true" style="display:block;height:6px;border-radius:3px;background:color-mix(in srgb, var(--bg-surface) 16%, transparent)"><span style="display:block;height:100%;width:${n}%;border-radius:3px;background:${scoreInk(n)}"></span></span>`;
+    const scoreInk = (n) => (n >= 80 ? colors.teal : (n >= 50 ? 'var(--amber)' : 'var(--rose)'));
+    const bar = (n) => `<span aria-hidden="true" style="display:block;height:6px;border-radius:3px;background:color-mix(in srgb, var(--text-primary) 12%, transparent)"><span style="display:block;height:100%;width:${n}%;border-radius:3px;background:${scoreInk(n)}"></span></span>`;
     const avg = (rows, k) => Math.round(rows.reduce((t, r) => t + r[k], 0) / rows.length);
 
     // The whole set on one line: where every rep went, with a dot at the top of each.
@@ -664,9 +667,9 @@
       const pad = (hi - lo) * 0.12 || 5; lo -= pad; hi += pad;
       const X = (t) => ((t - t0) / span) * w, Y = (v) => h - 6 - ((v - lo) / (hi - lo)) * (h - 12);
       ctx.beginPath(); series.forEach((p, n) => { if (n) ctx.lineTo(X(p.t), Y(p.v)); else ctx.moveTo(X(p.t), Y(p.v)); });
-      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.globalAlpha = 0.16; ctx.fillStyle = colors.accent; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.globalAlpha = 0.16; ctx.fillStyle = colors.teal; ctx.fill(); ctx.globalAlpha = 1;
       ctx.beginPath(); series.forEach((p, n) => { if (n) ctx.lineTo(X(p.t), Y(p.v)); else ctx.moveTo(X(p.t), Y(p.v)); });
-      ctx.strokeStyle = colors.accent; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.strokeStyle = colors.teal; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
       ctx.fillStyle = colors.paper; setMarks.forEach((m) => { ctx.beginPath(); ctx.arc(X(m.t), Y(m.v), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
     }
 
@@ -680,8 +683,8 @@
           <p style="margin:0;font-size:12px;${SOFT}">Held steady</p>
           <p style="margin:0 0 14px;font-size:56px;line-height:1;font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums">${s.holdSeconds}<span style="font-size:18px;${SOFT}"> seconds</span></p>
           <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px">
-            <div style="border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">Longest steady stretch</p><p style="margin:0;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${s.longestSteady} s</p></div>
-            <div style="border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">Steady share</p><p style="margin:0 0 6px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${Math.round(s.steadyShare * 100)}%</p>${bar(Math.round(s.steadyShare * 100))}</div>
+            <div style="border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">Longest steady stretch</p><p style="margin:0;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${s.longestSteady} s</p></div>
+            <div style="border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">Steady share</p><p style="margin:0 0 6px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${Math.round(s.steadyShare * 100)}%</p>${bar(Math.round(s.steadyShare * 100))}</div>
           </div>
           ${s.coaching ? `<p style="margin:0 0 14px;padding:12px 14px;border-radius:16px;font-size:15px;line-height:1.45;font-weight:600;background:color-mix(in srgb, var(--amber) 22%, transparent);border:1px solid color-mix(in srgb, var(--amber) 50%, transparent)">${s.coaching}</p>` : ''}
           <p style="margin:0;font-size:12px;line-height:1.5;${SOFT}">Enter the time by hand in your log if you need it. This is a guide, not a medical measurement.</p>`;
@@ -698,7 +701,7 @@
             <p style="margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">${(rows.reduce((t, r) => t + r.back, 0) / rows.length).toFixed(1)} s return</p></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
-          ${tiles.map(([name, n]) => `<div style="border:1px solid color-mix(in srgb, var(--bg-surface) 18%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">${name}</p><p style="margin:0 0 6px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${n}</p>${bar(n)}</div>`).join('')}
+          ${tiles.map(([name, n]) => `<div style="border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);border-radius:16px;padding:10px 12px"><p style="margin:0 0 4px;font-size:12px;${SOFT}">${name}</p><p style="margin:0 0 6px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${n}</p>${bar(n)}</div>`).join('')}
         </div>
         <p style="margin:0 0 6px;font-size:12px;${SOFT}">${s.label ? s.label + ' over the set' : 'Movement over the set'}</p>
         <canvas data-fc="set" aria-hidden="true" style="display:block;width:100%;height:96px;margin-bottom:14px"></canvas>
@@ -765,7 +768,7 @@
         counter = FormCheckEngine.createCounter(exerciseName, FormCheckEngine.counterOptions(limitState.limits, exerciseName));
         setupLimits();
         q('reps').textContent = '0'; q('angle').textContent = '';
-        q('badge').textContent = 'Get in position'; q('badge').style.cssText = BADGE_WAIT;
+        q('badge').textContent = 'Get in position'; q('badge').className = BADGE_WAIT;
         setStatus(CUES.get_ready);
         running = true; lastTs = -1;
         layoutStage();
