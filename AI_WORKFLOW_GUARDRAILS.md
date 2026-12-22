@@ -51,6 +51,18 @@ then:
 - **Wait for explicit approval.**
 - **No direct coding until approved.**
 
+## 2A. Fixes: never act directly without a plan (every fix, no exceptions)
+
+Owner rule, 2026-12-22: **never act directly on a fix without a plan.** It applies to every fix, whatever its size: a bug, a cosmetic change, an audit follow-up, a revert, a "one-liner". A fix that looks too small to plan is the case this rule exists for.
+
+1. **Understand first.** Find every layer, caller and convention involved before the first edit. A fix applied to one layer of something several layers draw or compute has failed before (the Form Check leg overlay, 2026-12-22: three layers, three wrong patches).
+2. **Plan.** Get a written plan from an independent planner (an Opus subagent, read-only) and the advisor's review. The plan names the files and functions, the smallest diff, the tests that fail if the fix regresses, and how it will be verified.
+3. **Owner sign-off** when the fix changes what the owner or a user sees: show the plan and wait for an explicit yes.
+4. **Build** exactly the plan. If the work shows the plan is wrong, stop and re-plan; do not improvise.
+5. **Audit.** An independent audit of the diff runs before any commit.
+6. **Evidence.** A screenshot of an invented or synthetic input is labelled synthetic and is never reported as a pass. Real-device behaviour that was not run is reported as `NOT RUN`.
+7. Push, PR, merge and production each still need explicit owner approval (§7, §8).
+
 ---
 
 ## 3. Required Verification After Every Phase
