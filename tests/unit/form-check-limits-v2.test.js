@@ -351,9 +351,8 @@ test('limitArc: near a straight limb the side of the previous frame is kept; a c
   assert.equal(E.limitArc(prox, vertex, bent, { from: 0, to: 30 }, undefined, -1)[3], E.limitArc(prox, vertex, bent, { from: 0, to: 30 })[3]);
 });
 
-test('the ankle limit is drawn along heel to toe, the way it is measured, and the camera dedupes shared joint numbers', () => {
-  assert.deepEqual(Array.from(E.LIMIT_MEASURES.ankle_dorsiflexion.draw), ['knee', 'ankle', 'foot', 'heel']);
-  assert.match(FC, /D = \[V\[0\] \+ D\[0\] - W\[0\], V\[1\] \+ D\[1\] - W\[1\]\]/);
+test('every limit dot sits on a real body joint, and the camera dedupes shared joint numbers', () => {
+  assert.deepEqual(Array.from(E.LIMIT_MEASURES.ankle_dorsiflexion.draw), ['knee', 'ankle', 'foot']);   // drawn on real joints only: no floating dot
   assert.match(FC, /if \(seen\.has\(d\.key\)\) return;/);
 });
 

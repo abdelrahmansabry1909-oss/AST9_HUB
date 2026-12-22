@@ -508,7 +508,7 @@
       pts: ['shoulder', 'hip', 'knee'], draw: ['shoulder', 'hip', 'knee'],
       tip: 'Turn side-on so your shoulder, hip and knee are in view. Hip extension shows as a small bend.', lowerMax: 'Fold less.', raiseMin: 'Do not straighten fully.' },
     ankle_dorsiflexion: { region: 'ankle', label: 'Ankle', short: 'Ankle', noun: 'ankle', counts: 'ankle', pair: true, conv: { off: 90, sgn: -1 }, range: [-40, 40], lowConfidence: true,
-      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot', 'heel'], needNames: ['knee', 'ankle', 'heel', 'foot'],
+      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot'], needNames: ['knee', 'ankle', 'heel', 'foot'],
       tip: 'Camera close and side-on, shoes off if you can. Ankle readings are the least exact.', lowerMax: 'Let your knee come back a little.', raiseMin: 'Point your toes less.' },
     trunk_lean: { region: 'lumbar', label: 'Trunk lean (approximate lower back)', short: 'Trunk', noun: 'trunk', counts: 'trunk', pair: false, single: true, mid: true, conv: { off: 0, sgn: 1 }, range: [0, 90], perExerciseOnly: true,   // measured against gravity: lying flat reads 90, so it only makes sense for one named exercise
       pts: ['hip', 'shoulder'], draw: ['hip', 'hip', 'shoulder', 'shoulder'],
