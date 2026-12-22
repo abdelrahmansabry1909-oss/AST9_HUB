@@ -474,6 +474,37 @@ test('neckGeometry: no ears and no hips falls back to the shoulder width and nev
   assert.doesNotThrow(() => E.neckGeometry([400, 130], [310, 130], [490, 130], null, null, null));
 });
 
+test('stageFit: keepHeight fits the picture by height (feet never cropped); without it, the old cover maths', () => {
+  [[640, 480], [480, 640]].forEach(([vw, vh]) => {
+    const f = E.stageFit(vw, vh, 390, 449, true);
+    if (vw / vh < 390 / 449) { assert.equal(Math.round(f.dh), 449); assert.equal(f.objectFit, 'contain'); assert.ok(f.ox > 0); }
+  });
+  const wide = E.stageFit(1280, 720, 390, 449, true);   // a frame wider than the stage: still covers, cropping the sides
+  assert.equal(wide.objectFit, 'cover');
+  assert.ok(wide.ox < 0 && Math.round(wide.dh) === 449);
+  const old = (vw, vh, w, h) => { const s = Math.max(w / vw, h / vh); return [vw * s, vh * s]; };
+  [[900, 700], [1440, 900], [390, 780]].forEach(([w, h]) => {
+    const f = E.stageFit(640, 480, w, h, false);
+    assert.deepEqual([f.dw, f.dh], old(640, 480, w, h));
+    assert.equal(f.objectFit, 'cover');
+  });
+});
+
+test('stageReserve: nothing in landscape, the panel height in portrait, and it never shrinks', () => {
+  assert.equal(E.stageReserve(740, 360, 200, 0), 0);
+  assert.equal(E.stageReserve(390, 780, 550, 0), 238);
+  assert.equal(E.stageReserve(390, 780, 600, 238), 238);
+  assert.equal(E.stageReserve(390, 780, 500, 238), 288);
+  assert.equal(E.stageReserve(390, 780, NaN, 50), 0);
+});
+
+test('the phone layout is wired: the picture maps through stageFit and the compact panel is only for a running portrait camera', () => {
+  assert.match(FC, /FormCheckEngine\.stageFit\(video\.videoWidth \|\| 640, video\.videoHeight \|\| 480, w, h, reserve > 0\)/);
+  assert.match(FC, /const portrait = running && box\.height > box\.width/);
+  assert.match(FC, /fc-compact/);
+  assert.match(FC, /video\.style\.objectFit !== f\.objectFit/);   // the CSS fit follows the same maths as the skeleton mapping
+});
+
 test('placeLabels: last frame\'s mode is kept while it is still free, even when it is not the first choice', () => {
   const it = [{ key: 7, x: 180, y: 200, out: { x: 1, y: 0 }, w: 80, h: 24 }];
   assert.equal(E.placeLabels(it, { w: 360, bottom: 420 }, {})[7].mode, 'out');

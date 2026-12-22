@@ -115,8 +115,14 @@
     modal.id = 'modal-form-check';
     modal.style.cssText = 'padding:0;align-items:stretch;background:var(--text-primary);-webkit-backdrop-filter:none;backdrop-filter:none';
     modal.innerHTML = `
-      <style>#modal-form-check button:focus-visible{outline:2px solid var(--bg-surface);outline-offset:2px}</style>
-      <div role="dialog" aria-modal="true" aria-labelledby="fc-title" style="position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;color:var(--bg-surface)">
+      <style>#modal-form-check button:focus-visible{outline:2px solid var(--bg-surface);outline-offset:2px}
+      /* portrait phones, while the camera runs: a shorter panel so the legs stay above it */
+      #modal-form-check .fc-compact .fc-ring{width:72px !important;height:72px !important}
+      #modal-form-check .fc-compact:not([data-hold]) .fc-reps{font-size:34px !important}
+      #modal-form-check .fc-compact [data-fc="graph"]{display:none !important}
+      #modal-form-check .fc-compact [data-fc="limitnote"]{-webkit-line-clamp:2 !important}
+      #modal-form-check .fc-compact .fc-status{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style>
+      <div data-fc="dialog" role="dialog" aria-modal="true" aria-labelledby="fc-title" style="position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;color:var(--bg-surface)">
         <div data-fc="stage" style="position:absolute;inset:0;transform:scaleX(-1);opacity:0;transition:opacity .4s var(--ease-out)" data-motion>
           <video data-fc="video" aria-label="Live camera preview" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block"></video>
           <canvas data-fc="canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
@@ -149,10 +155,10 @@
             <p style="margin:0 0 14px;font-size:12px;line-height:1.5;${SOFT}">The camera is read on this phone only. Nothing is recorded, uploaded or saved. This is a guide, not a medical measurement.</p>`}
           </div>
           <div data-fc="live" class="hidden" style="display:flex;align-items:center;gap:14px">
-            <div style="position:relative;width:104px;height:104px;flex:none">
+            <div class="fc-ring" style="position:relative;width:104px;height:104px;flex:none">
               <canvas data-fc="ring" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-                <span data-fc="reps" style="font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums">0</span>
+                <span data-fc="reps" class="fc-reps" style="font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums">0</span>
                 <span data-fc="unit" style="font-size:12px;${SOFT}">reps</span>
               </div>
             </div>
@@ -169,7 +175,7 @@
             </div>
           </div>
           <div data-fc="report" class="hidden" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px"></div>
-          <p data-fc="status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.45;min-height:1.45em"></p>
+          <p data-fc="status" class="fc-status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;line-height:1.45;min-height:1.45em"></p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
             ${manual ? '' : `<button class="btn btn-primary hidden" data-fc="use" style="flex:1 1 100%;min-height:48px;border-radius:999px">Use reps</button>`}
             <button class="btn btn-ghost" data-fc="close" data-dismiss style="flex:1 1 120px;min-height:48px;border-radius:999px;color:var(--bg-surface) !important;border:1px solid color-mix(in srgb, var(--bg-surface) 30%, transparent)">${manual ? 'Close' : 'Cancel'}</button>
@@ -213,7 +219,7 @@
     const dismiss = modal.querySelector('[data-dismiss]');
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
-    let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1, voiceOn = true;
+    let reserve = 0, stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1, voiceOn = true;
     let colors = null, cueFilter = null, series = [], setMarks = [], history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0, shownProgress = 0, pulseUntil = 0;
     let limitState = { status: 'none', limits: [] }, monitor = null, gate = null, alertUntil = 0, pillFont = '';   // coach limits for this client
     if (reduceMotion) stage.style.transition = 'none';
@@ -222,7 +228,7 @@
     if (window.innerHeight < 500) show('hero', false);   // landscape phones: the headline would sit behind the panel
     const isHold = profile.kind === 'hold';
     if (!hasVoice || isHold) q('voice').classList.add('hidden');
-    if (isHold) { q('unit').textContent = 'seconds'; graph.classList.add('hidden'); }
+    if (isHold) { q('panel').dataset.hold = '1'; q('unit').textContent = 'seconds'; graph.classList.add('hidden'); }
 
     const stopCamera = () => {
       running = false;
@@ -238,6 +244,8 @@
       if (hasVoice) window.speechSynthesis.cancel();
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('resize', fitAll);
+      window.removeEventListener('resize', onPanelSize);
+      if (panelWatch) panelWatch.disconnect();
       modal.remove();
       if (opener && document.contains(opener)) opener.focus();   // hand focus back to the button that opened the dialog
     };
@@ -258,14 +266,30 @@
     }
     const fitAll = () => { [canvas, graph, ring].forEach((cv) => { if (cv.clientWidth) prep(cv); }); };
     window.addEventListener('resize', fitAll);
+    window.addEventListener('resize', onPanelSize);
 
     // Landmarks are 0..1 over the whole camera frame; the video is cropped to fill the screen, so map them the same way.
     function frameToScreen(w, h) {
-      const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
-      const scale = Math.max(w / vw, h / vh), dw = vw * scale, dh = vh * scale;
-      const ox = (w - dw) / 2, oy = (h - dh) / 2;
-      return (p) => [ox + p.x * dw, oy + p.y * dh];
+      const f = FormCheckEngine.stageFit(video.videoWidth || 640, video.videoHeight || 480, w, h, reserve > 0);
+      if (video.style.objectFit !== f.objectFit) video.style.objectFit = f.objectFit;   // one source of truth: the picture is shown the way it is mapped
+      return (p) => [f.ox + p.x * f.dw, f.oy + p.y * f.dh];
     }
+
+    // Portrait phones: while the camera runs the panel is shorter and the picture ends where the panel starts, so the legs are never under it.
+    function layoutStage() {
+      const panel = q('panel'), box = q('dialog').getBoundingClientRect();
+      const portrait = running && box.height > box.width;
+      panel.classList.toggle('fc-compact', portrait);   // before measuring, so the reserve is for the compact panel
+      const p = panel.getBoundingClientRect();
+      const next = portrait ? FormCheckEngine.stageReserve(box.width, box.height, p.top - box.top, reserve) : 0;
+      if (next !== reserve || stage.style.bottom === '') {
+        reserve = next;
+        stage.style.bottom = reserve + 'px';
+        fitAll();
+      }
+    }
+    function onPanelSize() { if (running) layoutStage(); }
+    let panelWatch = null;
 
     // The client's own body, drawn on their joints: smoothed, faded where tracking is weak, drawn in from the torso when they step into view.
     const skin = { pts: {}, born: 0, trail: [], arcDir: {}, geo: {}, labelMode: {}, boxBottom: null, boxAt: 0 };   // geo: where each joint's reading sits (vertex and direction away from the bend)
@@ -691,6 +715,8 @@
       stopCamera();
       if (hasVoice) window.speechSynthesis.cancel();
       stage.style.opacity = '0';
+      if (panelWatch) panelWatch.disconnect();
+      running = false; layoutStage(); stage.style.bottom = '';   // the report panel is laid out as before
       drawBody(null, null, performance.now(), {});
       const s = counter.summary();
       show('stop', false); show('start', true); q('start').textContent = 'Try again'; q('start').style.flexBasis = '120px';
@@ -733,6 +759,7 @@
         stage.style.opacity = '1';
         q('live').style.display = 'flex';
         fitAll();
+        reserve = 0; stage.style.bottom = '';
         colors = readColors(); cueFilter = createCueFilter();
         history = []; marks = []; series = []; setMarks = []; lastReps = 0; wasReady = false; readyUntil = 0; lastDrawn = null; lastSeen = 0; shownProgress = 0; pulseUntil = 0;
         counter = FormCheckEngine.createCounter(exerciseName, FormCheckEngine.counterOptions(limitState.limits, exerciseName));
@@ -741,6 +768,8 @@
         q('badge').textContent = 'Get in position'; q('badge').style.cssText = BADGE_WAIT;
         setStatus(CUES.get_ready);
         running = true; lastTs = -1;
+        layoutStage();
+        if (window.ResizeObserver) { panelWatch = new ResizeObserver(onPanelSize); panelWatch.observe(q('panel')); }
         tick(landmarker);
       } catch (e) {
         stopCamera();
