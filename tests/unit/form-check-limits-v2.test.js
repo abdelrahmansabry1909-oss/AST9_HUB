@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const src = readFileSync(new URL('../../js/formCheckEngine.js', import.meta.url), 'utf8');
+const FC = readFileSync(new URL('../../js/formCheck.js', import.meta.url), 'utf8');
 const sandbox = {};
 vm.runInNewContext(src, sandbox);
 const E = sandbox.FormCheckEngine;
@@ -339,4 +340,19 @@ test('a range too small for a rep counts nothing: reps stay 0 even when the clie
   assert.equal(opts.countable, false);
   assert.equal(squats(opts, 90).reps, 0);
   assert.equal(squats(opts, 90).coaching, null);
+});
+
+test('limitArc: near a straight limb the side of the previous frame is kept; a clearly bent limb ignores it', () => {
+  const prox = { x: 100, y: 50 }, vertex = { x: 100, y: 100 };
+  const nearlyStraight = { x: 100.5, y: 150 };   // about 0.6 degrees off the line
+  assert.equal(E.limitArc(prox, vertex, nearlyStraight, { from: 0, to: 30 }, undefined, 1)[3], 1);
+  assert.equal(E.limitArc(prox, vertex, nearlyStraight, { from: 0, to: 30 }, undefined, -1)[3], -1);
+  const bent = { x: 150, y: 150 };
+  assert.equal(E.limitArc(prox, vertex, bent, { from: 0, to: 30 }, undefined, -1)[3], E.limitArc(prox, vertex, bent, { from: 0, to: 30 })[3]);
+});
+
+test('the ankle limit is drawn along heel to toe, the way it is measured, and the camera dedupes shared joint numbers', () => {
+  assert.deepEqual(Array.from(E.LIMIT_MEASURES.ankle_dorsiflexion.draw), ['knee', 'ankle', 'foot', 'heel']);
+  assert.match(FC, /D = \[V\[0\] \+ D\[0\] - W\[0\], V\[1\] \+ D\[1\] - W\[1\]\]/);
+  assert.match(FC, /Math\.hypot\(q\[0\] - d\.p\[0\], q\[1\] - d\.p\[1\]\) < 10/);
 });

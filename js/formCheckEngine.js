@@ -508,7 +508,7 @@
       pts: ['shoulder', 'hip', 'knee'], draw: ['shoulder', 'hip', 'knee'],
       tip: 'Turn side-on so your shoulder, hip and knee are in view. Hip extension shows as a small bend.', lowerMax: 'Fold less.', raiseMin: 'Do not straighten fully.' },
     ankle_dorsiflexion: { region: 'ankle', label: 'Ankle', short: 'Ankle', noun: 'ankle', counts: 'ankle', pair: true, conv: { off: 90, sgn: -1 }, range: [-40, 40], lowConfidence: true,
-      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot'], needNames: ['knee', 'ankle', 'heel', 'foot'],
+      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot', 'heel'], needNames: ['knee', 'ankle', 'heel', 'foot'],
       tip: 'Camera close and side-on, shoes off if you can. Ankle readings are the least exact.', lowerMax: 'Let your knee come back a little.', raiseMin: 'Point your toes less.' },
     trunk_lean: { region: 'lumbar', label: 'Trunk lean (approximate lower back)', short: 'Trunk', noun: 'trunk', counts: 'trunk', pair: false, single: true, mid: true, conv: { off: 0, sgn: 1 }, range: [0, 90], perExerciseOnly: true,   // measured against gravity: lying flat reads 90, so it only makes sense for one named exercise
       pts: ['hip', 'shoulder'], draw: ['hip', 'hip', 'shoulder', 'shoulder'],
@@ -764,15 +764,17 @@
   // Arc for one coloured band around the joint, in canvas radians (pixel points {x, y}). prox is the point on the
   // proximal side (for the trunk, a point straight above the hip). The band edges are coach degrees; conv turns
   // them back into interior angles measured from the vertex→prox direction, sweeping toward the side the limb is on.
-  function limitArc(prox, vertex, distal, band, conv) {
+  // prevDir (+1 / -1, optional): the side used last frame. Near a straight limb the side is a coin toss, so it is kept.
+  function limitArc(prox, vertex, distal, band, conv, prevDir) {
     const c = conv || { off: 0, sgn: 1 };
     const base = Math.atan2(prox.y - vertex.y, prox.x - vertex.x);
     const cross = (prox.x - vertex.x) * (distal.y - vertex.y) - (prox.y - vertex.y) * (distal.x - vertex.x);
-    const dir = cross >= 0 ? 1 : -1;
+    const lens = Math.hypot(prox.x - vertex.x, prox.y - vertex.y) * Math.hypot(distal.x - vertex.x, distal.y - vertex.y);
+    const dir = prevDir && lens > 0 && Math.abs(cross) < 0.05 * lens ? prevDir : (cross >= 0 ? 1 : -1);   // under about 3 degrees off straight
     const d = Math.PI / 180;
     let i0 = c.sgn * (band.from - c.off), i1 = c.sgn * (band.to - c.off);
     if (i0 > i1) { const t = i0; i0 = i1; i1 = t; }
-    return [base + dir * i0 * d, base + dir * i1 * d, dir < 0];
+    return [base + dir * i0 * d, base + dir * i1 * d, dir < 0, dir];
   }
 
   // What the rep counter must know about the limits so a limit never makes the normal rep unreachable.

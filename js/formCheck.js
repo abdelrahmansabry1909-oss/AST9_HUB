@@ -267,11 +267,11 @@
     }
 
     // The client's own body, drawn on their joints: smoothed, faded where tracking is weak, drawn in from the torso when they step into view.
-    const skin = { pts: {}, born: 0, trail: [] };
+    const skin = { pts: {}, born: 0, trail: [], arcDir: {} };
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     function drawBody(lm, points, now, info, lv) {
       const { ctx, w, h } = prep(canvas);
-      if (!lm) { skin.born = 0; skin.pts = {}; skin.trail = []; return; }
+      if (!lm) { skin.born = 0; skin.pts = {}; skin.trail = []; skin.arcDir = {}; return; }
       if (!skin.born) skin.born = now;
       const map = frameToScreen(w, h);
       const present = (i) => lm[i] && (lm[i].visibility || 0);
@@ -338,7 +338,8 @@
       if (!lv || !lv.arms.length) return;
       const rank = { red: 0, amber: 1, green: 2 };
       const full = lv.arms.filter((a) => a.zone !== 'unknown').sort((x, y) => rank[x.zone] - rank[y.zone]).slice(0, 2);   // with many limits only the two that matter get the full dial
-      lv.arms.forEach((a) => {
+      const dots = [];   // drawn after the lines, worst first, so two limits on one joint show one number in the worse colour
+      lv.arms.forEach((a, ai) => {
         if (a.zone === 'unknown') return;   // out of view: do not draw it at its last position
         const m = FormCheckEngine.LIMIT_MEASURES[a.measure];
         const P4 = a.points.map((i) => skin.pts[i]);
@@ -350,13 +351,18 @@
         } else {
           if (!P4[0] || !P4[1] || !P4[2]) return;
           V = P4[1]; D = P4[2]; W = P4[3] || null; prox = { x: P4[0][0], y: P4[0][1] };
+          if (a.measure === 'ankle_dorsiflexion') {   // measured heel to toe, so draw the foot that way too (the ankle point sits above the toe)
+            if (!W) return;
+            D = [V[0] + D[0] - W[0], V[1] + D[1] - W[1]]; W = null;
+          }
         }
         const zone = colors[a.zone] || colors.paper;
         const xy = (p) => ({ x: p[0], y: p[1] });   // limitArc takes {x, y} points
         if (full.includes(a)) {
           ctx.lineCap = 'butt'; ctx.lineWidth = 5;
           FormCheckEngine.bandsForRange(a.limit, m.range).forEach((b) => {
-            const [a0, a1, ccw] = FormCheckEngine.limitArc(prox, xy(V), xy(D), b, m.conv);
+            const [a0, a1, ccw, dir] = FormCheckEngine.limitArc(prox, xy(V), xy(D), b, m.conv, skin.arcDir[ai]);
+            skin.arcDir[ai] = dir;
             ctx.globalAlpha = 0.55 * fade; ctx.strokeStyle = colors[b.zone];
             ctx.beginPath(); ctx.arc(V[0], V[1], 44, a0, a1, ccw); ctx.stroke();
           });
@@ -368,10 +374,14 @@
           const pulse = reduceMotion ? 0 : Math.sin(now / 140) * 3;
           ctx.lineWidth = 3; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(V[0], V[1], 18 + pulse, 0, Math.PI * 2); ctx.stroke();
         }
-        const dots = m.mid ? [V, D] : P4;
-        dots.forEach((p, n) => { if (p) numberedPoint(ctx, p[0], p[1], n + 1, zone, fade); });
+        (m.mid ? [V, D] : [P4[0], P4[1], P4[2]]).forEach((p, n) => { if (p) dots.push({ p, n, zone, rank: rank[a.zone] }); });
         const counted = points && m.conv.off === 0 && m.conv.sgn === 1 && !m.mid && points.includes(a.points[1]);   // only a joint the counter shows in the same convention (the shoulder)   // the counted joint already shows its own angle
         if (a.angle != null && full.includes(a) && !counted) pill(ctx, D[0], D[1] - 28, `${m.short} ${Math.round(a.angle)}°`, fade);
+      });
+      const seen = [];
+      dots.sort((x, y) => x.rank - y.rank).forEach((d) => {
+        if (seen.some((q) => Math.hypot(q[0] - d.p[0], q[1] - d.p[1]) < 10)) return;
+        seen.push(d.p); numberedPoint(ctx, d.p[0], d.p[1], d.n + 1, d.zone, fade);
       });
       ctx.globalAlpha = 1;
     }
