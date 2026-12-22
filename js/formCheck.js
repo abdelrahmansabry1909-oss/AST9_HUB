@@ -33,9 +33,9 @@
   const CUE_APPEAR_FRAMES = 8, CUE_CLEAR_FRAMES = 12;           // the others must hold for a moment, so the text does not flicker
   const GRAPH_SECONDS = 10, GRAPH_HEIGHT = 64;
   // limb: [from, to, reveal delay]; the body draws itself in from the torso outwards when the client steps into view
-  const LIMBS = [[11, 13, 0.2], [13, 15, 0.4], [12, 14, 0.2], [14, 16, 0.4], [23, 25, 0.3], [25, 27, 0.5], [24, 26, 0.3], [26, 28, 0.5], [27, 31, 0.65], [28, 32, 0.65]];
+  const LIMBS = [[11, 13, 0.2], [13, 15, 0.4], [12, 14, 0.2], [14, 16, 0.4], [23, 25, 0.3], [25, 27, 0.5], [24, 26, 0.3], [26, 28, 0.5], [27, 29, 0.6], [29, 31, 0.65], [28, 30, 0.6], [30, 32, 0.65]];   // the foot: ankle to heel, heel to toe
   const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
-  const TRACKED = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
+  const TRACKED = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
   const TRAIL_FRAMES = 16;
 
   // One steady piece of text from a flickering per-frame cue.
@@ -194,8 +194,9 @@
       return s.joint === null ? `I did not see enough movement to count. ${byHand}` : `No reps counted. ${byHand}`;
     }
     let detail = '';
-    if (s.highestAngle != null) detail = `, ${String(s.label || 'joint').toLowerCase()} moving between about ${s.deepestAngle}${s.unit} and ${s.highestAngle}${s.unit}`;
-    else if (s.deepestAngle != null) detail = `, deepest knee angle about ${s.deepestAngle}°`;
+    const shown = (v) => Math.round(FormCheckEngine.shownAngle(s.joint, v));   // the same convention as the live number
+    if (s.highestAngle != null) { const a = shown(s.deepestAngle), b = shown(s.highestAngle); detail = `, ${String(s.label || 'joint').toLowerCase()} moving between about ${Math.min(a, b)}${s.unit} and ${Math.max(a, b)}${s.unit}`; }
+    else if (s.deepestAngle != null) detail = `, deepest knee bend about ${shown(s.deepestAngle)}°`;
     return s.reliable
       ? `${s.reps} reps counted${detail}.`
       : `${s.reps} reps counted${detail}. I lost sight of you for part of the set, so check the count before using it.`;
@@ -214,7 +215,7 @@
     const setStatus = (text) => { const el = q('status'); if (el.textContent !== text) el.textContent = text; };   // skip identical writes so the live region only speaks on a change
     let stream = null, closed = false, raf = 0, running = false, counter = null, aspect = 1, lastTs = -1, voiceOn = true;
     let colors = null, cueFilter = null, series = [], setMarks = [], history = [], marks = [], lastReps = 0, wasReady = false, readyUntil = 0, lastDrawn = null, lastSeen = 0, shownProgress = 0, pulseUntil = 0;
-    let limitState = { status: 'none', limits: [] }, monitor = null, gate = null, alertUntil = 0, numFont = '', pillFont = '';   // coach limits for this client
+    let limitState = { status: 'none', limits: [] }, monitor = null, gate = null, alertUntil = 0, pillFont = '';   // coach limits for this client
     if (reduceMotion) stage.style.transition = 'none';
     const show = (k, on) => q(k).classList.toggle('hidden', !on);
     const hasVoice = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
@@ -267,11 +268,12 @@
     }
 
     // The client's own body, drawn on their joints: smoothed, faded where tracking is weak, drawn in from the torso when they step into view.
-    const skin = { pts: {}, born: 0, trail: [], arcDir: {} };
+    const skin = { pts: {}, born: 0, trail: [], arcDir: {}, geo: {}, labelMode: {}, boxBottom: null, boxAt: 0 };   // geo: where each joint's reading sits (vertex and direction away from the bend)
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     function drawBody(lm, points, now, info, lv) {
       const { ctx, w, h } = prep(canvas);
-      if (!lm) { skin.born = 0; skin.pts = {}; skin.trail = []; skin.arcDir = {}; return; }
+      if (!lm) { skin.born = 0; skin.pts = {}; skin.trail = []; skin.arcDir = {}; skin.labelMode = {}; return; }
+      skin.geo = {};
       if (!skin.born) skin.born = now;
       const map = frameToScreen(w, h);
       const present = (i) => lm[i] && (lm[i].visibility || 0);
@@ -328,13 +330,15 @@
         ctx.globalAlpha = al; ctx.fillStyle = colors.paper; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1;
-      drawFocus(ctx, points, now, info, fade);
-      try { drawLimits(ctx, lv, now, fade, points); } catch (e) { monitor = null; limitState = { status: 'error', limits: [] }; showLimitChip(null); console.warn('[form-check] limit drawing off:', e && e.message); }   // a drawing bug must not freeze the camera
+      const owned = FormCheckEngine.ownsJoint(lv, info);   // a coach limit on the counted joint gives that joint its number and its arc
+      drawFocus(ctx, points, now, info, fade, owned);
+      try { drawLimits(ctx, lv, now, fade); } catch (e) { monitor = null; limitState = { status: 'error', limits: [] }; showLimitChip(null); console.warn('[form-check] limit drawing off:', e && e.message); }   // a drawing bug must not freeze the camera
+      try { drawLabels(ctx, info, lv, fade, w, now); } catch (e) { console.warn('[form-check] labels off:', e && e.message); }   // a label bug must not switch the coach's limits off
     }
 
     // The coach's limits, drawn on the joints they apply to: coloured zones around the joint (the two that matter most),
     // the limb in the zone it is in, numbered joints and a ring that pulses in red.
-    function drawLimits(ctx, lv, now, fade, points) {
+    function drawLimits(ctx, lv, now, fade) {
       if (!lv || !lv.arms.length) return;
       const rank = { red: 0, amber: 1, green: 2 };
       const full = lv.arms.filter((a) => a.zone !== 'unknown').sort((x, y) => rank[x.zone] - rank[y.zone]).slice(0, 2);   // with many limits only the two that matter get the full dial
@@ -343,7 +347,7 @@
         if (a.zone === 'unknown') return;   // out of view: do not draw it at its last position
         const m = FormCheckEngine.LIMIT_MEASURES[a.measure];
         const P4 = a.points.map((i) => skin.pts[i]);
-        let prox, V, D, W = null;
+        let prox, V, D, W = null, Darc = null;
         if (m.mid) {   // trunk: hip middle, shoulder middle, and a point straight above the hip to measure the lean from
           if (!P4.every(Boolean)) return;
           V = [(P4[0][0] + P4[1][0]) / 2, (P4[0][1] + P4[1][1]) / 2]; D = [(P4[2][0] + P4[3][0]) / 2, (P4[2][1] + P4[3][1]) / 2];
@@ -351,13 +355,17 @@
         } else {
           if (!P4[0] || !P4[1] || !P4[2]) return;
           V = P4[1]; D = P4[2]; W = P4[3] || null; prox = { x: P4[0][0], y: P4[0][1] };
+          if (a.measure === 'ankle_dorsiflexion') {   // points are knee, ankle, heel, toe: the angle is measured along heel to toe
+            if (!W) return;
+            Darc = [V[0] + W[0] - D[0], V[1] + W[1] - D[1]];
+          }
         }
         const zone = colors[a.zone] || colors.paper;
         const xy = (p) => ({ x: p[0], y: p[1] });   // limitArc takes {x, y} points
         if (full.includes(a)) {
           ctx.lineCap = 'butt'; ctx.lineWidth = 5;
           FormCheckEngine.bandsForRange(a.limit, m.range).forEach((b) => {
-            const [a0, a1, ccw, dir] = FormCheckEngine.limitArc(prox, xy(V), xy(D), b, m.conv, skin.arcDir[ai]);
+            const [a0, a1, ccw, dir] = FormCheckEngine.limitArc(prox, xy(V), xy(Darc || D), b, m.conv, skin.arcDir[ai]);
             skin.arcDir[ai] = dir;
             ctx.globalAlpha = 0.55 * fade; ctx.strokeStyle = colors[b.zone];
             ctx.beginPath(); ctx.arc(V[0], V[1], 44, a0, a1, ccw); ctx.stroke();
@@ -370,36 +378,56 @@
           const pulse = reduceMotion ? 0 : Math.sin(now / 140) * 3;
           ctx.lineWidth = 3; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(V[0], V[1], 18 + pulse, 0, Math.PI * 2); ctx.stroke();
         }
-        (m.mid ? [V, D] : [P4[0], V, D]).forEach((p, n) => {
+        (m.mid ? [V, D] : Darc ? [P4[0], V] : [P4[0], V, D]).forEach((p, n) => {   // the ankle limit marks knee and ankle only: no joint on the foot
           if (p) dots.push({ p, n, key: m.mid ? 'mid' + n : a.points[n], zone, rank: rank[a.zone] });
         });
-        const counted = points && m.conv.off === 0 && m.conv.sgn === 1 && !m.mid && points.includes(a.points[1]);   // only a joint the counter shows in the same convention (the shoulder)   // the counted joint already shows its own angle
-        if (a.angle != null && full.includes(a) && !counted) pill(ctx, D[0], D[1] - 28, `${m.short} ${Math.round(a.angle)}°`, fade);
+        skin.geo[m.mid ? 'mid' : a.points[1]] = { x: V[0], y: V[1], out: awayFromBend(prox, V, Darc || D) };
       });
       const seen = new Set(), joints = [];   // one dot per body joint, in the colour of the worst limit on it
       dots.sort((x, y) => x.rank - y.rank).forEach((d) => {
         if (seen.has(d.key)) return;
         seen.add(d.key); joints.push(d);
       });
-      // Numbered once per joint, top of the body first, so a number is never reused for two joints.
-      joints.sort((x, y) => (typeof x.key === 'number' ? x.key : 1000) - (typeof y.key === 'number' ? y.key : 1000) || String(x.key).localeCompare(String(y.key)));
-      joints.forEach((d, i) => numberedPoint(ctx, d.p[0], d.p[1], i + 1, d.zone, fade));
+      joints.forEach((d) => plainPoint(ctx, d.p[0], d.p[1], d.zone, fade));
       ctx.globalAlpha = 1;
     }
 
-    // Drawn flipped back like the pills, because the camera stage is mirrored.
-    function numberedPoint(ctx, x, y, n, fill, alpha) {
-      ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
-      ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = colors.paper; ctx.font = numFont; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), 0, 1);
+    // A joint of a limit: a plain dot in the zone colour. Its name and angle are the pill beside it (drawLabels).
+    function plainPoint(ctx, x, y, fill, alpha) {
+      ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // The direction pointing away from the inside of the bend at a joint (a unit vector, canvas coordinates).
+    function awayFromBend(prox, V, D) {
+      const u = (px, py) => { const l = Math.hypot(px, py) || 1; return [px / l, py / l]; };
+      const a = u(prox.x - V[0], prox.y - V[1]), b = u(D[0] - V[0], D[1] - V[1]);
+      const sx = a[0] + b[0], sy = a[1] + b[1], l = Math.hypot(sx, sy);
+      return l < 0.2 ? { x: -1, y: 0 } : { x: -sx / l, y: -sy / l };   // near straight: to the viewer's right (the stage is mirrored)
+    }
+
+    // One pill per joint, "Name angle", beside its joint, placed so none overlap. Drawn last, over every layer.
+    function drawLabels(ctx, info, lv, fade, w, now) {
+      const readings = FormCheckEngine.jointReadings(info, lv).filter((r) => skin.geo[r.key]);
+      if (!readings.length) return;
+      if (skin.boxBottom == null || now - skin.boxAt > 500) {   // the panel covers the lower part of the stage; keep pills above it
+        const pr = q('panel').getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+        skin.boxBottom = pr.height ? Math.max(60, pr.top - cr.top - 8) : cr.height; skin.boxAt = now;
+      }
+      ctx.save(); ctx.font = pillFont || `600 13px ${getComputedStyle(canvas).fontFamily}`;
+      const items = readings.map((r) => ({ key: r.key, text: r.text, x: skin.geo[r.key].x, y: skin.geo[r.key].y, out: skin.geo[r.key].out, w: ctx.measureText(r.text).width + 16, h: 24 }));
       ctx.restore();
+      const spots = FormCheckEngine.placeLabels(items, { w, bottom: skin.boxBottom }, skin.labelMode);
+      skin.labelMode = {};
+      items.forEach((it) => { const s = spots[it.key]; if (s) { skin.labelMode[it.key] = s.mode; pill(ctx, s.x, s.y, it.text, fade); } });
     }
 
     // The joint being counted: a fading motion trail, a pulsing halo, and the live angle drawn as an arc with its number.
-    function drawFocus(ctx, points, now, info, fade) {
+    function drawFocus(ctx, points, now, info, fade, owned) {
       if (!points || !points.every((i) => skin.pts[i])) { skin.trail = []; return; }
       const pts = points.map((i) => skin.pts[i]);
-      const tip = pts[pts.length - 1];
+      const onBody = points.map((i) => ![29, 30, 31, 32].includes(i));   // no dot or halo on the heel or the toe
+      let tipAt = pts.length - 1; while (tipAt > 0 && !onBody[tipAt]) tipAt -= 1;
+      const tip = pts[tipAt];
       skin.trail.push([tip[0], tip[1]]);
       if (skin.trail.length > TRAIL_FRAMES) skin.trail.shift();
       for (let n = 1; n < skin.trail.length; n += 1) {
@@ -412,20 +440,21 @@
       const pulse = reduceMotion ? 0 : Math.sin(now / 180) * 3;
       ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = colors.accent; ctx.beginPath(); ctx.arc(tip[0], tip[1], 13 + pulse, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = fade; ctx.fillStyle = colors.paper; ctx.strokeStyle = colors.accent; ctx.lineWidth = 3;
-      pts.forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      pts.forEach((p, n) => { if (!onBody[n]) return; ctx.beginPath(); ctx.arc(p[0], p[1], 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
       if (info.angle == null || pts.length === 1) return;
       // angle arc at the first joint of a lean measure, or at the middle joint of a bend measure
-      const vertex = pts.length === 3 ? pts[1] : pts[0];
-      const arms = pts.length === 3 ? [pts[0], pts[2]] : [[vertex[0], vertex[1] + 60], pts[1]];
+      const bend = pts.length >= 3, ankle4 = pts.length === 4;   // four points: knee, ankle, heel, toe (the foot runs heel to toe)
+      const vertex = bend ? pts[1] : pts[0];
+      const arms = ankle4 ? [pts[0], [vertex[0] + pts[3][0] - pts[2][0], vertex[1] + pts[3][1] - pts[2][1]]] : bend ? [pts[0], pts[2]] : [[vertex[0], vertex[1] + 60], pts[1]];
+      skin.geo[points[bend ? 1 : 0]] = { x: vertex[0], y: vertex[1], out: awayFromBend({ x: arms[0][0], y: arms[0][1] }, vertex, arms[1]) };
+      if (owned) return;   // a coach limit on this joint draws its own dial and gives the joint its number
       const a1 = Math.atan2(arms[0][1] - vertex[1], arms[0][0] - vertex[0]), a2 = Math.atan2(arms[1][1] - vertex[1], arms[1][0] - vertex[0]);
       const diff = ((a2 - a1 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
-      if (pts.length === 2) { ctx.globalAlpha = 0.5 * fade; ctx.setLineDash([4, 5]); ctx.strokeStyle = colors.paper; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(vertex[0], vertex[1]); ctx.lineTo(arms[0][0], arms[0][1]); ctx.stroke(); ctx.setLineDash([]); }
+      if (!bend) { ctx.globalAlpha = 0.5 * fade; ctx.setLineDash([4, 5]); ctx.strokeStyle = colors.paper; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(vertex[0], vertex[1]); ctx.lineTo(arms[0][0], arms[0][1]); ctx.stroke(); ctx.setLineDash([]); }
       ctx.globalAlpha = 0.28 * fade; ctx.fillStyle = colors.accent;
       ctx.beginPath(); ctx.moveTo(vertex[0], vertex[1]); ctx.arc(vertex[0], vertex[1], 30, a1, a1 + diff, diff < 0); ctx.closePath(); ctx.fill();
       ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = colors.paper; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(vertex[0], vertex[1], 30, a1, a1 + diff, diff < 0); ctx.stroke();
-      const mid = a1 + diff / 2, lx = vertex[0] + Math.cos(mid) * 52, ly = vertex[1] + Math.sin(mid) * 52;
-      pill(ctx, lx, ly, `${Math.round(info.angle)}${info.unit}`, fade);
     }
 
     // Text is drawn flipped back, because the whole camera stage is mirrored like a selfie.
@@ -535,7 +564,7 @@
       skin.arcDir = {}; monitor = limitState.status === 'ready' ? FormCheckEngine.createLimitMonitor(limitState.limits) : null;
       gate = FormCheckEngine.createAlertGate(); alertUntil = 0;
       const fam = getComputedStyle(canvas).fontFamily;
-      numFont = `600 11px ${fam}`; pillFont = `600 13px ${fam}`;   // read once per start, not per frame
+      pillFont = `600 13px ${fam}`;   // read once per start, not per frame
       const row = q('limit');
       const countable = FormCheckEngine.counterOptions(limitState.limits, exerciseName).countable;
       show('voice', hasVoice && (!isHold || limitState.status === 'ready'));   // a hold has no rep voice, but a limit alert still needs the mute button
@@ -581,7 +610,8 @@
         if (typeof window.FormCheckTrace === 'function') window.FormCheckTrace(st);   // numbers only; the local test page uses it
         showReps(st.hold ? Math.floor(st.holdSeconds) : st.reps, now, st.hold);
         showBadge(st);
-        q('angle').textContent = st.angle == null || !st.label ? '' : `${st.label} ${Math.round(st.angle)}${st.unit}${st.lastScore == null ? '' : ` · last rep ${st.lastScore}`}`;
+        const reading = FormCheckEngine.panelReading(st, lv);
+        q('angle').textContent = reading ? `${reading}${st.lastScore == null ? '' : ` · last rep ${st.lastScore}`}` : '';
         if (st.ready && !wasReady) readyUntil = now + 2500;
         wasReady = st.ready;
         const cue = cueFilter(st.cue, now);
