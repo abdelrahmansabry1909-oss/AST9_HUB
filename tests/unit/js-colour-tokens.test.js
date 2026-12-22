@@ -106,5 +106,10 @@ test('the rest timer uses the project card, buttons and pill', () => {
   assert.match(rt, /data-rt="add" class="btn btn-ghost"/);
   assert.match(rt, /class="badge nc-tone nc-tone--teal">Rest</);
   assert.ok(!/color:var\(--bg-surface\)/.test(rt) && !/background:var\(--text-primary\)/.test(rt), 'no flipped theme colours');
-  assert.match(read('app.html'), /js\/restTimer\.js\?v=20261229a/);
+  assert.match(rt, /data-rt="bar" aria-hidden="true"/);
+  assert.match(rt, /box-shadow:var\(--shadow-xl\) !important/);
+  assert.match(rt, /prefers-reduced-motion:reduce/);
+  assert.match(rt, /translate:0 8px/);   // the property, not transform: transform would undo the centring
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(rt.slice(rt.indexOf('nc-rest-style'), rt.indexOf('document.head.appendChild'))), 'no hex in the style');
+  assert.match(read('app.html'), /js\/restTimer\.js\?v=20261229b/);
 });
