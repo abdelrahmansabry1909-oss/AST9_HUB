@@ -490,7 +490,7 @@
       "service_role": false
     },
     "rationale": "Signed-in coaches and admins publish through body checks tied to auth.uid(), with no server-only caller contract.",
-    "source": "20260629000000_program_versioning_publish_rpc.sql",
+    "source": "20261227000000_program_write_role_check.sql",
     "confidence": "high",
     "decision": "approved"
   },
