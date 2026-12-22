@@ -1513,24 +1513,24 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
         const when = activeVer.published_at ? new Date(activeVer.published_at).toLocaleDateString() : '—';
         let republishBtnHtml = '';
         if (drafts.length > 0) {
-          republishBtnHtml = `<button class="btn btn-ghost btn-sm" onclick="Dashboard.publishDraftDirect('${drafts[0].id}', '${clientId}')">📤 Republish Latest Draft</button>`;
+          republishBtnHtml = `<button class="btn btn-ghost btn-sm" onclick="Dashboard.publishDraftDirect('${drafts[0].id}', '${clientId}')">Republish Latest Draft</button>`;
         }
         activeCardHtml = `
-          <div class="card" style="border-left:4px solid var(--nc-teal); background:var(--bg-card); padding:16px;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
-              <div>
-                <span class="badge badge-success" style="background:rgba(20,184,166,0.1); color:var(--nc-teal); border:1px solid rgba(20,184,166,0.25);">Current Published Program</span>
-                <h3 style="font-size:16px; font-weight:700; margin:6px 0 2px 0; color:var(--text-primary);">${esc(p.phase || 'Phase 1')}</h3>
-                <div style="font-size:12px; color:var(--text-muted);">Published ${when} · ${esc(p.days_per_week || 3)} days/wk</div>
+          <div class="card">
+            <div class="nc-prog-row">
+              <div class="nc-prog-main">
+                <span class="badge nc-tone nc-tone--teal">Current Published Program</span>
+                <h3 class="nc-prog-title">${esc(p.phase || 'Phase 1')}</h3>
+                <div class="nc-prog-meta">Published ${when} · ${esc(p.days_per_week || 3)} days/wk</div>
               </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-primary btn-sm" onclick="Dashboard.editCurrentProgram('${clientId}', '${activeVer.id}')">✏ Edit Current Program</button>
-                <button class="btn btn-ghost btn-sm" onclick="Dashboard.previewVersion('${activeVer.id}')">👁 View Client Version</button>
+              <div class="nc-prog-actions">
+                <button class="btn btn-primary btn-sm" onclick="Dashboard.editCurrentProgram('${clientId}', '${activeVer.id}')">Edit Current Program</button>
+                <button class="btn btn-ghost btn-sm" onclick="Dashboard.previewVersion('${activeVer.id}')">View Client Version</button>
                 ${republishBtnHtml}
               </div>
             </div>
             ${activeVer.change_note ? `
-              <div style="padding:10px; border-radius:8px; background:var(--bg-raised); border:1px solid var(--border-subtle); font-size:12px; color:var(--text-secondary); line-height:1.4;">
+              <div class="nc-prog-note">
                 <strong>Change Note:</strong> ${esc(activeVer.change_note)}
               </div>
             ` : ''}
@@ -1551,17 +1551,17 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
           const p = d.program || {};
           const created = d.created_at ? new Date(d.created_at).toLocaleDateString() : '—';
           return `
-            <div class="card card-hover" style="margin-bottom:10px; padding:12px; display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); border:1px solid var(--border-subtle);">
-              <div>
-                <div style="font-weight:600; font-size:13.5px; color:var(--text-primary);">${esc(p.phase || 'Phase 1')} Draft</div>
-                <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+            <div class="card card-hover nc-prog-row">
+              <div class="nc-prog-main">
+                <div class="nc-prog-title">${esc(p.phase || 'Phase 1')} Draft</div>
+                <div class="nc-prog-meta">
                   Created ${created} · ${esc(p.days_per_week || 3)} days/wk
                 </div>
               </div>
-              <div style="display:flex; gap:6px;">
-                <button class="btn btn-primary btn-xs" onclick="Dashboard.publishDraftDirect('${d.id}', '${clientId}')">📤 Publish to Client</button>
-                <button class="btn btn-ghost btn-xs" onclick="Dashboard.editDraft('${d.id}', '${clientId}')">✏ Edit</button>
-                <button class="btn btn-ghost btn-xs text-rose" onclick="Dashboard.archiveDraft('${d.id}', '${clientId}')">🗄 Archive</button>
+              <div class="nc-prog-actions">
+                <button class="btn btn-primary btn-xs" onclick="Dashboard.publishDraftDirect('${d.id}', '${clientId}')">Publish to Client</button>
+                <button class="btn btn-ghost btn-xs" onclick="Dashboard.editDraft('${d.id}', '${clientId}')">Edit</button>
+                <button class="btn btn-ghost btn-xs text-rose nc-prog-minor" onclick="Dashboard.archiveDraft('${d.id}', '${clientId}')">Archive</button>
               </div>
             </div>
           `;
@@ -1581,33 +1581,33 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
           const p = h.program || {};
           const dateStr = h.published_at ? new Date(h.published_at).toLocaleDateString() : '—';
           
-          let badgeClass = 'badge-secondary';
+          let toneClass = 'nc-tone--gray';
           let statusText = h.status;
           if (h.status === 'superseded') {
-            badgeClass = 'badge-neutral';
+            toneClass = 'nc-tone--gray';
             statusText = 'Superseded';
           } else if (h.status === 'archived') {
-            badgeClass = 'badge-neutral';
+            toneClass = 'nc-tone--gray';
             statusText = 'Archived';
           } else if (h.status === 'scheduled') {
-            badgeClass = 'badge-info';
+            toneClass = 'nc-tone--teal';
             statusText = 'Scheduled';
           }
 
           return `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-subtle);">
-              <div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span class="badge ${badgeClass}" style="font-size:11px; padding:1px 5px;">${statusText}</span>
-                  <span style="font-weight:600; font-size:13px; color:var(--text-primary);">${esc(p.phase || 'Phase 1')}</span>
+            <div class="nc-prog-row nc-prog-row--line">
+              <div class="nc-prog-main">
+                <div class="nc-prog-head">
+                  <span class="badge nc-tone ${toneClass}">${statusText}</span>
+                  <span class="nc-prog-title">${esc(p.phase || 'Phase 1')}</span>
                 </div>
-                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                <div class="nc-prog-meta">
                   Published ${dateStr} ${h.change_note ? ' · ' + esc(h.change_note) : ''}
                 </div>
               </div>
-              <div style="display:flex; gap:4px;">
-                <button class="btn btn-ghost btn-xs" onclick="Dashboard.previewVersion('${h.id}')">👁 View Client Version</button>
-                <button class="btn btn-ghost btn-xs" onclick="Dashboard.duplicateAsDraft('${h.id}', '${clientId}')">📋 Revise as Draft</button>
+              <div class="nc-prog-actions">
+                <button class="btn btn-ghost btn-xs" onclick="Dashboard.previewVersion('${h.id}')">View Client Version</button>
+                <button class="btn btn-ghost btn-xs" onclick="Dashboard.duplicateAsDraft('${h.id}', '${clientId}')">Revise as Draft</button>
               </div>
             </div>
           `;

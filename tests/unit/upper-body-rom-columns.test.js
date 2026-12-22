@@ -165,6 +165,7 @@ test('changing js/dashboard.js moved its cache-bust token', () => {
     '20260704b',  // before the write path
     '20260827a',  // write path, before the swallowed-save fix
     '20261220c',  // before user text was escaped
+    '20261220d',  // before the program card layout
   ];
   const token = appHtml.match(/js\/dashboard\.js\?v=([\w-]+)/)?.[1];
   assert.ok(token, 'js/dashboard.js has no ?v= token in app.html');
