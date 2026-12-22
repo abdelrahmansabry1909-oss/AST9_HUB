@@ -75,7 +75,7 @@ const INK_BG = /background:\s*(var\(--text-primary\)|color-mix\(in srgb,\s*var\(
 const BTN_INLINE = /class="btn[^"]*"[^>]*style="[^"]*(?:background|color|border-radius)\s*:/g;
 const ALLOWED = {
   'altExerciseRequest.js': [0, 1], 'appointments.js': [0, 1], 'clientProgram.js': [0, 4], 'dashboard.js': [0, 1],
-  'exerciseUI.js': [0, 1], 'paymentUI.js': [0, 2], 'programPublish.js': [0, 2], 'restTimer.js': [2, 0],
+  'exerciseUI.js': [0, 1], 'paymentUI.js': [0, 2], 'programPublish.js': [0, 2]
 };
 
 test('feature scripts do not add their own panel colours or inline-styled buttons (counts only go down)', () => {
@@ -95,4 +95,16 @@ test('the Form Check dialog uses the project card, buttons and pills', () => {
   assert.match(fc, /data-fc="panel" class="card fc-panel"/);
   assert.match(fc, /BADGE_OK = 'badge badge-dot nc-tone nc-tone--teal'/);
   assert.ok(!/color:var\(--bg-surface\)/.test(fc), 'text is the theme ink, never the surface colour');
+});
+
+test('the rest timer uses the project card, buttons and pill', () => {
+  const rt = read('js/restTimer.js');
+  assert.match(rt, /pill\.className = 'card hidden'/);
+  assert.match(rt, /over\.className = 'card hidden'/);
+  assert.match(rt, /data-rt="skip" class="btn btn-primary"/);
+  assert.match(rt, /data-rt="gotit" class="btn btn-primary"/);
+  assert.match(rt, /data-rt="add" class="btn btn-ghost"/);
+  assert.match(rt, /class="badge nc-tone nc-tone--teal">Rest</);
+  assert.ok(!/color:var\(--bg-surface\)/.test(rt) && !/background:var\(--text-primary\)/.test(rt), 'no flipped theme colours');
+  assert.match(read('app.html'), /js\/restTimer\.js\?v=20261229a/);
 });
