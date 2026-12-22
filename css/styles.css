@@ -4519,8 +4519,9 @@ body.nc-bright .mob-nav-btn.active {
 }
 .nc-app-stat {
   padding: 12px 18px;
-  background: rgba(14,26,36,0.55);
-  border: 1px solid var(--glass-border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-card);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -4533,9 +4534,9 @@ body.nc-bright .mob-nav-btn.active {
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
-.nc-app-stat.pending  .nc-app-stat-val { color: var(--nc-cyan); }
+.nc-app-stat.pending  .nc-app-stat-val { color: var(--amber); }
 .nc-app-stat.approved .nc-app-stat-val { color: var(--nc-teal); }
-.nc-app-stat.rejected .nc-app-stat-val { color: #FCA5A5; }
+.nc-app-stat.rejected .nc-app-stat-val { color: var(--rose); }
 .nc-app-stat-lbl {
   font-size: 11px;
   font-weight: 600;
@@ -4548,8 +4549,8 @@ body.nc-bright .mob-nav-btn.active {
 .nc-app-filters {
   display: inline-flex;
   padding: 4px;
-  background: rgba(14,26,36,0.55);
-  border: 1px solid var(--glass-border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: 999px;
 }
 .nc-app-filter {
@@ -4566,8 +4567,8 @@ body.nc-bright .mob-nav-btn.active {
 }
 .nc-app-filter:hover { color: var(--text-primary); }
 .nc-app-filter.active {
-  background: linear-gradient(135deg, rgba(20,184,166,0.18), rgba(103,232,249,0.08));
-  color: var(--nc-cyan);
+  background: color-mix(in srgb, var(--nc-teal) 12%, transparent);
+  color: var(--nc-teal);
   box-shadow: 0 0 0 1px var(--nc-teal);
 }
 .nc-app-filter .nc-app-filter-count {
@@ -4588,23 +4589,24 @@ body.nc-bright .mob-nav-btn.active {
   grid-template-columns: 60px 1fr auto;
   gap: 16px;
   padding: 18px 20px;
-  background: linear-gradient(135deg, rgba(20,184,166,0.04), rgba(14,26,36,0.55));
-  border: 1px solid var(--glass-border);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-default);
   border-radius: 14px;
   position: relative;
   transition: border-color 0.2s var(--ease-out), transform 0.18s var(--ease-out);
 }
 .nc-app-card:hover { border-color: rgba(20,184,166,0.40); }
-.nc-app-card.status-approved { border-color: rgba(20,184,166,0.45); background: linear-gradient(135deg, rgba(20,184,166,0.08), rgba(14,26,36,0.55)); }
-.nc-app-card.status-rejected { border-color: rgba(245,66,108,0.40); background: linear-gradient(135deg, rgba(245,66,108,0.06), rgba(14,26,36,0.55)); }
-.nc-app-card.status-modified { border-color: rgba(212,175,55,0.45); background: linear-gradient(135deg, rgba(212,175,55,0.07), rgba(14,26,36,0.55)); }
+.nc-app-card.status-approved { border-color: rgba(20,184,166,0.45); }
+.nc-app-card.status-rejected { border-color: rgba(245,66,108,0.40); }
+.nc-app-card.status-modified { border-color: rgba(212,175,55,0.45); }
 
 .nc-app-avatar {
   width: 46px; height: 46px;
   border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, var(--nc-teal), var(--nc-cyan));
-  color: #04141A;
+  background: var(--nc-accent-fill);
+  color: var(--nc-on-accent);
   font-family: 'Hanken Grotesk', sans-serif;
   font-weight: 700;
   font-size: 16px;
@@ -4624,7 +4626,7 @@ body.nc-bright .mob-nav-btn.active {
 }
 .nc-app-phase {
   font-size: 13px;
-  color: var(--nc-cyan);
+  color: var(--teal);
   font-weight: 600;
 }
 .nc-app-time {
@@ -4678,7 +4680,7 @@ body.nc-bright .mob-nav-btn.active {
 .nc-app-btn {
   padding: 9px 14px;
   border-radius: 9px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-default);
   background: var(--nc-fg-10);
   color: var(--text-primary);
   font-family: inherit;
@@ -4691,12 +4693,9 @@ body.nc-bright .mob-nav-btn.active {
   justify-content: center;
   gap: 6px;
 }
-.nc-app-btn.approve { background: linear-gradient(135deg, var(--nc-teal), var(--nc-cyan)); color: #04141A; border: none; box-shadow: 0 6px 16px rgba(20,184,166,0.28); }
-.nc-app-btn.approve:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(20,184,166,0.42); }
-.nc-app-btn.modify  { background: rgba(212,175,55,0.12); color: var(--nc-gold); border-color: rgba(212,175,55,0.4); }
-.nc-app-btn.modify:hover:not(:disabled)  { background: rgba(212,175,55,0.20); }
-.nc-app-btn.reject  { background: rgba(245,66,108,0.10); color: #FCA5A5; border-color: rgba(245,66,108,0.4); }
-.nc-app-btn.reject:hover:not(:disabled)  { background: rgba(245,66,108,0.20); }
+.nc-app-btn.approve { background: var(--nc-accent-fill); color: var(--nc-on-accent); border: none; }
+.nc-app-btn.approve:hover:not(:disabled) { transform: translateY(-1px); }
+.nc-app-btn.nc-tone:hover:not(:disabled) { border-color: currentColor; }
 .nc-app-btn:disabled { opacity: 0.5; cursor: wait; }
 
 .nc-app-status-badge {
@@ -4710,15 +4709,12 @@ body.nc-bright .mob-nav-btn.active {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.nc-app-status-badge.approved { background: rgba(20,184,166,0.16); color: var(--nc-teal); }
-.nc-app-status-badge.rejected { background: rgba(245,66,108,0.16); color: #FCA5A5; }
-.nc-app-status-badge.modified { background: rgba(212,175,55,0.16); color: var(--nc-gold); }
 
 .nc-app-empty {
   padding: 64px 32px;
   text-align: center;
-  background: rgba(14,26,36,0.40);
-  border: 1px dashed var(--glass-border);
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-default);
   border-radius: 16px;
   color: var(--text-secondary);
 }
@@ -4727,6 +4723,16 @@ body.nc-bright .mob-nav-btn.active {
   display: block;
   margin-bottom: 14px;
   opacity: 0.5;
+}
+
+/* Phone: three equal counters and all five filters visible at once. */
+@media (max-width: 768px) {
+  .nc-app-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  .nc-app-filters { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; box-sizing: border-box; border-radius: var(--r-lg); }
+  .nc-app-filter { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 48px; padding: 8px 0; border-radius: var(--r-md); font-size: 12px; }
+  .nc-app-filter .nc-app-filter-count { margin: 0; padding: 0; background: none; font-size: 14px; }
+  .nc-app-stat { padding: 12px 10px; }
+  .nc-app-btn { min-height: 44px; }
 }
 
 /* ── ML FEEDBACK MODAL — "Why did you change this?" ─────── */
