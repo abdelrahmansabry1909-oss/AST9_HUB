@@ -30,7 +30,7 @@ test('cleaned files no longer contain the pale literals', () => {
 
 test('every changed script has a fresh cache-busting version in app.html', () => {
   const app = read('app.html');
-  for (const [f, v] of [['js/dashboard.js', '20261220d'], ['js/clients.js', '20261226c'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
+  for (const [f, v] of [['js/dashboard.js', '20261220e'], ['js/clients.js', '20261226c'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
     ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20261220d'], ['js/communityUI.js', '20261223a'],
     ['js/rpm/graph-builder.js', '20261220a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261228a'], ['js/movementLimits.js', '20261226e'], ['js/formCheck.js', '20261228b'], ['js/rpm/approval.js', '20261222a'], ['js/subscriptions.js', '20261222a']]) {
     assert.ok(app.includes(`${f}?v=${v}`), `${f}?v=${v} missing`);

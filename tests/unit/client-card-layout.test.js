@@ -49,3 +49,21 @@ test('the Clients table becomes labelled cards on a phone', () => {
   }
   assert.match(CSS, /\.nc-stack-table td::before \{ content: attr\(data-label\)/);
 });
+
+test('Program Workspace rows wrap by available space, with readable labels and 44px touch buttons', () => {
+  const dash = read('js/dashboard.js'), css = read('css/neucore-premium.css');
+  const start = dash.indexOf('// Render Active Program Card');
+  const body = dash.slice(start, dash.indexOf('Dashboard.createBlankDraft', start));
+  assert.ok(start > -1 && body.length > 1000);
+  for (const cls of ['nc-prog-row', 'nc-prog-main', 'nc-prog-actions']) {
+    assert.equal((body.match(new RegExp(`class="[^"]*\\b${cls}(?=[ "])`, 'g')) || []).length, 3, `${cls}: published, draft and timeline`);
+  }
+  assert.match(body, /class="badge nc-tone nc-tone--teal">Current Published Program</);
+  assert.ok(!/border-left:|badge-success|badge-neutral/.test(body), 'old inline layout or low-contrast badge is back');
+  assert.ok(!/\p{Extended_Pictographic}/u.test(body), 'buttons use plain text, no emoji');
+  assert.match(body, /nc-prog-minor" onclick="Dashboard\.archiveDraft[^>]*>Archive<\/button>\s*<\/div>/, 'Archive is last');
+  assert.match(css, /#section-programs \.nc-prog-row \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /#section-programs \.nc-prog-main \{ flex: 1 1 260px; min-width: 0/);
+  assert.match(css, /\(pointer: coarse\) \{\s*#section-programs \.nc-prog-actions \.btn \{ height: 44px !important/);
+});
+

@@ -6436,6 +6436,29 @@ body.nc-bright #section-dashboard .nc-quickstart-steps-integrated .step-item--en
   body.nc-bright:is(:not(.nc-client), .nc-client-light) .sidebar .user-card .user-card-actions button.logout-icon { display: none !important; }
 }
 
+/* Program Workspace rows (published card, drafts, timeline). Wraps by available space: the text keeps 260px, else the buttons drop to their own line. */
+#section-programs .nc-prog-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; }
+#section-programs .nc-prog-row.card { margin-bottom: 10px; }
+#section-programs .nc-prog-row--line { padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+#section-programs .nc-prog-row--line:last-child { border-bottom: 0; }
+#section-programs .nc-prog-main { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+#section-programs .nc-prog-main .badge { white-space: nowrap; }
+#section-programs .nc-prog-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#section-programs .nc-prog-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+#section-programs h3.nc-prog-title { font-size: 16px; font-weight: 700; margin: 6px 0 2px; }
+#section-programs .nc-prog-meta { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+#section-programs .nc-prog-note { margin-top: 12px; padding: 10px; border-radius: 8px; background: var(--bg-raised); border: 1px solid var(--border-subtle); font-size: 12px; line-height: 1.4; color: var(--text-secondary); overflow-wrap: anywhere; }
+#section-programs .nc-prog-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 1 auto; }
+#section-programs .nc-prog-actions .btn { padding: 0 12px !important; }
+@media (max-width: 900px), (pointer: coarse) {
+  #section-programs .nc-prog-actions .btn { height: 44px !important; }
+}
+@media (max-width: 640px) {
+  #section-programs .nc-prog-actions { flex: 1 1 100%; }
+  #section-programs .nc-prog-actions .btn { flex: 1 1 auto; }
+  #section-programs .nc-prog-actions .nc-prog-minor { flex: 0 0 auto; }
+}
+
 /* Movement Simulation on phones: colours. The banner and cards sit on the Porcelain page here, so they take the theme tokens only: surface, border, the
    three text inks, teal for normal, rose for weak or at risk, amber for over or compensating. The one literal left is the joint dot, which matches the
    joint's marker in the 3D view. Desktop keeps the dark overlay over the 3D view. Tapping a card still opens the full detail. */
