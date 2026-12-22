@@ -35,7 +35,7 @@
   // limb: [from, to, reveal delay]; the body draws itself in from the torso outwards when the client steps into view
   const LIMBS = [[11, 13, 0.2], [13, 15, 0.4], [12, 14, 0.2], [14, 16, 0.4], [23, 25, 0.3], [25, 27, 0.5], [24, 26, 0.3], [26, 28, 0.5], [27, 31, 0.65], [28, 32, 0.65]];
   const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
-  const TRACKED = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
+  const TRACKED = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
   const TRAIL_FRAMES = 16;
 
   // One steady piece of text from a flickering per-frame cue.
@@ -374,14 +374,16 @@
           const pulse = reduceMotion ? 0 : Math.sin(now / 140) * 3;
           ctx.lineWidth = 3; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(V[0], V[1], 18 + pulse, 0, Math.PI * 2); ctx.stroke();
         }
-        (m.mid ? [V, D] : [P4[0], P4[1], P4[2]]).forEach((p, n) => { if (p) dots.push({ p, n, zone, rank: rank[a.zone] }); });
+        (m.mid ? [V, D] : [P4[0], V, D]).forEach((p, n) => {   // the dots sit where the line is drawn (the ankle's end is the heel-to-toe point)
+          if (p) dots.push({ p, n, key: m.mid ? 'mid' + n : (n === 2 && a.measure === 'ankle_dorsiflexion' ? 'tip' : '') + a.points[n], zone, rank: rank[a.zone] });
+        });
         const counted = points && m.conv.off === 0 && m.conv.sgn === 1 && !m.mid && points.includes(a.points[1]);   // only a joint the counter shows in the same convention (the shoulder)   // the counted joint already shows its own angle
         if (a.angle != null && full.includes(a) && !counted) pill(ctx, D[0], D[1] - 28, `${m.short} ${Math.round(a.angle)}°`, fade);
       });
-      const seen = [];
+      const seen = new Set();
       dots.sort((x, y) => x.rank - y.rank).forEach((d) => {
-        if (seen.some((q) => Math.hypot(q[0] - d.p[0], q[1] - d.p[1]) < 10)) return;
-        seen.push(d.p); numberedPoint(ctx, d.p[0], d.p[1], d.n + 1, d.zone, fade);
+        if (seen.has(d.key)) return;
+        seen.add(d.key); numberedPoint(ctx, d.p[0], d.p[1], d.n + 1, d.zone, fade);
       });
       ctx.globalAlpha = 1;
     }
@@ -531,7 +533,7 @@
     }
 
     function setupLimits() {
-      monitor = limitState.status === 'ready' ? FormCheckEngine.createLimitMonitor(limitState.limits) : null;
+      skin.arcDir = {}; monitor = limitState.status === 'ready' ? FormCheckEngine.createLimitMonitor(limitState.limits) : null;
       gate = FormCheckEngine.createAlertGate(); alertUntil = 0;
       const fam = getComputedStyle(canvas).fontFamily;
       numFont = `600 11px ${fam}`; pillFont = `600 13px ${fam}`;   // read once per start, not per frame

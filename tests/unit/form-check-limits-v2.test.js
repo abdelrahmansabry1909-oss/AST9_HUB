@@ -354,5 +354,17 @@ test('limitArc: near a straight limb the side of the previous frame is kept; a c
 test('the ankle limit is drawn along heel to toe, the way it is measured, and the camera dedupes shared joint numbers', () => {
   assert.deepEqual(Array.from(E.LIMIT_MEASURES.ankle_dorsiflexion.draw), ['knee', 'ankle', 'foot', 'heel']);
   assert.match(FC, /D = \[V\[0\] \+ D\[0\] - W\[0\], V\[1\] \+ D\[1\] - W\[1\]\]/);
-  assert.match(FC, /Math\.hypot\(q\[0\] - d\.p\[0\], q\[1\] - d\.p\[1\]\) < 10/);
+  assert.match(FC, /if \(seen\.has\(d\.key\)\) return;/);
+});
+
+test('every landmark a limit draws is one the camera smooths into skin.pts (the ankle needs the heel)', () => {
+  const tracked = FC.match(/const TRACKED = \[([^\]]+)\]/)[1].split(',').map((x) => Number(x.trim()));
+  Object.keys(E.LIMIT_MEASURES).forEach((k) => {
+    [0, 1].forEach((s) => E.LIMIT_MEASURES[k].drawIdx(s).forEach((i) => assert.ok(tracked.includes(i), `${k} side ${s} landmark ${i}`)));
+  });
+});
+
+test('limitArc: a limb about 10 degrees off straight uses its own side, not the previous one', () => {
+  const prox = { x: 100, y: 50 }, vertex = { x: 100, y: 100 }, tenOff = { x: 100 + 50 * Math.sin(10 * Math.PI / 180), y: 100 + 50 * Math.cos(10 * Math.PI / 180) };
+  assert.equal(E.limitArc(prox, vertex, tenOff, { from: 0, to: 30 }, undefined, -1)[3], E.limitArc(prox, vertex, tenOff, { from: 0, to: 30 })[3]);
 });
