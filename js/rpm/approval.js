@@ -356,10 +356,10 @@
         <div class="nc-app-actions">
           ${isPending ? `
             <button class="nc-app-btn approve" data-act="approve" ${busy ? 'disabled' : ''}>${busy ? '…' : '✓ Approve'}</button>
-            <button class="nc-app-btn modify"  data-act="modify"  ${busy ? 'disabled' : ''}>✎ Modify</button>
-            <button class="nc-app-btn reject"  data-act="reject"  ${busy ? 'disabled' : ''}>✕ Reject</button>
+            <button class="nc-app-btn modify nc-tone nc-tone--amber"  data-act="modify"  ${busy ? 'disabled' : ''}>✎ Modify</button>
+            <button class="nc-app-btn reject nc-tone nc-tone--rose"  data-act="reject"  ${busy ? 'disabled' : ''}>✕ Reject</button>
           ` : `
-            <span class="nc-app-status-badge ${s.status}">${s.status}</span>
+            <span class="nc-app-status-badge nc-tone nc-tone--${({ approved: 'teal', rejected: 'rose', modified: 'amber' })[s.status] || 'gray'}">${s.status}</span>
             ${s.coach_decision_at ? `<small style="text-align:center;color:var(--text-tertiary);font-size:11px">${_formatTime(s.coach_decision_at)}</small>` : ''}
           `}
         </div>

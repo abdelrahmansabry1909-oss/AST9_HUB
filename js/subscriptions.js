@@ -116,15 +116,15 @@ const Subscriptions = (() => {
             </div>
           </div>
         </td>
-        <td style="font-weight:600">
-          ${s.plan_name
+        <td data-label="Plan" style="font-weight:600">
+          <div>${s.plan_name
             ? `<div>${_esc(s.plan_name)}</div><div style="font-size:11px;color:var(--text-tertiary);font-weight:400">${s.plan} months</div>`
-            : `${s.plan} months`}
+            : `${s.plan} months`}</div>
         </td>
-        <td style="font-size:12px;color:var(--text-secondary)">${s.start_date}</td>
-        <td style="font-size:12px;color:var(--text-secondary)">${s.end_date}</td>
-        <td>${statusBadge}</td>
-        <td style="min-width:130px">
+        <td data-label="Start" style="font-size:12px;color:var(--text-secondary)">${s.start_date}</td>
+        <td data-label="End" style="font-size:12px;color:var(--text-secondary)">${s.end_date}</td>
+        <td data-label="Status">${statusBadge}</td>
+        <td data-label="Progress" style="min-width:130px">
           <div class="sub-progress-label">
             <span>${pct}% used</span>
             <span>${daysLeft}d left</span>
@@ -134,7 +134,7 @@ const Subscriptions = (() => {
           </div>
         </td>
         <td>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div class="sub-actions" style="display:flex;gap:6px;flex-wrap:wrap">
             ${(isPending && isAdmin) ? `<button class="btn btn-teal btn-xs" onclick="Subscriptions.activate('${_esc(s.id)}','${_esc(s.client_id)}','${_esc(s.plan)}','${_esc(s.start_date)}','${_esc(s.end_date)}')">Activate</button>` : ''}
             ${reactivateBtn}
             ${isCoachOrAdmin ? `<button class="btn btn-ghost btn-xs" onclick="Subscriptions.openEdit('${s.id}')" title="Edit label/plan/dates/status">✎ Edit</button>` : ''}

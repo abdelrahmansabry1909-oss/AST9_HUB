@@ -32,7 +32,7 @@ test('every changed script has a fresh cache-busting version in app.html', () =>
   const app = read('app.html');
   for (const [f, v] of [['js/dashboard.js', '20261220c'], ['js/clients.js', '20261226a'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
     ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20261220d'], ['js/communityUI.js', '20261223a'],
-    ['js/rpm/graph-builder.js', '20261220a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261228a'], ['js/movementLimits.js', '20261226e'], ['js/formCheck.js', '20261228b'], ['js/rpm/approval.js', '20261218a']]) {
+    ['js/rpm/graph-builder.js', '20261220a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261228a'], ['js/movementLimits.js', '20261226e'], ['js/formCheck.js', '20261228b'], ['js/rpm/approval.js', '20261222a'], ['js/subscriptions.js', '20261222a']]) {
     assert.ok(app.includes(`${f}?v=${v}`), `${f}?v=${v} missing`);
   }
 });
@@ -112,4 +112,19 @@ test('the rest timer uses the project card, buttons and pill', () => {
   assert.match(rt, /translate:0 8px/);   // the property, not transform: transform would undo the centring
   assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(rt.slice(rt.indexOf('nc-rest-style'), rt.indexOf('document.head.appendChild'))), 'no hex in the style');
   assert.match(read('app.html'), /js\/restTimer\.js\?v=20261229b/);
+});
+
+test('Phase Approvals follows the theme: no dark panels, all five filters on a phone', () => {
+  const css = readFileSync(new URL('../../css/styles.css', import.meta.url), 'utf8');
+  const part = css.slice(css.indexOf('PHASE 4 — APPROVAL'), css.indexOf('ML FEEDBACK MODAL'));
+  assert.ok(part.length > 500);
+  assert.ok(!/14,\s*26,\s*36|--nc-cyan|#04141A|#FCA5A5/.test(part));
+  assert.match(part, /\.nc-app-filters \{ display: grid; grid-template-columns: repeat\(5, 1fr\)/);
+});
+
+test('Subscriptions rows are labelled cards on a phone', () => {
+  const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  for (const label of ['Plan', 'Start', 'End', 'Status', 'Progress']) assert.ok(read('js/subscriptions.js').includes(`data-label="${label}"`), label);
+  assert.match(read('css/neucore-premium.css'), /#section-subscriptions \.table-wrap \{ overflow-x: auto/);
+  assert.match(read('app.html'), /id="section-subscriptions"[\s\S]*?<table class="nc-stack-table">/);
 });

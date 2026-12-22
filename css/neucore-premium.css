@@ -6314,6 +6314,21 @@ body.nc-bright:is(:not(.nc-client), .nc-client-light) .pp-ex .pp-ex-actions .btn
   }
 }
 
+/* Subscriptions: the same cards on a phone; between 701px and the desktop the table scrolls instead of being cut. */
+body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .table-wrap { overflow-x: auto; }
+@media (max-width: 700px) {
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .table-wrap { overflow: visible; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table tbody tr { margin: 0 0 var(--sp-3, 12px); padding: 16px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table tbody td:first-child:not([colspan]) { padding: 0 0 12px !important; margin-bottom: 6px; border-bottom: 1px solid var(--border-default); }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table td[colspan] { display: block; text-align: center; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table td[data-label="Progress"] { display: block; text-align: left; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table td[data-label="Progress"]::before { display: block; margin-bottom: 8px; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table .sub-progress-label { display: flex; justify-content: space-between; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table td:last-child:not([colspan]) { display: block; padding-top: 12px !important; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table .sub-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) #section-subscriptions .nc-stack-table .sub-actions .btn-rose { flex: 0 0 44px; }
+}
+
 /* Assessment region heads: the first unfinished region is marked, so the list does not look blind. */
 body.nc-bright #tab-objective .zone-stage.is-next { border-color: var(--nc-teal); box-shadow: 0 0 0 1px var(--nc-teal); }
 body.nc-bright #tab-objective .zone-stage.is-next .zone-stage-num { background: var(--nc-teal); border-color: var(--nc-teal); color: var(--bg-surface); }
