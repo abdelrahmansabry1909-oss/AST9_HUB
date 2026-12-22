@@ -521,9 +521,9 @@ const Dashboard = (() => {
           display:inline-flex;align-items:center;justify-content:center;
           width:34px;height:34px;border-radius:50%;
           background:linear-gradient(135deg,#14B8A6,#67E8F9);color:#07111A;
-          font-weight:600;font-size:13px;">${initials}</span>
+          font-weight:600;font-size:13px;">${esc(initials)}</span>
         <div>
-          <div style="font-size:14px;font-weight:500;color:var(--text-primary)">${name || 'Selected client'}</div>
+          <div style="font-size:14px;font-weight:500;color:var(--text-primary)">${esc(name || 'Selected client')}</div>
           <div style="font-size:11px;color:var(--text-tertiary);font-family:ui-monospace,monospace">${id.slice(0, 8)}…</div>
         </div>
       </div>`;
@@ -624,10 +624,10 @@ const Dashboard = (() => {
         <div class="flex items-center gap-3" style="padding:11px 0; border-bottom:1px solid var(--border-subtle)">
           <div class="avatar avatar-sm" style="background:conic-gradient(from 180deg,var(--teal),var(--amber))">${(name||'?')[0].toUpperCase()}</div>
           <div class="flex-1 truncate">
-            <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${name}</div>
+            <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${esc(name)}</div>
             <div style="font-size:11px;color:var(--text-tertiary)">${new Date(s.created_at).toLocaleDateString()}</div>
           </div>
-          <span class="badge ${_phaseBadge(phase)}">${phase}</span>
+          <span class="badge ${_phaseBadge(phase)}">${esc(phase)}</span>
         </div>`;
     }).join('');
   }
@@ -696,10 +696,10 @@ const Dashboard = (() => {
       <div class="flex items-center gap-3" style="padding:8px 0;border-bottom:1px solid var(--border-subtle)">
         <div class="avatar avatar-sm">${(c.full_name||c.email||'?')[0].toUpperCase()}</div>
         <div class="flex-1 truncate">
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.full_name||c.email}</div>
-          <div style="font-size:11px;color:var(--text-tertiary)">${c.goal||'No goal set'}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.full_name||c.email)}</div>
+          <div style="font-size:11px;color:var(--text-tertiary)">${esc(c.goal||'No goal set')}</div>
         </div>
-        <span class="badge ${_phaseBadge(c.current_phase)}">${c.current_phase||'P1'}</span>
+        <span class="badge ${_phaseBadge(c.current_phase)}">${esc(c.current_phase||'P1')}</span>
       </div>`).join('');
   }
 
@@ -1285,7 +1285,7 @@ Keep output clean, structured, and professionally precise.`;
     const html = `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Program — ${name}</title>
+<title>Program — ${esc(name)}</title>
 <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,700&f[]=satoshi@500,400&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -1309,12 +1309,12 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
   <div class="logo">⚡ AST9</div>
   <h1>Movement<br><em>Program</em></h1>
   <div class="meta">
-    <div class="mi">Client: <strong>${name}</strong></div>
+    <div class="mi">Client: <strong>${esc(name)}</strong></div>
     <div class="mi">Generated: <strong>${new Date().toLocaleDateString()}</strong></div>
   </div>
-  <div class="ph">${phase}</div>
+  <div class="ph">${esc(phase)}</div>
 </div></div>
-<div class="c"><div class="content"><pre>${text}</pre></div></div>
+<div class="c"><div class="content"><pre>${esc(text)}</pre></div></div>
 <div class="footer">AST9 Elite Coaching Platform · Confidential Client Document · Print with Ctrl+P to save PDF</div>
 </body></html>`;
     const blob = new Blob([html], { type: 'text/html' });
@@ -1402,9 +1402,9 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
             <div style="display:flex; align-items:center; gap:12px;">
               <div class="avatar" style="background:conic-gradient(from 180deg,var(--nc-teal),var(--nc-indigo))">${(name||'?')[0].toUpperCase()}</div>
               <div>
-                <div style="font-weight:600; font-size:13.5px; color:var(--text-primary);">${name}</div>
+                <div style="font-weight:600; font-size:13.5px; color:var(--text-primary);">${esc(name)}</div>
                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
-                  ${activePlan} ${draftCount > 0 ? ' · ' + draftCount + ' draft(s)' : ''}
+                  ${esc(activePlan)} ${draftCount > 0 ? ' · ' + draftCount + ' draft(s)' : ''}
                 </div>
               </div>
             </div>
@@ -1472,7 +1472,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
       if (!versions || !versions.length) {
         el.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-            <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin:0;">${clientName}'s Program Workspace</h2>
+            <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin:0;">${esc(clientName)}'s Program Workspace</h2>
             <button class="btn btn-primary btn-sm" onclick="Dashboard.createBlankDraft('${clientId}')">+ Build New Program</button>
           </div>
           <div class="empty-state" style="padding:40px 20px; text-align:center; border:1px dashed var(--border-subtle); border-radius:12px; background:var(--bg-card);">
@@ -1520,8 +1520,8 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
               <div>
                 <span class="badge badge-success" style="background:rgba(20,184,166,0.1); color:var(--nc-teal); border:1px solid rgba(20,184,166,0.25);">Current Published Program</span>
-                <h3 style="font-size:16px; font-weight:700; margin:6px 0 2px 0; color:var(--text-primary);">${p.phase || 'Phase 1'}</h3>
-                <div style="font-size:12px; color:var(--text-muted);">Published ${when} · ${p.days_per_week || 3} days/wk</div>
+                <h3 style="font-size:16px; font-weight:700; margin:6px 0 2px 0; color:var(--text-primary);">${esc(p.phase || 'Phase 1')}</h3>
+                <div style="font-size:12px; color:var(--text-muted);">Published ${when} · ${esc(p.days_per_week || 3)} days/wk</div>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="btn btn-primary btn-sm" onclick="Dashboard.editCurrentProgram('${clientId}', '${activeVer.id}')">✏ Edit Current Program</button>
@@ -1553,9 +1553,9 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
           return `
             <div class="card card-hover" style="margin-bottom:10px; padding:12px; display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); border:1px solid var(--border-subtle);">
               <div>
-                <div style="font-weight:600; font-size:13.5px; color:var(--text-primary);">${p.phase || 'Phase 1'} Draft</div>
+                <div style="font-weight:600; font-size:13.5px; color:var(--text-primary);">${esc(p.phase || 'Phase 1')} Draft</div>
                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
-                  Created ${created} · ${p.days_per_week || 3} days/wk
+                  Created ${created} · ${esc(p.days_per_week || 3)} days/wk
                 </div>
               </div>
               <div style="display:flex; gap:6px;">
@@ -1599,7 +1599,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
               <div>
                 <div style="display:flex; align-items:center; gap:8px;">
                   <span class="badge ${badgeClass}" style="font-size:11px; padding:1px 5px;">${statusText}</span>
-                  <span style="font-weight:600; font-size:13px; color:var(--text-primary);">${p.phase || 'Phase 1'}</span>
+                  <span style="font-weight:600; font-size:13px; color:var(--text-primary);">${esc(p.phase || 'Phase 1')}</span>
                 </div>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
                   Published ${dateStr} ${h.change_note ? ' · ' + esc(h.change_note) : ''}
@@ -1616,7 +1616,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
 
       el.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-          <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin:0;">${clientName}'s Program Workspace</h2>
+          <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin:0;">${esc(clientName)}'s Program Workspace</h2>
           <button class="btn btn-primary btn-sm" onclick="Dashboard.createBlankDraft('${clientId}')">+ Build New Program</button>
         </div>
 
@@ -1883,11 +1883,11 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
               <ul style="margin:5px 0 0 20px; padding:0; font-size:13px; line-height:1.5; color:var(--text-primary);">
                 ${list && list.length ? list.map(ex => `
                   <li>
-                    <strong>${ex.name || 'Exercise'}</strong>
-                    ${ex.sets ? ` · ${ex.sets} sets` : ''}
-                    ${ex.reps ? ` · ${ex.reps}` : ''}
-                    ${ex.intensity ? ` · ${ex.intensity}` : ''}
-                    ${ex.rest ? ` · ${ex.rest} rest` : ''}
+                    <strong>${esc(ex.name || 'Exercise')}</strong>
+                    ${ex.sets ? ` · ${esc(ex.sets)} sets` : ''}
+                    ${ex.reps ? ` · ${esc(ex.reps)}` : ''}
+                    ${ex.intensity ? ` · ${esc(ex.intensity)}` : ''}
+                    ${ex.rest ? ` · ${esc(ex.rest)} rest` : ''}
                   </li>
                 `).join('') : '<li style="color:var(--text-muted)">Empty</li>'}
               </ul>
@@ -1897,7 +1897,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
           return `
             <div class="card" style="margin-bottom:12px; padding:12px; background:var(--bg-raised); border:1px solid var(--border-subtle);">
               <div style="font-weight:700; font-size:13.5px; color:var(--text-primary); border-bottom:1px solid var(--border-subtle); padding-bottom:6px; margin-bottom:8px;">
-                ${name} (ID: ${wKey})
+                ${esc(name)} (ID: ${esc(wKey)})
               </div>
               ${sectionHtml('Warmup', wk.warmup)}
               ${sectionHtml('Conditioning', wk.main)}
@@ -1913,16 +1913,16 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
       } else {
         routineHtml = `
           <ul style="margin:5px 0 0 20px; padding:0; font-size:13px; line-height:1.5; color:var(--text-primary);">
-            ${dailyTasks.map(t => `<li><strong>${t.name}</strong>${t.note ? ` — ${t.note}` : ''}</li>`).join('')}
+            ${dailyTasks.map(t => `<li><strong>${esc(t.label || t.name)}</strong>${t.meta || t.note ? ` — ${esc(t.meta || t.note)}` : ''}</li>`).join('')}
           </ul>
         `;
       }
 
       body.innerHTML = `
         <div style="margin-bottom:14px; font-size:12.5px; color:var(--text-secondary); border-bottom:1px solid var(--border-subtle); padding-bottom:10px;">
-          <strong>Status:</strong> <span class="badge">${ver.status}</span><br/>
+          <strong>Status:</strong> <span class="badge">${esc(ver.status)}</span><br/>
           <strong>Updated:</strong> ${when}<br/>
-          <strong>Change Note:</strong> <em>${ver.change_note || 'None'}</em>
+          <strong>Change Note:</strong> <em>${esc(ver.change_note || 'None')}</em>
         </div>
         
         <h4 style="margin-top:14px; margin-bottom:10px; font-size:14px; font-weight:700; color:var(--text-primary);">Program Split &amp; Workouts</h4>
@@ -1932,7 +1932,7 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
         ${routineHtml}
       `;
     } catch (e) {
-      body.innerHTML = `<div class="alert alert-error">Failed to load preview: ${e.message}</div>`;
+      body.innerHTML = `<div class="alert alert-error">Failed to load preview: ${esc(e.message)}</div>`;
     }
   }
 
@@ -2364,7 +2364,8 @@ pre{font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-hei
     if (!container) return;
     const t = document.createElement('div');
     t.className = `toast ${type}`;
-    t.innerHTML = `<span class="toast-icon">${_icons[type] || '◆'}</span><span class="toast-msg">${msg}</span>`;
+    t.innerHTML = `<span class="toast-icon">${_icons[type] || '◆'}</span><span class="toast-msg"></span>`;
+    t.querySelector('.toast-msg').textContent = msg;
     // At most two on screen: older ones make way, so they never pile up over the page.
     while (container.children.length >= 2) container.firstElementChild.remove();
     container.appendChild(t);

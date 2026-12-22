@@ -72,8 +72,8 @@ const ProgressReport = (() => {
   // ─── HTML builder ────────────────────────────────────────────
 
   function _buildReportHTML(profile, snapshots, assessments, gait) {
-    const name    = profile.full_name || profile.email || 'Client';
-    const phase   = profile.current_phase || 'Phase 1';
+    const name    = ClientUtil.esc(profile.full_name || profile.email || 'Client');
+    const phase   = ClientUtil.esc(profile.current_phase || 'Phase 1');
     const date    = new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
 
     const phaseColor = phase === 'Phase 1' ? '#3df5c1' : phase === 'Phase 2' ? '#f5c842' : '#c8f04a';
@@ -116,7 +116,7 @@ const ProgressReport = (() => {
         <td style="padding:8px 12px;text-align:center;font-size:12px">${s.force_score?.toFixed(0) ?? '–'}</td>
         <td style="padding:8px 12px;text-align:center;font-size:12px">${s.neurology_score?.toFixed(0) ?? '–'}</td>
         <td style="padding:8px 12px;text-align:center;font-size:12px;font-weight:700;color:${phaseColor}">${s.composite_score?.toFixed(0) ?? '–'}</td>
-        <td style="padding:8px 12px;text-align:center"><span style="font-size:11px;padding:2px 8px;border-radius:9px;background:${phaseColor}20;color:${phaseColor};border:1px solid ${phaseColor}50">${s.phase || '–'}</span></td>
+        <td style="padding:8px 12px;text-align:center"><span style="font-size:11px;padding:2px 8px;border-radius:9px;background:${phaseColor}20;color:${phaseColor};border:1px solid ${phaseColor}50">${ClientUtil.esc(s.phase || '–')}</span></td>
       </tr>`).join('');
 
     const gaitSection = gait ? `
@@ -125,11 +125,11 @@ const ProgressReport = (() => {
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
           ${Object.entries(gait.phase_deficiencies || {}).map(([phase, defs]) => `
             <div style="background:#10131a;border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px">
-              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7a8399;margin-bottom:8px">${phase.replace(/_/g,' ')}</div>
-              ${Array.isArray(defs) && defs.length ? defs.map(d => `<div style="font-size:11px;color:#f0f2f7;padding:3px 0">• ${d}</div>`).join('') : `<div style="font-size:11px;color:#3d4558">No deficits recorded</div>`}
+              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7a8399;margin-bottom:8px">${ClientUtil.esc(phase.replace(/_/g,' '))}</div>
+              ${Array.isArray(defs) && defs.length ? defs.map(d => `<div style="font-size:11px;color:#f0f2f7;padding:3px 0">• ${ClientUtil.esc(d)}</div>`).join('') : `<div style="font-size:11px;color:#3d4558">No deficits recorded</div>`}
             </div>`).join('')}
         </div>
-        ${gait.worst_case_scenario ? `<div style="margin-top:12px;padding:12px 14px;background:rgba(245,66,108,0.07);border:1px solid rgba(245,66,108,0.2);border-radius:8px;font-size:12px;color:#f5426c"><strong>Worst case:</strong> ${gait.worst_case_scenario}</div>` : ''}
+        ${gait.worst_case_scenario ? `<div style="margin-top:12px;padding:12px 14px;background:rgba(245,66,108,0.07);border:1px solid rgba(245,66,108,0.2);border-radius:8px;font-size:12px;color:#f5426c"><strong>Worst case:</strong> ${ClientUtil.esc(gait.worst_case_scenario)}</div>` : ''}
       </div>` : '';
 
     return `<!DOCTYPE html>
