@@ -31,10 +31,10 @@
   // kind 'angle': the angle at the middle landmark. kind 'tilt': how far the segment p→q leans from straight down.
   // kind 'spread': wrist-to-wrist distance as a percentage of shoulder width. delta = smallest move (in the unit) that is a rep.
   const MEASURES = {
-    knee:     { kind: 'angle',  pts: ['hip', 'knee', 'ankle'],      delta: 40, unit: '°', label: 'Knee' },
-    hip:      { kind: 'angle',  pts: ['shoulder', 'hip', 'knee'],   delta: 30, unit: '°', label: 'Hip' },
-    elbow:    { kind: 'angle',  pts: ['shoulder', 'elbow', 'wrist'], delta: 45, unit: '°', label: 'Elbow' },
-    ankle:    { kind: 'angle',  pts: ['knee', 'ankle', 'foot'],     delta: 15, unit: '°', label: 'Ankle' },
+    knee:     { kind: 'angle',  pts: ['hip', 'knee', 'ankle'],      delta: 40, unit: '°', label: 'Knee', limit: 'knee_flexion' },
+    hip:      { kind: 'angle',  pts: ['shoulder', 'hip', 'knee'],   delta: 30, unit: '°', label: 'Hip', limit: 'hip_flexion' },
+    elbow:    { kind: 'angle',  pts: ['shoulder', 'elbow', 'wrist'], delta: 45, unit: '°', label: 'Elbow', limit: 'elbow_flexion' },
+    ankle:    { kind: 'ankle',  pts: ['knee', 'ankle', 'heel', 'foot'], delta: 15, unit: '°', label: 'Ankle', limit: 'ankle_dorsiflexion' },   // the foot is the heel-to-toe line, so the ankle reads the same in the counter and in a limit
     shoulder: { kind: 'tilt',   pts: ['shoulder', 'elbow'],         delta: 45, unit: '°', label: 'Shoulder' },
     thigh:    { kind: 'tilt',   pts: ['hip', 'knee'],               delta: 30, unit: '°', label: 'Thigh' },
     forearm:  { kind: 'tilt',   pts: ['elbow', 'wrist'],            delta: 30, unit: '°', label: 'Shoulder rotation' },
@@ -286,8 +286,16 @@
     return out;
   }
 
+  // Ankle angle at the ankle point between the shin and the foot, with the foot taken as the heel-to-toe direction
+  // (the ankle landmark sits above the toe, so ankle-to-toe is not the foot).
+  function _ankleInterior(kn, an, he, fo, aspect) {
+    if (!kn || !an || !he || !fo) return null;
+    return jointAngle(kn, an, { x: an.x + fo.x - he.x, y: an.y + fo.y - he.y }, aspect);
+  }
+
   function _value(ch, lm, aspect) {
     const p = ch.idx.map((i) => lm[i]);
+    if (ch.kind === 'ankle') return _ankleInterior(p[0], p[1], p[2], p[3], aspect);
     if (ch.kind === 'angle') return jointAngle(p[0], p[1], p[2], aspect);
     if (ch.kind === 'tilt') return tiltAngle(p[0], p[1], aspect);
     const k = aspect > 0 ? aspect : 1;
@@ -508,7 +516,7 @@
       pts: ['shoulder', 'hip', 'knee'], draw: ['shoulder', 'hip', 'knee'],
       tip: 'Turn side-on so your shoulder, hip and knee are in view. Hip extension shows as a small bend.', lowerMax: 'Fold less.', raiseMin: 'Do not straighten fully.' },
     ankle_dorsiflexion: { region: 'ankle', label: 'Ankle', short: 'Ankle', noun: 'ankle', counts: 'ankle', pair: true, conv: { off: 90, sgn: -1 }, range: [-40, 40], lowConfidence: true,
-      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'foot'], needNames: ['knee', 'ankle', 'heel', 'foot'],
+      pts: ['knee', 'ankle', 'foot'], draw: ['knee', 'ankle', 'heel', 'foot'], needNames: ['knee', 'ankle', 'heel', 'foot'],
       tip: 'Camera close and side-on, shoes off if you can. Ankle readings are the least exact.', lowerMax: 'Let your knee come back a little.', raiseMin: 'Point your toes less.' },
     trunk_lean: { region: 'lumbar', label: 'Trunk lean (approximate lower back)', short: 'Trunk', noun: 'trunk', counts: 'trunk', pair: false, single: true, mid: true, conv: { off: 0, sgn: 1 }, range: [0, 90], perExerciseOnly: true,   // measured against gravity: lying flat reads 90, so it only makes sense for one named exercise
       pts: ['hip', 'shoulder'], draw: ['hip', 'hip', 'shoulder', 'shoulder'],
@@ -529,7 +537,7 @@
       m.drawIdx = (s) => m.draw.map((p) => LM[p][s]);
       m.angle = (lm, s, aspect) => {
         const kn = lm[LM.knee[s]], an = lm[LM.ankle[s]], he = lm[LM.heel[s]], fo = lm[LM.foot[s]];
-        const a = jointAngle(kn, an, { x: an.x + fo.x - he.x, y: an.y + fo.y - he.y }, aspect);
+        const a = _ankleInterior(kn, an, he, fo, aspect);
         return a == null ? null : m.conv.off + m.conv.sgn * a;
       };
     } else {
@@ -764,15 +772,17 @@
   // Arc for one coloured band around the joint, in canvas radians (pixel points {x, y}). prox is the point on the
   // proximal side (for the trunk, a point straight above the hip). The band edges are coach degrees; conv turns
   // them back into interior angles measured from the vertex→prox direction, sweeping toward the side the limb is on.
-  function limitArc(prox, vertex, distal, band, conv) {
+  // prevDir (+1 / -1, optional): the side used last frame. Near a straight limb the side is a coin toss, so it is kept.
+  function limitArc(prox, vertex, distal, band, conv, prevDir) {
     const c = conv || { off: 0, sgn: 1 };
     const base = Math.atan2(prox.y - vertex.y, prox.x - vertex.x);
     const cross = (prox.x - vertex.x) * (distal.y - vertex.y) - (prox.y - vertex.y) * (distal.x - vertex.x);
-    const dir = cross >= 0 ? 1 : -1;
+    const lens = Math.hypot(prox.x - vertex.x, prox.y - vertex.y) * Math.hypot(distal.x - vertex.x, distal.y - vertex.y);
+    const dir = prevDir && lens > 0 && Math.abs(cross) < 0.05 * lens ? prevDir : (cross >= 0 ? 1 : -1);   // under about 3 degrees off straight
     const d = Math.PI / 180;
     let i0 = c.sgn * (band.from - c.off), i1 = c.sgn * (band.to - c.off);
     if (i0 > i1) { const t = i0; i0 = i1; i1 = t; }
-    return [base + dir * i0 * d, base + dir * i1 * d, dir < 0];
+    return [base + dir * i0 * d, base + dir * i1 * d, dir < 0, dir];
   }
 
   // What the rep counter must know about the limits so a limit never makes the normal rep unreachable.
@@ -796,6 +806,103 @@
     return out;
   }
 
-  const api = { scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc, exerciseKey, zoneForRange, bandsForRange, limitWorstArm, counterOptions };
+  // The head ring and neck, in screen pixels. Seen from the side the two ears overlap, so the ring used to shrink to its
+  // floor and the neck ran to a point under the nose (about twice a real neck). The ring now also scales with the torso,
+  // and the neck stops on the ring edge that faces the body. earL/earR/hipMid are null when not seen.
+  const HEAD_PER_TORSO = 0.2;
+  function neckGeometry(nose, sl, sr, earL, earR, hipMid) {
+    const mid = [(sl[0] + sr[0]) / 2, (sl[1] + sr[1]) / 2];
+    const sw = Math.hypot(sl[0] - sr[0], sl[1] - sr[1]);
+    const head = earL && earR ? Math.hypot(earL[0] - earR[0], earL[1] - earR[1]) * 0.75 : sw * 0.3;
+    const torso = hipMid ? Math.hypot(mid[0] - hipMid[0], mid[1] - hipMid[1]) * HEAD_PER_TORSO : 0;
+    const R = Math.max(14, head, torso);
+    const dx = nose[0] - mid[0], dy = nose[1] - mid[1], d = Math.hypot(dx, dy);
+    return { R, mid, end: d > R ? [nose[0] - dx / d * R, nose[1] - dy / d * R] : mid };   // a nose inside the ring has no neck to draw, so the neck has zero length
+  }
+
+  // ── one number per joint ───────────────────────────────────────────────────
+  // The counter works in interior angles (straight = 180); limits use the coach's goniometer angle (neutral = 0).
+  // Everything a client reads is shown in the coach convention, so a joint never shows two different numbers.
+  function shownAngle(joint, v) {
+    const m = MEASURES[joint], l = m && m.limit ? LIMIT_MEASURES[m.limit] : null;
+    return l && typeof v === 'number' ? l.conv.off + l.conv.sgn * v : v;
+  }
+
+  const _ZONE_RANK = { red: 0, amber: 1, green: 2 };
+  // A coach limit "owns" the joint the counter is counting: its reading replaces the counter's.
+  const _vertexKey = (st) => (st && st.points ? (st.points.length >= 3 ? st.points[1] : st.points[0]) : null);
+  // Same measure AND the same leg or arm: a limit on the right knee does not own the counted left knee.
+  const _owns = (arm, st) => {
+    const m = st && st.joint && LIMIT_MEASURES[arm.measure];
+    return !!m && [].concat(m.counts).indexOf(st.joint) >= 0 && (!!m.mid || (arm.points && arm.points[1] === _vertexKey(st)));
+  };
+
+  const ownsJoint = (view, st) => !!(view && view.arms && view.arms.some((a) => _owns(a, st)));
+
+  // One reading per joint: [{ key, text, zone }] (zone null = the counter's own reading). key = the vertex landmark.
+  function jointReadings(st, view) {
+    const arms = (view && view.arms) || [];
+    const out = new Map();
+    arms.filter((a) => a.zone !== 'unknown' && a.angle != null && LIMIT_MEASURES[a.measure]).forEach((a) => {
+      const m = LIMIT_MEASURES[a.measure], key = m.mid ? 'mid' : a.points[1];
+      const cur = out.get(key);
+      if (!cur || _ZONE_RANK[a.zone] < _ZONE_RANK[cur.zone]) out.set(key, { key, text: `${m.short} ${Math.round(a.angle)}°`, zone: a.zone });
+    });
+    const owned = arms.some((a) => _owns(a, st));
+    if (st && st.angle != null && st.label && st.points && !owned) {
+      const key = st.points.length >= 3 ? st.points[1] : st.points[0];
+      if (!out.has(key)) out.set(key, { key, text: `${st.label} ${Math.round(shownAngle(st.joint, st.angle))}${st.unit || '°'}`, zone: null });
+    }
+    return Array.from(out.values());
+  }
+
+  // The text for the panel line. Same number as the pill beside the joint; no number while the owning limit is out of view.
+  function panelReading(st, view) {
+    if (!st || !st.label) return '';
+    const arms = (view && view.arms) || [];
+    const mine = arms.filter((a) => _owns(a, st));
+    if (mine.length) {
+      const seen = mine.filter((a) => a.zone !== 'unknown' && a.angle != null).sort((a, b) => _ZONE_RANK[a.zone] - _ZONE_RANK[b.zone])[0];
+      return seen ? `${LIMIT_MEASURES[seen.measure].short} ${Math.round(seen.angle)}°` : st.label;
+    }
+    return st.angle == null ? '' : `${st.label} ${Math.round(shownAngle(st.joint, st.angle))}${st.unit || '°'}`;
+  }
+
+  // ── where the pills go ─────────────────────────────────────────────────────
+  // items: [{ key, x, y, out: {x, y} (unit vector away from the bend), w, h }]; box: { w, bottom }; prev: { key: mode } from last frame.
+  // Returns { key: { x, y, mode } } with the centre of each pill. A pill that cannot be placed near its joint is dropped.
+  function placeLabels(items, box, prev) {
+    const GAP = 18, PAD = 4, MAXMOVE = 80;
+    const placed = [], out = {};
+    const hit = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + PAD && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + PAD;
+    const inside = (r) => r.x - r.w / 2 >= 0 && r.x + r.w / 2 <= box.w && r.y - r.h / 2 >= 0 && r.y + r.h / 2 <= box.bottom;
+    (items || []).slice().sort((a, b) => String(a.key).localeCompare(String(b.key))).forEach((it) => {
+      const o = it.out || { x: 1, y: 0 };
+      const cand = {
+        out: { x: it.x + o.x * (GAP + it.w / 2), y: it.y + o.y * (GAP + it.h / 2) },
+        right: { x: it.x - (GAP + it.w / 2), y: it.y },    // canvas minus x is the viewer's right (the stage is mirrored)
+        left: { x: it.x + (GAP + it.w / 2), y: it.y },
+        above: { x: it.x, y: it.y - (GAP + it.h / 2) },
+        below: { x: it.x, y: it.y + (GAP + it.h / 2) },
+      };
+      const modes = ['out', 'right', 'left', 'above', 'below'];
+      const first = prev && prev[it.key] && cand[prev[it.key]] ? [prev[it.key]] : [];
+      const order = first.concat(modes.filter((m) => first.indexOf(m) < 0));
+      let pick = null;
+      for (let n = 0; n < order.length && !pick; n += 1) {
+        const r = { x: cand[order[n]].x, y: cand[order[n]].y, w: it.w, h: it.h };
+        if (inside(r) && !placed.some((q) => hit(r, q))) pick = { r, mode: order[n] };
+      }
+      if (!pick) {   // nothing fits: pull the outward spot into the box, or drop it if that moves it too far from its joint
+        const c = cand.out;
+        const r = { x: Math.min(Math.max(c.x, it.w / 2), box.w - it.w / 2), y: Math.min(Math.max(c.y, it.h / 2), box.bottom - it.h / 2), w: it.w, h: it.h };
+        if (Math.hypot(r.x - it.x, r.y - it.y) <= MAXMOVE && !placed.some((q) => hit(r, q))) pick = { r, mode: 'out' };
+      }
+      if (pick) { placed.push(pick.r); out[it.key] = { x: pick.r.x, y: pick.r.y, mode: pick.mode }; }
+    });
+    return out;
+  }
+
+  const api = { neckGeometry, ownsJoint, shownAngle, jointReadings, panelReading, placeLabels, scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc, exerciseKey, zoneForRange, bandsForRange, limitWorstArm, counterOptions };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

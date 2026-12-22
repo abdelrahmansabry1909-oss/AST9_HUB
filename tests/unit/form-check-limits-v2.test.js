@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const src = readFileSync(new URL('../../js/formCheckEngine.js', import.meta.url), 'utf8');
+const FC = readFileSync(new URL('../../js/formCheck.js', import.meta.url), 'utf8');
 const sandbox = {};
 vm.runInNewContext(src, sandbox);
 const E = sandbox.FormCheckEngine;
@@ -339,4 +340,165 @@ test('a range too small for a rep counts nothing: reps stay 0 even when the clie
   assert.equal(opts.countable, false);
   assert.equal(squats(opts, 90).reps, 0);
   assert.equal(squats(opts, 90).coaching, null);
+});
+
+test('limitArc: near a straight limb the side of the previous frame is kept; a clearly bent limb ignores it', () => {
+  const prox = { x: 100, y: 50 }, vertex = { x: 100, y: 100 };
+  const nearlyStraight = { x: 100.5, y: 150 };   // about 0.6 degrees off the line
+  assert.equal(E.limitArc(prox, vertex, nearlyStraight, { from: 0, to: 30 }, undefined, 1)[3], 1);
+  assert.equal(E.limitArc(prox, vertex, nearlyStraight, { from: 0, to: 30 }, undefined, -1)[3], -1);
+  const bent = { x: 150, y: 150 };
+  assert.equal(E.limitArc(prox, vertex, bent, { from: 0, to: 30 }, undefined, -1)[3], E.limitArc(prox, vertex, bent, { from: 0, to: 30 })[3]);
+});
+
+test('the foot is knee, ankle, heel, toe in every layer; dots only on real joints; shared joints dedupe', () => {
+  assert.deepEqual(Array.from(E.LIMIT_MEASURES.ankle_dorsiflexion.draw), ['knee', 'ankle', 'heel', 'foot']);
+  assert.deepEqual(Array.from(E.LIMIT_MEASURES.ankle_dorsiflexion.drawIdx(0)), [25, 27, 29, 31]);
+  assert.match(FC, /Darc \? \[P4\[0\], V\] : \[P4\[0\], V, D\]/);   // no dot on the heel or the toe
+  assert.match(FC, /if \(seen\.has\(d\.key\)\) return;/);
+  // the skeleton draws the foot as ankle-heel and heel-toe, never ankle-toe (data inside an IIFE, so a source check is all there is)
+  assert.match(FC, /\[27, 29, 0\.6\], \[29, 31, 0\.65\]/);
+  assert.ok(!/\[27, 31, /.test(FC));
+});
+
+test('every landmark a limit draws is one the camera smooths into skin.pts (the ankle needs the heel)', () => {
+  const tracked = FC.match(/const TRACKED = \[([^\]]+)\]/)[1].split(',').map((x) => Number(x.trim()));
+  Object.keys(E.LIMIT_MEASURES).forEach((k) => {
+    [0, 1].forEach((s) => E.LIMIT_MEASURES[k].drawIdx(s).forEach((i) => assert.ok(tracked.includes(i), `${k} side ${s} landmark ${i}`)));
+  });
+});
+
+test('limitArc: a limb about 10 degrees off straight uses its own side, not the previous one', () => {
+  const prox = { x: 100, y: 50 }, vertex = { x: 100, y: 100 }, tenOff = { x: 100 + 50 * Math.sin(10 * Math.PI / 180), y: 100 + 50 * Math.cos(10 * Math.PI / 180) };
+  assert.equal(E.limitArc(prox, vertex, tenOff, { from: 0, to: 30 }, undefined, -1)[3], E.limitArc(prox, vertex, tenOff, { from: 0, to: 30 })[3]);
+});
+
+test('limit dots carry no number: the name and angle is a pill beside the joint', () => {
+  assert.ok(!/numberedPoint|numFont/.test(FC));
+  assert.match(FC, /joints\.forEach\(\(d\) => plainPoint\(/);
+});
+
+// ── one number per joint, and where the pills sit ────────────────────────────
+const ankleView = (angle) => ({ arms: [{ measure: 'ankle_dorsiflexion', zone: angle == null ? 'unknown' : 'green', angle, points: [25, 27, 29, 31] }] });
+const kneeView = (angle) => ({ arms: [{ measure: 'knee_flexion', zone: angle == null ? 'unknown' : 'green', angle, points: [23, 25, 27] }] });
+
+test('shownAngle: flexion joints are shown in the coach convention, everything else unchanged', () => {
+  assert.equal(E.shownAngle('knee', 170), 10);
+  assert.equal(E.shownAngle('elbow', 30), 150);
+  assert.equal(E.shownAngle('ankle', 90), 0);
+  assert.equal(E.shownAngle('shoulder', 80), 80);
+  assert.equal(E.shownAngle('spread', 120), 120);
+  assert.equal(E.shownAngle('knee', null), null);
+});
+
+test('calf raise: the counter and the ankle limit read the same number from the same frames', () => {
+  const counter = E.createCounter('Calf Raise'), mon = E.createLimitMonitor([{ measure: 'ankle_dorsiflexion', side: 'both', minAngle: null, maxAngle: 40 }], null);
+  let st, view;
+  for (let i = 0; i < 40; i += 1) { const lm = limb('ankle_dorsiflexion', 12); st = counter.push(lm, 1, i * 33); view = mon.push(lm, 1, i * 33); }
+  const arm = view.arms.find((a) => a.angle != null);
+  assert.ok(arm && st.angle != null);
+  assert.equal(Math.round(E.shownAngle('ankle', st.angle)), Math.round(arm.angle));
+});
+
+test('jointReadings: one reading per joint, the limit owns a joint the counter counts', () => {
+  const calf = { joint: 'ankle', label: 'Ankle', angle: 80, unit: '°', points: [25, 27, 29, 31] };
+  const r = E.jointReadings(calf, ankleView(20));
+  assert.equal(r.length, 1);
+  assert.equal(r[0].key, 27);
+  assert.equal(r[0].text, 'Ankle 20°');
+  const squat = { joint: 'knee', label: 'Knee', angle: 95, unit: '°', points: [23, 25, 27] };
+  assert.deepEqual(plain(E.jointReadings(squat, kneeView(85))).map((x) => x.text), ['Knee 85°']);
+  assert.deepEqual(plain(E.jointReadings(squat, { arms: [] })).map((x) => x.text), ['Knee 85°']);   // no limit: the counter's number, in the same convention
+  const shoulder = { joint: 'shoulder', label: 'Shoulder', angle: 60, unit: '°', points: [11, 13] };
+  const sv = { arms: [{ measure: 'shoulder_elevation', zone: 'green', angle: 75, points: [23, 11, 13, 15] }] };
+  assert.deepEqual(plain(E.jointReadings(shoulder, sv)).map((x) => x.text), ['Shoulder 75°']);
+  const two = E.jointReadings(squat, { arms: [{ measure: 'elbow_flexion', zone: 'green', angle: 40, points: [11, 13, 15] }] });
+  assert.equal(new Set(two.map((x) => x.key)).size, 2);
+});
+
+test('jointReadings: an owned joint whose limit is out of view shows no number, never the other convention', () => {
+  const calf = { joint: 'ankle', label: 'Ankle', angle: 80, unit: '°', points: [25, 27, 29, 31] };
+  assert.equal(E.jointReadings(calf, ankleView(null)).length, 0);
+  assert.equal(E.panelReading(calf, ankleView(null)), 'Ankle');
+  assert.equal(E.panelReading(calf, ankleView(20)), 'Ankle 20°');
+  assert.equal(E.panelReading({ joint: 'knee', label: 'Knee', angle: 170, unit: '°' }, { arms: [] }), 'Knee 10°');
+  assert.equal(E.panelReading({ joint: 'knee', label: 'Knee', angle: null, unit: '°' }, { arms: [] }), '');
+});
+
+test('jointReadings and panelReading never throw on a missing view, a missing state or a missing point list', () => {
+  [[null, null], [{}, {}], [{ joint: 'knee', label: 'Knee', angle: 90 }, undefined], [undefined, { arms: [{ measure: 'nope' }] }]].forEach(([st, v]) => {
+    assert.doesNotThrow(() => { E.jointReadings(st, v); E.panelReading(st, v); E.ownsJoint(v, st && st.joint); });
+  });
+});
+
+test('placeLabels: nothing overlaps, everything stays in the box, the same input gives the same answer', () => {
+  const box = { w: 360, bottom: 420 };
+  const items = [{ key: 25, x: 180, y: 200, out: { x: 1, y: 0 }, w: 80, h: 24 }, { key: 27, x: 184, y: 210, out: { x: 1, y: 0 }, w: 80, h: 24 }, { key: 23, x: 178, y: 190, out: { x: 1, y: 0 }, w: 80, h: 24 }];
+  const a = E.placeLabels(items, box, {});
+  const rects = Object.keys(a).map((k) => ({ x: a[k].x, y: a[k].y, w: 80, h: 24 }));
+  assert.equal(rects.length, 3);
+  rects.forEach((r, i) => {
+    assert.ok(r.x - 40 >= 0 && r.x + 40 <= box.w && r.y - 12 >= 0 && r.y + 12 <= box.bottom);
+    rects.slice(i + 1).forEach((q) => assert.ok(Math.abs(r.x - q.x) >= 80 || Math.abs(r.y - q.y) >= 24));
+  });
+  const modes = {}; Object.keys(a).forEach((k) => { modes[k] = a[k].mode; });
+  assert.deepEqual(plain(E.placeLabels(items, box, modes)), plain(a));
+  assert.deepEqual(plain(E.placeLabels(items.slice().reverse(), box, {})), plain(a));
+});
+
+// Real-ish proportions, body height H = 700 px: nose 60 from the top, shoulders 130, hips 370.
+const H = 700, neckLen = (g) => Math.hypot(g.end[0] - g.mid[0], g.end[1] - g.mid[1]);
+test('neckGeometry: seen from the front it is exactly the old ring and neck (straight down, ring radius from the ears)', () => {
+  const g = E.neckGeometry([400, 60], [310, 130], [490, 130], [358, 62], [442, 62], [400, 370]);   // ears 84 px apart, like a real head at this size
+  assert.ok(Math.abs(g.R - 84 * 0.75) < 0.5);
+  assert.ok(Math.abs(g.end[1] - (60 + g.R)) < 0.5 && Math.abs(g.end[0] - 400) < 0.5);
+});
+
+test('neckGeometry: seen from the side the neck is no longer about twice a real neck, and the ring does not collapse', () => {
+  const g = E.neckGeometry([425, 62], [392, 130], [408, 130], [418, 64], [421, 64], [400, 370]);
+  assert.ok(neckLen(g) <= 0.07 * H, `neck ${neckLen(g)}`);
+  assert.ok(g.R >= 0.05 * H, `ring ${g.R}`);
+  assert.ok(Math.abs(Math.hypot(g.end[0] - 425, g.end[1] - 62) - g.R) < 0.5);   // the neck ends on the ring edge
+});
+
+test('neckGeometry: a nose inside the ring or on the shoulder midpoint draws no neck and no NaN', () => {
+  const g = E.neckGeometry([400, 120], [310, 130], [490, 130], null, null, [400, 370]);
+  assert.deepEqual(plain(g.end), plain(g.mid));
+  const z = E.neckGeometry([400, 130], [310, 130], [490, 130], null, null, null);
+  assert.ok(z.end.every(Number.isFinite));
+});
+
+test('neckGeometry: no ears and no hips falls back to the shoulder width and never throws', () => {
+  const g = E.neckGeometry([400, 60], [310, 130], [490, 130], null, null, null);
+  assert.ok(Math.abs(g.R - 54) < 0.5);
+  assert.doesNotThrow(() => E.neckGeometry([400, 130], [310, 130], [490, 130], null, null, null));
+});
+
+test('placeLabels: last frame\'s mode is kept while it is still free, even when it is not the first choice', () => {
+  const it = [{ key: 7, x: 180, y: 200, out: { x: 1, y: 0 }, w: 80, h: 24 }];
+  assert.equal(E.placeLabels(it, { w: 360, bottom: 420 }, {})[7].mode, 'out');
+  assert.equal(E.placeLabels(it, { w: 360, bottom: 420 }, { 7: 'above' })[7].mode, 'above');
+});
+
+test('a limit owns only the leg or arm it measures: the counted left knee keeps its own number when only the right knee has a limit', () => {
+  const squat = { joint: 'knee', label: 'Knee', angle: 95, unit: '°', points: [23, 25, 27] };
+  const rightOnly = { arms: [{ measure: 'knee_flexion', zone: 'unknown', angle: null, points: [24, 26, 28] }] };
+  assert.equal(E.ownsJoint(rightOnly, squat), false);
+  assert.equal(E.panelReading(squat, rightOnly), 'Knee 85°');
+  assert.equal(E.ownsJoint(kneeView(85), squat), true);
+  const rightElbowWorst = { arms: [{ measure: 'elbow_flexion', zone: 'amber', angle: 110, points: [12, 14, 16] }] };
+  const leftElbow = { joint: 'elbow', label: 'Elbow', angle: 60, unit: '°', points: [11, 13, 15] };
+  assert.deepEqual(plain(E.jointReadings(leftElbow, rightElbowWorst)).map((x) => `${x.key}:${x.text}`).sort(), ['13:Elbow 120°', '14:Elbow 110°']);
+});
+
+test('the end-of-set message uses the same convention as the live number', () => {
+  assert.match(FC, /FormCheckEngine\.shownAngle\(s\.joint, v\)/);
+  assert.match(FC, /Math\.min\(a, b\)/);
+});
+
+test('placeLabels: a joint at the edge keeps its pill inside, and a joint that cannot fit its pill nearby drops it', () => {
+  const edge = E.placeLabels([{ key: 1, x: 355, y: 100, out: { x: -1, y: 0 }, w: 80, h: 24 }], { w: 360, bottom: 420 }, {});
+  assert.ok(edge[1] && edge[1].x + 40 <= 360 && edge[1].x - 40 >= 0);
+  const none = E.placeLabels([{ key: 1, x: 10, y: 600, out: { x: 1, y: 0 }, w: 80, h: 24 }], { w: 360, bottom: 420 }, {});
+  assert.equal(none[1], undefined);
 });

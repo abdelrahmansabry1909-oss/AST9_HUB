@@ -143,7 +143,7 @@ test('formCheck.js: a failed limits read says so and is not drawn as "no limit"'
 });
 
 test('formCheck.js: limitArc gets {x, y} points (the overlay holds [x, y] pairs), and speech cannot stop the frame loop', () => {
-  assert.match(FC, /limitArc\(prox, xy\(V\), xy\(D\), b, m\.conv\)/);
+  assert.match(FC, /limitArc\(prox, xy\(V\), xy\(Darc \|\| D\), b, m\.conv, skin\.arcDir\[ai\]\)/);
   assert.match(FC, /try \{   \/\/ a speech failure must never stop the camera loop/);
 });
 
@@ -157,7 +157,7 @@ test('formCheck.js: alert voice respects mute, colours are read before the limit
 test('formCheck.js: red is also written in words, limit work cannot freeze the loop, the voice button is reset on every start', () => {
   assert.match(FC, /lv && lv\.worst === 'red' \? redLine\(lv\)/);
   assert.match(FC, /try \{ lv = handleLimits\(lm, now\); \} catch/);
-  assert.match(FC, /try \{ drawLimits\(ctx, lv, now, fade, points\); \} catch/);
+  assert.match(FC, /try \{ drawLimits\(ctx, lv, now, fade\); \} catch/);
   assert.match(FC, /show\('voice', hasVoice && \(!isHold \|\| limitState\.status === 'ready'\)\)/);
   assert.match(FC, /-webkit-line-clamp:3/);
 });
