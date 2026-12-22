@@ -367,3 +367,8 @@ test('limitArc: a limb about 10 degrees off straight uses its own side, not the 
   const prox = { x: 100, y: 50 }, vertex = { x: 100, y: 100 }, tenOff = { x: 100 + 50 * Math.sin(10 * Math.PI / 180), y: 100 + 50 * Math.cos(10 * Math.PI / 180) };
   assert.equal(E.limitArc(prox, vertex, tenOff, { from: 0, to: 30 }, undefined, -1)[3], E.limitArc(prox, vertex, tenOff, { from: 0, to: 30 })[3]);
 });
+
+test('limit dots are numbered once per joint, top of the body first (never two joints with the same number)', () => {
+  assert.match(FC, /joints\.forEach\(\(d, i\) => numberedPoint\(ctx, d\.p\[0\], d\.p\[1\], i \+ 1, d\.zone, fade\)\)/);
+  assert.ok(!/numberedPoint\([^)]*d\.n \+ 1/.test(FC));
+});

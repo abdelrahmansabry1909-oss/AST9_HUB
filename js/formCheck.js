@@ -376,11 +376,14 @@
         const counted = points && m.conv.off === 0 && m.conv.sgn === 1 && !m.mid && points.includes(a.points[1]);   // only a joint the counter shows in the same convention (the shoulder)   // the counted joint already shows its own angle
         if (a.angle != null && full.includes(a) && !counted) pill(ctx, D[0], D[1] - 28, `${m.short} ${Math.round(a.angle)}°`, fade);
       });
-      const seen = new Set();
+      const seen = new Set(), joints = [];   // one dot per body joint, in the colour of the worst limit on it
       dots.sort((x, y) => x.rank - y.rank).forEach((d) => {
         if (seen.has(d.key)) return;
-        seen.add(d.key); numberedPoint(ctx, d.p[0], d.p[1], d.n + 1, d.zone, fade);
+        seen.add(d.key); joints.push(d);
       });
+      // Numbered once per joint, top of the body first, so a number is never reused for two joints.
+      joints.sort((x, y) => (typeof x.key === 'number' ? x.key : 1000) - (typeof y.key === 'number' ? y.key : 1000) || String(x.key).localeCompare(String(y.key)));
+      joints.forEach((d, i) => numberedPoint(ctx, d.p[0], d.p[1], i + 1, d.zone, fade));
       ctx.globalAlpha = 1;
     }
 
