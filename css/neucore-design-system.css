@@ -289,9 +289,16 @@ textarea {
   color: #04141A;
   box-shadow: 0 12px 32px rgba(20,184,166,0.32), 0 0 0 1px rgba(255,255,255,0.08) inset;
 }
-.btn-primary:hover:not([disabled]) {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 48px rgba(20,184,166,0.42), 0 0 0 1px rgba(255,255,255,0.12) inset;
+@media (hover: hover) {
+  .btn-primary:hover:not([disabled]) {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 48px rgba(20,184,166,0.42), 0 0 0 1px rgba(255,255,255,0.12) inset;
+  }
+}
+body.nc-client:not(.nc-client-light) .btn-primary:active:not([disabled]) {   /* client Dark only; the other lanes keep their own press state */
+  transform: translateY(0);
+  filter: brightness(0.96);
+  box-shadow: 0 12px 32px rgba(20,184,166,0.32), 0 0 0 1px rgba(255,255,255,0.08) inset;
 }
 .btn-ghost, .btn-secondary {
   background: rgba(255,255,255,0.04);
