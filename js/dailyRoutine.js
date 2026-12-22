@@ -311,7 +311,7 @@
                 <div class="dr-rowgap">
                   <div class="dr-item ${done ? 'done' : ''} ${open ? 'open' : ''} ${pop ? 'pop' : ''}"
                        data-expand="${task.id}">
-                    <span class="dr-emoji">${task.emoji}</span>
+                    <span class="dr-emoji">${esc(task.emoji)}</span>
                     <div style="flex:1">
                       <span class="dr-label">${esc(task.label)}</span>
                       <span class="dr-metatag">${esc(task.meta)}</span>

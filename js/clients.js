@@ -48,20 +48,20 @@ const Clients = (() => {
       <tr>
         <td>
           <div class="client-row-name">
-            <div class="avatar">${(c.full_name||c.email||'?')[0].toUpperCase()}</div>
+            <div class="avatar">${_esc((c.full_name||c.email||'?')[0].toUpperCase())}</div>
             <div class="client-row-info">
               <div class="name">${_esc(c.full_name || '–')}</div>
               <div class="sub">${_esc(c.goal || 'No goal set')}</div>
             </div>
           </div>
         </td>
-        <td data-label="Email"><span class="mono" style="font-size:12px">${c.email}</span></td>
-        <td data-label="Phase"><span class="badge ${phaseCls}">${c.current_phase || 'Phase 1'}</span></td>
+        <td data-label="Email"><span class="mono" style="font-size:12px">${_esc(c.email || '')}</span></td>
+        <td data-label="Phase"><span class="badge ${phaseCls}">${_esc(c.current_phase || 'Phase 1')}</span></td>
         <td data-label="Subscription">${subBadge}</td>
-        <td data-label="Coach" style="font-size:12px;color:var(--text-tertiary)">${coachName}</td>
+        <td data-label="Coach" style="font-size:12px;color:var(--text-tertiary)">${_esc(coachName)}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||'')}" onclick="Dashboard.startSessionFor('${c.id}',this.dataset.name,'${c.current_phase||'Phase 1'}')">+ Session</button>
+            <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||'')}" data-phase="${_esc(c.current_phase||'Phase 1')}" onclick="Dashboard.startSessionFor('${c.id}',this.dataset.name,this.dataset.phase)">+ Session</button>
             <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${c.id}'; Dashboard.showSection('workout-history')">◐ Workouts</button>
             <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="Clients.openRecovery('${c.id}',this.dataset.name)">◉ Recovery</button>
             <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="MovementLimits.openCoach('${c.id}',this.dataset.name)" title="Set movement limits for Form Check">◐ Limits</button>
@@ -856,15 +856,15 @@ const Clients = (() => {
     const nm = _esc(name);
     const id = r.client_id;
     const primary = lapsed
-      ? `<button class="btn btn-teal btn-xs" onclick="Clients.reactivateClient('${id}','${nm}')">↻ Reactivate</button>`
-      : `<button class="btn btn-teal btn-xs" onclick="Clients.openRecovery('${id}','${nm}')">◉ Recovery</button>`;
+      ? `<button class="btn btn-teal btn-xs" data-name="${nm}" onclick="Clients.reactivateClient('${id}',this.dataset.name)">↻ Reactivate</button>`
+      : `<button class="btn btn-teal btn-xs" data-name="${nm}" onclick="Clients.openRecovery('${id}',this.dataset.name)">◉ Recovery</button>`;
     const more = `
-      ${lapsed ? `<button class="btn btn-ghost btn-xs" onclick="Clients.openRecovery('${id}','${nm}')">◉ Recovery</button>` : ''}
-      <button class="btn btn-ghost btn-xs" onclick="Clients.nudgeClient('${id}','${nm}')">✉ Nudge</button>
+      ${lapsed ? `<button class="btn btn-ghost btn-xs" data-name="${nm}" onclick="Clients.openRecovery('${id}',this.dataset.name)">◉ Recovery</button>` : ''}
+      <button class="btn btn-ghost btn-xs" data-name="${nm}" onclick="Clients.nudgeClient('${id}',this.dataset.name)">✉ Nudge</button>
       <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${id}'; Dashboard.showSection('workout-history')" title="Review their recent workouts">◐ Program</button>`;
     return `
       <div class="nc-attn-row">
-        <div class="avatar">${(name || '?')[0].toUpperCase()}</div>
+        <div class="avatar">${_esc((name || '?')[0].toUpperCase())}</div>
         <div class="nc-attn-main">
           <div class="nc-attn-title">
             <span class="nc-attn-name">${nm}</span>
