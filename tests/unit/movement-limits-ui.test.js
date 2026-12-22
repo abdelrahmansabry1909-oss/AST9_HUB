@@ -31,7 +31,7 @@ test('the dialog says the camera is approximate and that the client sees the not
 const win = {};
 win.window = win;
 vm.runInNewContext(JS, win);
-const { validate, planSave, buildRow, effective, sideOptions, scopes } = win.MovementLimits._internal;
+const { validate, planSave, buildRow, effective, sideOptions, scopes, PRESETS, PRESET, rangeBar } = win.MovementLimits._internal;
 const E = (() => { const w = {}; vm.runInNewContext(readFileSync(new URL('../../js/formCheckEngine.js', import.meta.url), 'utf8'), w); return w.FormCheckEngine; })();
 const M = E.LIMIT_MEASURES;
 win.FormCheckEngine = E;
@@ -155,4 +155,33 @@ test('buildRow: a lift row carries the default margin, a min-only row has no max
 test('an open confirm is cancelled when any field but the note is edited, so the saved row matches the screen', () => {
   assert.match(JS, /f !== 'note'\) \{ readForm\(\); st\.pending = null; render\(\); \}/);
   assert.match(JS, /st\.pending = null; if \(f === 'measure'\) fitSide\(\)/);
+});
+
+test('every preset builds a valid row on its joint (trunk needs a named exercise), with the default margin', () => {
+  assert.equal(PRESETS.length, 4);
+  PRESETS.forEach((p) => {
+    const m = M[p.measure];
+    assert.ok(m, p.measure);
+    const f = form({ measure: p.measure, max: p.max != null ? String(p.max) : '', min: p.min != null ? String(p.min) : '', margin: String(PRESET.margin), exercise: m.perExerciseOnly ? '__custom' : '', custom: m.perExerciseOnly ? 'Plank' : '' });
+    const b = buildRow('c1', f, m, E);
+    assert.ok(!b.error, p.label + ': ' + b.error);
+    assert.equal(b.row.measure, p.measure);
+  });
+});
+
+test('the range bar uses theme tokens only and is drawn from the engine bands; presets are applied by index', () => {
+  assert.match(JS, /E\.bandsForRange\(lim, m\.range\)/);
+  assert.match(JS, /ZONE_VAR = \{ green: 'var\(--teal\)', amber: 'var\(--amber\)', red: 'var\(--rose\)' \}/);
+  assert.match(JS, /applyPreset\(Number\(act\.getAttribute\('data-i'\)\)\)/);
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(|hsla?\(/.test(JS.slice(JS.indexOf('const ZONE_VAR'), JS.indexOf('function updateBar'))));
+});
+
+test('rangeBar: elbow min 10 draws red/amber/green; a range that cannot be saved draws nothing; radius token exists in styles.css', () => {
+  const html = rangeBar(M.elbow_flexion, { max: '', min: '10', margin: '10' });
+  assert.deepEqual([...html.matchAll(/flex:([0-9.]+)/g)].map((x) => x[1]), ['0.0625', '0.0625', '0.8750']);
+  assert.match(html, /aria-label="Preview of the colours the client sees: at least 10°/);
+  assert.equal(rangeBar(M.elbow_flexion, { max: '60', min: '50', margin: '10' }), '');
+  assert.equal(rangeBar(M.elbow_flexion, { max: '100', min: '', margin: '' }), '');
+  const tok = JS.match(/border-radius:var\((--[a-z-]+)\)/)[1];
+  assert.match(readFileSync(new URL('../../css/styles.css', import.meta.url), 'utf8'), new RegExp(tok + ':'));
 });
