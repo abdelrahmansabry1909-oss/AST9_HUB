@@ -820,6 +820,20 @@
     return { R, mid, end: d > R ? [nose[0] - dx / d * R, nose[1] - dy / d * R] : mid };   // a nose inside the ring has no neck to draw, so the neck has zero length
   }
 
+  // ── phone layout: keep the camera picture above the panel ───────────────────
+  // keepHeight: the picture is fitted by its height, so its feet are never cropped (a narrower picture shows side bars).
+  function stageFit(vw, vh, w, h, keepHeight) {
+    const narrower = vw / vh < w / h;
+    const scale = keepHeight && narrower ? h / vh : Math.max(w / vw, h / vh);
+    const dw = vw * scale, dh = vh * scale;
+    return { scale, dw, dh, ox: (w - dw) / 2, oy: (h - dh) / 2, objectFit: keepHeight && narrower ? 'contain' : 'cover' };
+  }
+  // How many px of the bottom of the dialog the panel takes, in portrait only. It never shrinks during a run, so the picture does not jump.
+  function stageReserve(w, h, panelTop, prev) {
+    if (!(h > w) || !(panelTop >= 0) || panelTop >= h) return 0;
+    return Math.max(prev || 0, Math.ceil(h - panelTop + 8));
+  }
+
   // ── one number per joint ───────────────────────────────────────────────────
   // The counter works in interior angles (straight = 180); limits use the coach's goniometer angle (neutral = 0).
   // Everything a client reads is shown in the coach convention, so a joint never shows two different numbers.
@@ -903,6 +917,6 @@
     return out;
   }
 
-  const api = { neckGeometry, ownsJoint, shownAngle, jointReadings, panelReading, placeLabels, scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc, exerciseKey, zoneForRange, bandsForRange, limitWorstArm, counterOptions };
+  const api = { stageFit, stageReserve, neckGeometry, ownsJoint, shownAngle, jointReadings, panelReading, placeLabels, scoreReps, coach, LM, isSquat, profileFor, jointAngle, tiltAngle, createSquatCounter, createMovementCounter, createHoldCounter, createCounter, LIMIT_MEASURES, currentLimits, zoneFor, bandsFor, createLimitMonitor, createAlertGate, LIMIT_LINES, limitAlertInput, repMaySpeak, limitChip, limitArc, exerciseKey, zoneForRange, bandsForRange, limitWorstArm, counterOptions };
   root.FormCheckEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
