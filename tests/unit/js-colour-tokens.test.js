@@ -30,7 +30,7 @@ test('cleaned files no longer contain the pale literals', () => {
 
 test('every changed script has a fresh cache-busting version in app.html', () => {
   const app = read('app.html');
-  for (const [f, v] of [['js/dashboard.js', '20261220c'], ['js/clients.js', '20261226a'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
+  for (const [f, v] of [['js/dashboard.js', '20261220c'], ['js/clients.js', '20261226b'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
     ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20261220d'], ['js/communityUI.js', '20261223a'],
     ['js/rpm/graph-builder.js', '20261220a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261228a'], ['js/movementLimits.js', '20261226e'], ['js/formCheck.js', '20261228b'], ['js/rpm/approval.js', '20261222a'], ['js/subscriptions.js', '20261222a']]) {
     assert.ok(app.includes(`${f}?v=${v}`), `${f}?v=${v} missing`);
@@ -64,7 +64,7 @@ test('client lane: status pills, momentum chip and the exclusions note use the s
   }
   const app = read('app.html');
   assert.ok(app.includes('js/clientProgram.js?v=20261221a'), 'clientProgram not bumped');
-  assert.ok(app.includes('js/clientDashboard.js?v=20261221b'), 'clientDashboard not bumped');
+  assert.ok(app.includes('js/clientDashboard.js?v=20261222a'), 'clientDashboard not bumped');
   assert.ok(app.includes('js/clientProgress.js?v=20261221b'), 'clientProgress not bumped');
 });
 
@@ -125,6 +125,24 @@ test('Phase Approvals follows the theme: no dark panels, all five filters on a p
 test('Subscriptions rows are labelled cards on a phone', () => {
   const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
   for (const label of ['Plan', 'Start', 'End', 'Status', 'Progress']) assert.ok(read('js/subscriptions.js').includes(`data-label="${label}"`), label);
-  assert.match(read('css/neucore-premium.css'), /#section-subscriptions \.table-wrap \{ overflow-x: auto/);
+  assert.match(read('css/neucore-premium.css'), / \.table-wrap \{[^}]*overflow-x: auto; overflow-y: hidden;/);
   assert.match(read('app.html'), /id="section-subscriptions"[\s\S]*?<table class="nc-stack-table">/);
+});
+
+test('Coaches rows are labelled, escaped cards on a phone', () => {
+  const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  const js = read('js/clients.js');
+  const coaches = js.slice(js.indexOf('async function loadCoaches'), js.indexOf('async function submitAddCoach'));
+  for (const label of ['Email', 'Clients', 'Added']) assert.ok(coaches.includes(`data-label="${label}"`), label);
+  assert.ok(!/\$\{\(?c\.(full_name|email)\b/.test(coaches), 'coach name and email must go through _esc');
+  assert.match(read('app.html'), /<table class="nc-stack-table">\s*<thead>.*<\/thead>\s*<tbody id="coaches-tbody">/);
+  assert.match(read('css/neucore-premium.css'), /:is\(#section-subscriptions, #section-coaches\) \.nc-stack-table td\[colspan\]/);
+});
+
+test('recovery pop-up switch and the client workout card subtitle use readable theme tokens', () => {
+  const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  const css = read('css/neucore-premium.css');
+  assert.match(css, /#modal-client-recovery \.cd-toggle-btn\.active \{ background: var\(--nc-accent-fill\); color: var\(--nc-on-accent\)/);
+  assert.match(css, /#modal-client-recovery \.cd-assessment-label \{ color: var\(--nc-text-muted\)/);
+  assert.ok(!read('js/clientDashboard.js').includes('rgba(5,46,43'), 'the subtitle must not be a faded literal');
 });

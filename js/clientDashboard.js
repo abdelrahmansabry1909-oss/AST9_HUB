@@ -218,7 +218,7 @@ const ClientDashboard = (() => {
              : 'rgba(148,163,184,.10)';
     const fg = tone === 'primary' ? 'var(--nc-on-accent,#052e2b)' : 'var(--nc-text-primary,#F8FAFC)';
     const border = tone === 'primary' ? 'none' : '1px solid var(--nc-border,rgba(255,255,255,.08))';
-    const subColor = tone === 'primary' ? 'rgba(5,46,43,.75)' : 'var(--nc-text-secondary,#94A3B8)';
+    const subColor = tone === 'primary' ? fg : 'var(--nc-text-secondary,#94A3B8)';
     const icon = tone === 'done' ? '✓' : '→';
     return `
       <button type="button" data-tab="${_esc(tab)}"${openProgram ? ' data-open-program="1"' : ''}

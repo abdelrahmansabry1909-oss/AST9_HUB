@@ -300,17 +300,19 @@ const Clients = (() => {
       <tr>
         <td>
           <div class="client-row-name">
-            <div class="avatar" style="background:conic-gradient(from 180deg,var(--lime),var(--amber))">${(c.full_name||c.email||'?')[0].toUpperCase()}</div>
+            <div class="avatar" style="background:conic-gradient(from 180deg,var(--lime),var(--amber))">${_esc((c.full_name||c.email||'?')[0].toUpperCase())}</div>
             <div class="client-row-info">
-              <div class="name">${c.full_name || '–'}</div>
+              <div class="name">${_esc(c.full_name || '–')}</div>
             </div>
           </div>
         </td>
-        <td><span class="mono" style="font-size:12px">${c.email}</span></td>
-        <td style="color:var(--text-tertiary)">–</td>
-        <td style="font-size:12px;color:var(--text-tertiary)">${new Date(c.created_at).toLocaleDateString()}</td>
+        <td data-label="Email"><span class="mono" style="font-size:12px">${_esc(c.email || '')}</span></td>
+        <td data-label="Clients" style="color:var(--text-tertiary)">–</td>
+        <td data-label="Added" style="font-size:12px;color:var(--text-tertiary)">${new Date(c.created_at).toLocaleDateString()}</td>
         <td>
-          <button class="btn btn-rose btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="Clients.removeCoach('${c.id}',this.dataset.name)">Remove</button>
+          <div class="sub-actions" style="display:flex">
+            <button class="btn btn-rose btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="Clients.removeCoach('${c.id}',this.dataset.name)">Remove</button>
+          </div>
         </td>
       </tr>`).join('');
   }
