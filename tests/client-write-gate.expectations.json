@@ -22,7 +22,7 @@
     {
       "table": "subjective_assessments",
       "gatedVerbs": ["INSERT", "UPDATE", "DELETE"],
-      "allowedWriters": ["active-or-grace owning client", "coach", "admin"],
+      "allowedWriters": ["coach", "admin"],
       "selectGated": false,
       "lapsedClientCanSelectOwnRows": true
     },

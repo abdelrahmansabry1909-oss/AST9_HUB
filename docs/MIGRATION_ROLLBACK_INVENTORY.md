@@ -2,13 +2,13 @@
 
 ## Summary
 
-The repository contains **81** forward migrations. By the
+The repository contains **82** forward migrations. By the
 `<version>_<name>.sql` / `<version>_<name>_down.sql` naming convention,
-**46 are paired** and **35 lack a paired down-file**.
+**47 are paired** and **35 lack a paired down-file**.
 
 Rollback files are split across two directories:
 `supabase/rollbacks/` contains **19** files, and
-`supabase/migrations/rollbacks/` contains **27** files. There are **0 orphan**
+`supabase/migrations/rollbacks/` contains **28** files. There are **0 orphan**
 rollback files and **0 duplicate** rollback files across the two directories.
 The directory ranges interleave, so the split follows no rule; the inventory
 must be consulted for the location of a specific rollback.
@@ -119,3 +119,4 @@ verification.
 | `20261224000000_client_movement_limits.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present. **APPLIED TO PRODUCTION 2026-12-21** (owner-approved, Opus-gated; a rolled-back rehearsal first proved 23 permission checks, then one atomic `execute_sql` block with in-transaction checks, version pinned by hand, no `db push`; advisors showed no new finding on the table). Adds the append-only `client_movement_limits` table (coach-set Form Check angle limits; coach/admin insert, client read, no update/delete). The down file drops the table and every limit in it. |
 | `20261226000000_client_movement_limits_v2.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present (deletes v2 rows, restores the v1 shape). **APPLIED TO PRODUCTION 2026-12-21** (owner-approved, Opus-gated; read-only constraint check, then an aborted rehearsal, then one atomic `execute_sql` block; `schema_migrations` row pinned by hand). |
 | `20261227000000_program_write_role_check.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present (WARNING: it reopens the hole). APPLIED TO PRODUCTION 2026-12-22 (owner-approved). Write policies on `client_program_versions`, `client_programs` and `client_routines`, and `publish_program_version()`, now require admin, or a coach assigned to that client. |
+| `20261228000000_clinical_write_role_check.sql` | paired | `supabase/migrations/rollbacks/` | Paired down migration is present (WARNING: it reopens the hole). NOT YET APPLIED. Write policies on assessment, roadmap, submission, feedback, review, case-share and referral tables now require a staff role. |
