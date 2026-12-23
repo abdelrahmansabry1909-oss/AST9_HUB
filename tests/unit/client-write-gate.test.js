@@ -18,6 +18,8 @@ const GATED_TABLES = [
   'workout_logs',
 ];
 const WRITE_VERBS = ['INSERT', 'UPDATE', 'DELETE'];
+// Owner decision 2026-12-23: clients read these but never write them (20261228000000).
+const STAFF_ONLY_TABLES = ['subjective_assessments'];
 const MIGRATION_VERSION = '20260730000000';
 const MIGRATION_FILENAME = `${MIGRATION_VERSION}_client_write_subscription_gate.sql`;
 const ROLLBACK_FILENAME = `${MIGRATION_VERSION}_client_write_subscription_gate_down.sql`;
@@ -105,7 +107,7 @@ test('every table preserves active-client and staff writes', () => {
           testCase.actor === 'activeClient' &&
           testCase.owner === 'activeClient' &&
           WRITE_VERBS.includes(testCase.verb) &&
-          testCase.expect === 'allowed'
+          testCase.expect === (STAFF_ONLY_TABLES.includes(table) ? 'denied' : 'allowed')
       ),
       `${table} has no active-client write cover`
     );
@@ -171,11 +173,9 @@ test('expectation manifest covers the exact table and verb contract', () => {
   );
   for (const entry of MANIFEST.tables) {
     assert.deepEqual(entry.gatedVerbs, WRITE_VERBS);
-    assert.deepEqual(entry.allowedWriters, [
-      'active-or-grace owning client',
-      'coach',
-      'admin',
-    ]);
+    assert.deepEqual(entry.allowedWriters, STAFF_ONLY_TABLES.includes(entry.table)
+      ? ['coach', 'admin']
+      : ['active-or-grace owning client', 'coach', 'admin']);
     assert.equal(entry.selectGated, false);
     assert.equal(entry.lapsedClientCanSelectOwnRows, true);
   }

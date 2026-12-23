@@ -168,8 +168,8 @@ export const CLIENT_WRITE_CASES = Object.freeze([
   ),
 
   insertCase(
-    'active client can insert their own subjective assessment',
-    'activeClient', 'subjective_assessments', 'allowed', 'active insert'
+    'active client cannot insert their own subjective assessment',
+    'activeClient', 'subjective_assessments', 'denied', 'active insert'
   ),
   insertCase(
     'coach can insert a subjective assessment for a lapsed client',
