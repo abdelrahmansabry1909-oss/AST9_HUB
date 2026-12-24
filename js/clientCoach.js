@@ -355,6 +355,9 @@
         ${_sectionLabel('Messages')}
         <div id="cc-messages">${ClientUtil.skeleton(140, 'var(--nc-r-xl,20px)')}</div>
 
+        ${_sectionLabel('Change coach')}
+        <div id="cc-transfer"></div>
+
         ${_sectionLabel('Latest guidance')}
         <div id="cc-guidance">${ClientUtil.skeleton(76)}</div>
 
@@ -369,6 +372,8 @@
     if (apptEl && window.Appointments && Appointments.renderClientUpcoming) {
       Appointments.renderClientUpcoming(apptEl);
     }
+
+    window.Transfers?.renderClient(_host.querySelector('#cc-transfer'));
 
     // Assigned-coach messaging hub (direct thread, no picker).
     _fillMessageHub();

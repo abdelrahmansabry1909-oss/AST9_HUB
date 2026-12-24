@@ -35,6 +35,7 @@ const Clients = (() => {
 
     const isAdmin = !!(typeof Auth !== 'undefined' && Auth.isAdmin && Auth.isAdmin());
     const currentUserId = (typeof Auth !== 'undefined' && typeof Auth.getUser === 'function') ? Auth.getUser()?.id : null;
+    const referred = window.Transfers ? await Transfers.referredClientIds() : new Set();
 
     tbody.innerHTML = data.map(c => {
       const sub = subMap[c.id];
@@ -50,7 +51,7 @@ const Clients = (() => {
           <div class="client-row-name">
             <div class="avatar">${_esc((c.full_name||c.email||'?')[0].toUpperCase())}</div>
             <div class="client-row-info">
-              <div class="name">${_esc(c.full_name || '–')}</div>
+              <div class="name">${_esc(c.full_name || '–')}${referred.has(c.id) ? ' <span class="badge badge-phase2">Referral</span>' : ''}</div>
               <div class="sub">${_esc(c.goal || 'No goal set')}</div>
             </div>
           </div>

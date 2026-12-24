@@ -272,6 +272,8 @@ const CommunityUI = (() => {
     const outgoing = referrals.filter(r => r.from_coach_id === uid);
 
     el.innerHTML = `
+      <div id="comm-transfers"></div>
+
       <div class="comm-section-header">
         <h3 class="comm-section-title">Client Referrals</h3>
         <button class="btn btn-primary btn-sm" onclick="CommunityUI.openReferralModal()">+ Send Referral</button>
@@ -316,6 +318,8 @@ const CommunityUI = (() => {
           </div>
         </div>
       </div>`;
+
+    window.Transfers?.renderStaff(el.querySelector('#comm-transfers'));
 
     _populateReferralClientSelect();
   }

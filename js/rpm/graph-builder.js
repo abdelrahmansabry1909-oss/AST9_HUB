@@ -137,7 +137,6 @@
 
     const { data: drafts, error } = await sb.from('rpm_graphs')
       .select('*')
-      .eq('coach_id', coachId)
       .eq('client_id', clientId)
       .eq('status', 'draft')
       .order('updated_at', { ascending: false })
