@@ -183,3 +183,9 @@ test('formCheck.js: every limit joint is drawn from the registry, the counter ge
   assert.match(FC, /limitWorstArm\(view\)/);
   assert.ok(!/Shoulder \$\{/.test(FC), 'no hard-coded Shoulder pill');
 });
+
+test('formCheck.js: Form Check is locked, and open() returns before it touches anything', () => {
+  assert.match(FC, /const LOCKED = true;/);
+  assert.match(FC, /function open\([^)]*\) \{\s*if \(LOCKED \|\| !supports\(\)\) return;/);
+  assert.match(FC, /locked: LOCKED/);
+});

@@ -6513,3 +6513,23 @@ body.nc-bright #section-dashboard .nc-quickstart-steps-integrated .step-item--en
   body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-fill[data-tone="high"] { background: var(--amber-700) !important; }
   body.nc-bright:is(:not(.nc-client), .nc-client-light) #neucore-gait-container .gait-phase-flow .cc-section { border-top: 1px solid var(--border-strong) !important; }
 }
+
+/* Phone: touch targets and spacing, both lanes. min-height beats the fixed heights above, even the !important ones. */
+@media (max-width: 768px) {
+  .mobile-topbar { margin-bottom: 16px; }
+  body.nc-bright:is(:not(.nc-client), .nc-client-light) :is(.input-row, .input-row-3):not(:last-child) { margin-bottom: 16px; }
+  .btn-sm, .btn-xs, .tab-btn, .nc-section-link, .nc-app-filter, .nc-fb-chip, .nc-rpm-region-chip { min-height: 44px; }
+  .btn-primary:not(.btn-sm):not(.btn-xs) { min-height: 48px; }
+  :is(.modal-footer, .page-actions) .btn:not(.btn-sm):not(.btn-xs) { min-height: 48px; }
+  .nc-section-link { position: relative; }
+  .nc-section-link::after { bottom: 11px; }
+  .nc-status-banner .btn-close { flex: none; min-width: 44px; min-height: 44px; margin: -8px -12px -8px 0; }
+  .nc-dot { position: relative; }
+  .nc-dot::before { content: ""; position: absolute; inset: -18px -4px; }
+}
+@media (max-width: 700px) {   /* the width at which the client table becomes cards */
+  .nc-row-actions { display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; }
+  .nc-row-actions .btn { min-width: 0; }
+  .nc-row-actions .btn-rose { justify-self: end; min-width: 64px; }
+  .nc-row-actions .btn:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}

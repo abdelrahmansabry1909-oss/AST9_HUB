@@ -494,7 +494,7 @@
   }
   function _altButton() {
     if (typeof AltExercise === 'undefined') return '';
-    return `<button type="button" data-cp2-alt class="btn btn-ghost btn-xs" style="padding:5px 11px;font-size:11px;min-height:32px;display:inline-flex;align-items:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><polyline points="16 3 21 8 16 13"></polyline><line x1="21" y1="8" x2="9" y2="8"></line><polyline points="8 21 3 16 8 11"></polyline><line x1="3" y1="16" x2="15" y2="16"></line></svg>Request alternative</button>`;
+    return `<button type="button" data-cp2-alt class="btn btn-ghost btn-xs" style="padding:5px 11px;font-size:11px;min-height:44px;display:inline-flex;align-items:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><polyline points="16 3 21 8 16 13"></polyline><line x1="21" y1="8" x2="9" y2="8"></line><polyline points="8 21 3 16 8 11"></polyline><line x1="3" y1="16" x2="15" y2="16"></line></svg>Request alternative</button>`;
   }
   function _wireMedia(scope, m) {
     if (!m) return;
@@ -775,9 +775,9 @@
 
   // Form check: the camera counts the reps and fills the set the client is logging.
   function _formCheckControl() {
-    if (typeof FormCheck === 'undefined' || !FormCheck.supports()) return '';
-    return `<button type="button" data-cp2-form-check class="btn btn-ghost"
-      style="min-height:44px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:700;color:var(--nc-teal,#14B8A6);border:1px solid rgba(20,184,166,.4)">Form check with camera</button>`;
+    if (typeof FormCheck === 'undefined' || (!FormCheck.locked && !FormCheck.supports())) return '';
+    return `<button type="button" data-cp2-form-check class="btn btn-ghost" ${FormCheck.locked ? 'disabled' : ''}
+      style="min-height:44px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:700;color:var(--nc-teal,#14B8A6);border:1px solid rgba(20,184,166,.4)">${FormCheck.locked ? 'Form check · Coming soon' : 'Form check with camera'}</button>`;
   }
   function _wireFormCheck(card, ex) {
     card.querySelector('[data-cp2-form-check]')?.addEventListener('click', () => FormCheck.open({

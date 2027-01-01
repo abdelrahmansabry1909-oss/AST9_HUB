@@ -486,10 +486,10 @@
       </span>` : '';
 
     // Camera form check (every exercise): counts reps on-device and fills the next empty reps box.
-    const formCheckBtn = (typeof FormCheck !== 'undefined' && FormCheck.supports()) ? `
-          <button type="button" class="btn btn-ghost btn-xs" data-ws-form-check
+    const formCheckBtn = (typeof FormCheck !== 'undefined' && (FormCheck.locked || FormCheck.supports())) ? `
+          <button type="button" class="btn btn-ghost btn-xs" data-ws-form-check ${FormCheck.locked ? 'disabled' : ''}
                   style="align-self:flex-start;padding:6px 10px;font-size:12px">
-            Form check (camera)
+            ${FormCheck.locked ? 'Form check · Coming soon' : 'Form check (camera)'}
           </button>` : '';
 
     return `
