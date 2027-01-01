@@ -15,6 +15,21 @@
     "decision": "approved"
   },
   {
+    "signature": "_notify_transfer(p_id uuid, p_title text, p_body text)",
+    "name": "_notify_transfer",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false
+    },
+    "rationale": "Internal notifier called only by the transfer functions.",
+    "source": "20261229000200_client_transfer_requests.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
     "signature": "_profile_exists(p_id uuid)",
     "name": "_profile_exists",
     "security": "INVOKER",
@@ -86,6 +101,21 @@
     },
     "rationale": "The owner-only approval RPC checks is_admin internally and is callable only by authenticated users.",
     "source": "20260803000000_manual_payment_requests.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
+    "signature": "cancel_client_transfer(p_id uuid)",
+    "name": "cancel_client_transfer",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    "rationale": "Only the requesting client may cancel.",
+    "source": "20261229000200_client_transfer_requests.sql",
     "confidence": "high",
     "decision": "approved"
   },
@@ -165,6 +195,21 @@
     "decision": "approved"
   },
   {
+    "signature": "decide_client_transfer(p_id uuid, p_approve boolean)",
+    "name": "decide_client_transfer",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    "rationale": "Only the current or new coach of that request may approve or decline.",
+    "source": "20261229000200_client_transfer_requests.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
     "signature": "enforce_profile_protected_columns()",
     "name": "enforce_profile_protected_columns",
     "security": "DEFINER",
@@ -175,7 +220,7 @@
       "service_role": false
     },
     "rationale": "This protected-column guard is invoked only by its table trigger and has no direct API caller.",
-    "source": "20260531191256_profiles_protect_privileged_columns.sql",
+    "source": "20261229000200_client_transfer_requests.sql",
     "confidence": "high",
     "decision": "approved"
   },
@@ -221,6 +266,21 @@
     },
     "rationale": "The global stale-session sweep has no user authorization and is explicitly reserved for cron or service context.",
     "source": "20260629160000_workout_session_auto_expire.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
+    "signature": "finish_client_transfer(p_id uuid)",
+    "name": "finish_client_transfer",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    "rationale": "Only the current coach, after both approvals.",
+    "source": "20261229000200_client_transfer_requests.sql",
     "confidence": "high",
     "decision": "approved"
   },
@@ -420,6 +480,36 @@
     }
   },
   {
+    "signature": "list_my_transfers()",
+    "name": "list_my_transfers",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    "rationale": "Returns only the requests the caller is a party to; admin sees all.",
+    "source": "20261229000200_client_transfer_requests.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
+    "signature": "list_transfer_coaches()",
+    "name": "list_transfer_coaches",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    "rationale": "Signed-in clients pick a new coach; returns id and name only.",
+    "source": "20261229000200_client_transfer_requests.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
     "signature": "mark_coach_payment_sent(p_request_id uuid, p_reference text)",
     "name": "mark_coach_payment_sent",
     "security": "DEFINER",
@@ -540,6 +630,21 @@
     "decision": "approved"
   },
   {
+    "signature": "request_client_transfer(p_to_coach uuid, p_recommended_by text)",
+    "name": "request_client_transfer",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    "rationale": "A client asks to move; the current coach is derived on the server.",
+    "source": "20261229000200_client_transfer_requests.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
     "signature": "request_coach_package_payment(p_package_key text, p_months integer)",
     "name": "request_coach_package_payment",
     "security": "DEFINER",
@@ -604,7 +709,7 @@
       "service_role": false
     },
     "rationale": "This notification writer is invoked only by the exercise-request trigger.",
-    "source": "20260531123907_alt_exercise_substitute.sql",
+    "source": "20261229000000_coach_handover_repair.sql",
     "confidence": "high",
     "decision": "approved"
   },
@@ -784,7 +889,7 @@
       "service_role": false
     },
     "rationale": "This phase-submission notification writer is invoked only by its database trigger.",
-    "source": "20260530203157_notification_guards_and_phase_upgrade.sql",
+    "source": "20261229000000_coach_handover_repair.sql",
     "confidence": "high",
     "decision": "approved"
   },
@@ -799,7 +904,22 @@
       "service_role": false
     },
     "rationale": "This phase-submission notification writer is invoked only by its database trigger.",
-    "source": "20260530203157_notification_guards_and_phase_upgrade.sql",
+    "source": "20261229000000_coach_handover_repair.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
+    "signature": "tg_profile_coach_name()",
+    "name": "tg_profile_coach_name",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false
+    },
+    "rationale": "Trigger only: keeps coach_name equal to the assigned coach.",
+    "source": "20261229000000_coach_handover_repair.sql",
     "confidence": "high",
     "decision": "approved"
   },

@@ -215,7 +215,7 @@ begin
   return new;
 end; $function$;
 
-revoke all on function public._notify_transfer(uuid, text, text) from public, anon, authenticated;
+revoke all on function public._notify_transfer(uuid, text, text) from public, anon, authenticated, service_role;
 revoke all on function public.list_transfer_coaches() from public, anon;
 grant execute on function public.list_transfer_coaches() to authenticated;
 revoke all on function public.list_my_transfers() from public, anon;

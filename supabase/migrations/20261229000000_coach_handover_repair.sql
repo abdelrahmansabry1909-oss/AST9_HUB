@@ -95,7 +95,7 @@ begin
   new.coach_name := (select full_name from profiles where id = new.assigned_coach);
   return new;
 end; $function$;
-revoke all on function public.tg_profile_coach_name() from public, anon, authenticated;
+revoke all on function public.tg_profile_coach_name() from public, anon, authenticated, service_role;
 
 drop trigger if exists tg_profile_coach_name on public.profiles;
 create trigger tg_profile_coach_name before insert or update of assigned_coach on public.profiles
