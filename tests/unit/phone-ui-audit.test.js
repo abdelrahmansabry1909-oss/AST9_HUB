@@ -102,7 +102,7 @@ test('graph: no fixed card height, the Add phase button is in the flow, and text
   const gb = read('js/rpm/graph-builder.js');
   assert.match(gb, /<span title="\$\{escHtml\(pa \|\| ''\)\}">/);
   assert.match(gb, /<span title="\$\{escHtml\(pb \|\| ''\)\}">/);
-  assert.ok(HTML.includes('js/rpm/graph-builder.js?v=20261220a'));
+  assert.ok(HTML.includes('js/rpm/graph-builder.js?v=20261229a'));
 });
 
 // ── 5. Workout builder row ──────────────────────────────────────────────────

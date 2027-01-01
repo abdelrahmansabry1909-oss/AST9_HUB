@@ -70,7 +70,7 @@ test('the target list equals every manifest trigger function that is pinned all-
       return new RegExp('FUNCTION\\s+("?public"?\\.)?"?' + e.name + '"?\\s*\\([^)]*\\)\\s*RETURNS\\s+"?trigger"?', 'i').test(readFileSync(src, 'utf8'));
     })
     .map((e) => e.name)
-    .filter((n) => n !== 'guard_coach_payment_request_update')
+    .filter((n) => n !== 'guard_coach_payment_request_update' && !['tg_profile_coach_name', 'tg_aer_set_coach', 'tg_profile_coach_handover'].includes(n)) // born revoked (20261229000000)
     .sort();
   assert.deepEqual(derived, [...TARGETS].sort());
 });

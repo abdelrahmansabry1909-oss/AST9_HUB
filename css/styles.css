@@ -6966,3 +6966,25 @@ body:has(.modal-overlay:not(.hidden)) { overflow: hidden; }
    scroll to it. Two by two on phones and small tablets. */
 .nc-gauges-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
 @media (max-width: 768px) { .nc-gauges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Client transfer requests (js/transfers.js) */
+.xfer-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  border-radius: var(--nc-r-xl, 20px); background: var(--nc-bg-card); border: 1px solid var(--nc-border);
+  box-shadow: var(--nc-shadow-card); }
+.xfer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 15px; color: var(--nc-text-primary); }
+.xfer-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--nc-text-secondary); }
+.xfer-wide { width: 100%; min-height: 48px; justify-content: center; }
+.xfer-card { margin-bottom: var(--sp-6); }
+.xfer-steps { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--nc-border); }
+.xfer-step { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 12.5px;
+  border-bottom: 1px solid var(--nc-border); }
+.xfer-dot { flex: 0 0 18px; height: 18px; border-radius: 999px; border: 1px solid var(--nc-border);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+.xfer-step.is-done .xfer-dot { background: var(--nc-accent-fill); border-color: var(--nc-accent-fill);
+  color: var(--nc-on-accent); }
+.xfer-state { margin-left: auto; color: var(--nc-text-secondary); white-space: nowrap; }
+.xfer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.xfer-actions .btn { min-height: 44px; }
+.xfer-card .badge, .xfer-head .badge { white-space: nowrap; flex-shrink: 0; }
+.xfer-panel .btn-primary { background: var(--nc-accent-fill); color: var(--nc-on-accent); }

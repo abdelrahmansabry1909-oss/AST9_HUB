@@ -33,8 +33,10 @@ const Community = (() => {
     // Group by conversation partner
     const convMap = {};
     (data || []).forEach(m => {
-      const partner = m.sender_id === uid ? m.receiver : m.sender;
-      if (!partner) return;
+      // After a transfer the old coach can no longer read that profile; the history stays.
+      const partner = (m.sender_id === uid ? m.receiver : m.sender)
+        || { id: m.sender_id === uid ? m.receiver_id : m.sender_id, full_name: 'Former client' };
+      if (!partner.id) return;
       const key = partner.id;
       if (!convMap[key]) {
         convMap[key] = { partner, messages: [], unread: 0, lastMsg: m };

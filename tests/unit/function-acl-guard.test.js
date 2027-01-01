@@ -9,7 +9,7 @@ const MIGRATIONS = new URL('supabase/migrations/', ROOT);
 const MANIFEST = new URL('tests/acl-expectations.json', ROOT);
 const API_ROLES = ['PUBLIC', 'anon', 'authenticated', 'service_role'];
 const ACL_CONTRACT_FINGERPRINT =
-  'b7463f26ce30ac96924821df770b440f4627ced078c32a679fcc2c8183b9c522';
+  '4d3d6d82f81eb14bf90cce5397f510760d83a663c819a98b57e5b1103f7a10d4';
 
 function canonicalizeType(type) {
   return type
