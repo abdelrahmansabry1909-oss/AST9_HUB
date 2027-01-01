@@ -84,4 +84,6 @@ begin
     p_actor_id     => new.coach_id);
   return new;
 end; $function$;
+drop trigger if exists tg_aer_set_coach on public.exercise_alternative_requests;
+drop function if exists public.tg_aer_set_coach();
 commit;

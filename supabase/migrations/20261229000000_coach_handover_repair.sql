@@ -105,4 +105,17 @@ update public.profiles c set coach_name = p.full_name
   from public.profiles p
  where p.id = c.assigned_coach and c.coach_name is distinct from p.full_name;
 
+-- An app tab left open may still send the previous coach; the server decides.
+create or replace function public.tg_aer_set_coach()
+returns trigger
+language plpgsql security definer set search_path to 'public' as $function$
+begin
+  new.coach_id := coalesce((select assigned_coach from profiles where id = new.client_id), new.coach_id);
+  return new;
+end; $function$;
+revoke all on function public.tg_aer_set_coach() from public, anon, authenticated, service_role;
+drop trigger if exists tg_aer_set_coach on public.exercise_alternative_requests;
+create trigger tg_aer_set_coach before insert on public.exercise_alternative_requests
+  for each row execute function public.tg_aer_set_coach();
+
 commit;

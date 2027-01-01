@@ -307,6 +307,11 @@
     const input   = _host?.querySelector('#cc-input');
     const content = input?.value?.trim();
     if (!content) return;
+    await _refreshCoach();
+    if (_profile?.assigned_coach !== coachId) {
+      Dashboard.toast('Your coach has changed. Open the conversation again.', 'info');
+      return _renderSupport();
+    }
     try {
       const msg = (window.Community && Community.sendMessage) ? await Community.sendMessage(coachId, content) : null;
       if (input) input.value = '';
@@ -327,7 +332,17 @@
     _host = typeof container === 'string' ? document.querySelector(container) : container;
     if (!_host) return;
     _profile = (typeof Auth !== 'undefined' && Auth.getProfile) ? Auth.getProfile() : null;
+    await _refreshCoach();
     _renderSupport();
+  }
+
+  // A transfer can happen while this tab is open: re-read who the coach is.
+  async function _refreshCoach() {
+    if (!_profile?.id) return;
+    try {
+      const { data } = await sb.from('profiles').select('assigned_coach, coach_name').eq('id', _profile.id).maybeSingle();
+      if (data) Object.assign(_profile, data);
+    } catch (_) { /* offline: keep the cached coach */ }
   }
 
   function _renderSupport() {

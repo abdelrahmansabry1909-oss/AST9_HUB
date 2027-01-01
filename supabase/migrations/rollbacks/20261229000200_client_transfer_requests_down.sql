@@ -24,6 +24,8 @@ begin
 
   return new;
 end; $function$;
+drop trigger if exists tg_profile_coach_handover on public.profiles;
+drop function if exists public.tg_profile_coach_handover();
 drop function if exists public.finish_client_transfer(uuid);
 drop function if exists public.cancel_client_transfer(uuid);
 drop function if exists public.decide_client_transfer(uuid, boolean);

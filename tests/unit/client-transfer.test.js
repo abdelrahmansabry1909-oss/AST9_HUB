@@ -25,7 +25,21 @@ test('the client never supplies the current coach', () => {
 });
 
 test('the access policies are restrictive, so a previous coach is shut out', () => {
-  const all = ACCESS.match(/create policy \w+_follows_coach/g);
-  assert.equal(all.length, ACCESS.match(/as restrictive/g).length);
-  assert.equal(all.length, 14);
+  const all = ACCESS.match(/create policy (?!cq_)\w+_follows_coach/g);
+  assert.equal(ACCESS.match(/as restrictive/g).length, 18);   // 14 records, 2 questions, 2 messages
+  assert.equal(all.length, 14);   // record tables; client_questions adds its own two below
+  assert.match(ACCESS, /cq_read_follows_coach[\s\S]*as restrictive/);
+});
+
+test('any coach change hands over live items and closes an open request', () => {
+  const body = fn('tg_profile_coach_handover');
+  for (const t of ['rpm_graphs', 'exercise_alternative_requests', 'appointments', 'client_transfer_requests']) {
+    assert.ok(body.includes(`update ${t} set`), t);
+  }
+  assert.ok(!/update appointments/.test(fn('finish_client_transfer')));
+});
+
+test('a previous coach can read old messages but not send new ones', () => {
+  assert.match(ACCESS, /coach_messages_send_current[\s\S]*for insert[\s\S]*sender_id = \(select auth\.uid\(\)\) and public\.can_message/);
+  assert.ok(!/coach_messages[\s\S]{0,120}for select/.test(ACCESS));
 });

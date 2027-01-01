@@ -558,9 +558,8 @@ const Dashboard = (() => {
       _setStat('stat-programs', programCount ?? 0);
 
       // KPI · Assessments (movement evaluations; coach = mine, admin = all)
-      let aq = sb.from('assessments').select('*', { count: 'exact', head: true });
-      if (coachScope && me) aq = aq.eq('coach_id', me);
-      const { count: assessCount } = await aq;
+      // No coach_id filter: RLS scopes a coach to current clients, including inherited records.
+      const { count: assessCount } = await sb.from('assessments').select('*', { count: 'exact', head: true });
       _setStat('stat-assessments', assessCount ?? 0);
 
       // Intelligence rail + KPI · Recovery Alerts (reuses the S5 pulse panel)
@@ -597,7 +596,6 @@ const Dashboard = (() => {
 
     // ── Count
     let countQ = sb.from('sessions').select('*', { count: 'exact', head: true });
-    if (coachScope && me) countQ = countQ.eq('coach_id', me);
     const { count } = await countQ;
     _setStat('stat-sessions', count ?? 0);
 
@@ -607,7 +605,6 @@ const Dashboard = (() => {
             + 'client:profiles!sessions_client_id_fkey(full_name, email)')
       .order('created_at', { ascending: false })
       .limit(5);
-    if (coachScope && me) recentQ = recentQ.eq('coach_id', me);
     const { data: rows, error } = await recentQ;
 
     const el = document.getElementById('recent-sessions-list');

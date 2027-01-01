@@ -968,7 +968,10 @@ const CommunityUI = (() => {
   //   • coach/admin  → Messages (unchanged default)
   async function initCommunitySection() {
     const isCoach = !!(Auth.isAdminOrCoach && Auth.isAdminOrCoach());
-    const defaultTab = isCoach ? 'comm-messaging' : 'comm-client-feed';
+    // A transfer notification asks for the Referrals tab.
+    const asked = window._notifParams?.tab === 'comm-referrals' && isCoach;
+    if (asked) window._notifParams = {};
+    const defaultTab = asked ? 'comm-referrals' : isCoach ? 'comm-messaging' : 'comm-client-feed';
 
     // Activate the default tab (button + panel) so something is visible at once.
     if (typeof UI !== 'undefined' && UI.goTab) UI.goTab('community-tabs', defaultTab);

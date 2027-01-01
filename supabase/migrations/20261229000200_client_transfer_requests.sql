@@ -40,7 +40,7 @@ begin
       p_recipient_id => v_who, p_type => 'client_transfer',
       p_title => p_title, p_body => p_body,
       p_link_section => case when v_who = r.client_id then 'client-coach' else 'community' end,
-      p_link_params => jsonb_build_object('transfer_id', p_id),
+      p_link_params => jsonb_build_object('transfer_id', p_id, 'tab', 'comm-referrals'),
       p_data => jsonb_build_object('transfer_id', p_id),
       p_actor_id => v_who);
   end loop;
@@ -180,12 +180,8 @@ begin
   update profiles set assigned_coach = r.to_coach_id where id = r.client_id;
   perform set_config('neucore.allow_coach_transfer', 'off', true);
 
+  -- Live items moved in tg_profile_coach_handover. Past records keep their author.
   update client_transfer_requests set status = 'completed', closed_at = now() where id = p_id;
-  -- Live items move to the new coach. Past records keep their author.
-  update exercise_alternative_requests set coach_id = r.to_coach_id
-   where client_id = r.client_id and status = 'pending';
-  update appointments set coach_id = r.to_coach_id, meeting_url = null
-   where client_id = r.client_id and status = 'scheduled' and starts_at > now();
   perform public._notify_transfer(p_id, 'Transfer finished', 'The records are now with the new coach.');
 end; $function$;
 
@@ -228,5 +224,38 @@ revoke all on function public.cancel_client_transfer(uuid) from public, anon;
 grant execute on function public.cancel_client_transfer(uuid) to authenticated;
 revoke all on function public.finish_client_transfer(uuid) from public, anon;
 grant execute on function public.finish_client_transfer(uuid) to authenticated;
+
+-- Any change of coach (Finish, or the admin editing the client) hands over what is still live.
+create or replace function public.tg_profile_coach_handover()
+returns trigger
+language plpgsql security definer set search_path to 'public' as $function$
+declare v_id uuid;
+begin
+  if new.role <> 'client' or new.assigned_coach is not distinct from old.assigned_coach then
+    return new;
+  end if;
+
+  -- A request made for a previous coach can no longer be finished.
+  update client_transfer_requests set status = 'cancelled', closed_at = now()
+   where client_id = new.id and status in ('pending','approved')
+     and from_coach_id is distinct from new.assigned_coach
+  returning id into v_id;
+  if v_id is not null and current_setting('neucore.allow_coach_transfer', true) is distinct from 'on' then
+    perform public._notify_transfer(v_id, 'Transfer cancelled', 'The client''s coach was changed.');
+  end if;
+
+  if new.assigned_coach is not null then
+    update rpm_graphs set coach_id = new.assigned_coach where client_id = new.id;
+    update exercise_alternative_requests set coach_id = new.assigned_coach
+     where client_id = new.id and status = 'pending';
+    update appointments set coach_id = new.assigned_coach, meeting_url = null
+     where client_id = new.id and status = 'scheduled';
+  end if;
+  return new;
+end; $function$;
+revoke all on function public.tg_profile_coach_handover() from public, anon, authenticated, service_role;
+drop trigger if exists tg_profile_coach_handover on public.profiles;
+create trigger tg_profile_coach_handover after update of assigned_coach on public.profiles
+  for each row execute function public.tg_profile_coach_handover();
 
 commit;

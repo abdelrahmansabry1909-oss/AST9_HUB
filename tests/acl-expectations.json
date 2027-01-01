@@ -105,6 +105,21 @@
     "decision": "approved"
   },
   {
+    "signature": "can_message(p_other uuid)",
+    "name": "can_message",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    "rationale": "Used by the coach_messages send policies; answers only about the caller.",
+    "source": "20261229000100_access_follows_coach.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
     "signature": "cancel_client_transfer(p_id uuid)",
     "name": "cancel_client_transfer",
     "security": "DEFINER",
@@ -250,7 +265,7 @@
       "service_role": false
     },
     "rationale": "The app invokes this signed-in RPC and its update scope is derived from auth.uid() and staff authorization.",
-    "source": "20260629160000_workout_session_auto_expire.sql",
+    "source": "20261229000100_access_follows_coach.sql",
     "confidence": "high",
     "decision": "approved"
   },
@@ -729,6 +744,21 @@
     "decision": "approved"
   },
   {
+    "signature": "tg_aer_set_coach()",
+    "name": "tg_aer_set_coach",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false
+    },
+    "rationale": "Trigger only: stamps the current coach on a new request.",
+    "source": "20261229000000_coach_handover_repair.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
     "signature": "tg_appt_notify_client()",
     "name": "tg_appt_notify_client",
     "security": "DEFINER",
@@ -905,6 +935,21 @@
     },
     "rationale": "This phase-submission notification writer is invoked only by its database trigger.",
     "source": "20261229000000_coach_handover_repair.sql",
+    "confidence": "high",
+    "decision": "approved"
+  },
+  {
+    "signature": "tg_profile_coach_handover()",
+    "name": "tg_profile_coach_handover",
+    "security": "DEFINER",
+    "expected": {
+      "PUBLIC": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false
+    },
+    "rationale": "Trigger only: hands live items to the new coach.",
+    "source": "20261229000200_client_transfer_requests.sql",
     "confidence": "high",
     "decision": "approved"
   },
