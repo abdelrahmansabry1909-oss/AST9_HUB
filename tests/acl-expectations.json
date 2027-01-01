@@ -70,7 +70,7 @@
       "service_role": true
     },
     "rationale": "The package mutation checks is_admin and explicitly supports signed-in admin and trusted service execution.",
-    "source": "20260616020000_coach_business_profile.sql",
+    "source": "20261229000300_admin_package_clears_period.sql",
     "confidence": "high",
     "decision": "approved"
   },
