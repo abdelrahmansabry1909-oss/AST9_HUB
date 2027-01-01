@@ -8,9 +8,8 @@ returns trigger
 language plpgsql security definer set search_path to 'public' as $function$
 declare v_coach uuid; v_client_name text;
 begin
-  select coalesce(p.assigned_coach, g.coach_id) into v_coach
-    from rpm_graphs g join profiles p on p.id = new.client_id
-   where g.id = new.graph_id;
+  -- An unassigned client has nobody to tell; the graph's author may be a previous coach.
+  select assigned_coach into v_coach from profiles where id = new.client_id;
   if v_coach is null then return new; end if;
   if not public._profile_exists(v_coach) then return new; end if;
   select coalesce(full_name, email) into v_client_name from profiles where id = new.client_id;

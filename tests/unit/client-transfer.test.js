@@ -43,3 +43,9 @@ test('a previous coach can read old messages but not send new ones', () => {
   assert.match(ACCESS, /coach_messages_send_current[\s\S]*for insert[\s\S]*sender_id = \(select auth\.uid\(\)\) and public\.can_message/);
   assert.ok(!/coach_messages[\s\S]{0,120}for select/.test(ACCESS));
 });
+
+test('messages can only be marked read, and the old coach still lists the conversation', () => {
+  assert.match(ACCESS, /revoke update, delete on public\.coach_messages from authenticated;/);
+  assert.match(ACCESS, /grant update \(read_at\) on public\.coach_messages to authenticated;/);
+  assert.match(read('js/community.js'), /full_name: 'Former client'/);
+});

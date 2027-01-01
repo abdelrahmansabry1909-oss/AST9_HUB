@@ -152,7 +152,7 @@ const CommunityUI = (() => {
     let partnerName = partnerOverride?.full_name || partnerOverride?.email || 'Coach';
     if (!partnerOverride) {
       const { data } = await sb.from('profiles').select('full_name,email').eq('id', partnerId).single();
-      partnerName = data?.full_name || data?.email || 'Coach';
+      partnerName = data?.full_name || data?.email || 'Former client';
     }
 
     panel.innerHTML = `

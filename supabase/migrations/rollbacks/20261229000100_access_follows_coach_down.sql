@@ -55,4 +55,6 @@ begin
   select count(*) into v_count from expired;
   return v_count;
 end; $function$;
+revoke update (read_at) on public.coach_messages from authenticated;
+grant update, delete on public.coach_messages to authenticated;
 commit;

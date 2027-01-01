@@ -223,4 +223,8 @@ create policy coach_messages_edit_current on public.coach_messages as restrictiv
   using (true)
   with check (receiver_id = (select auth.uid()) or public.can_message(receiver_id));
 
+-- The app only ever marks a message read. Nobody edits or deletes one.
+revoke update, delete on public.coach_messages from authenticated;
+grant update (read_at) on public.coach_messages to authenticated;
+
 commit;
