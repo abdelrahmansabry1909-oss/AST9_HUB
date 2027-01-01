@@ -89,7 +89,7 @@ const ClientDashboard = (() => {
         ${ClientUtil.isOffline() ? ClientUtil.offlineNote() : ''}
 
         <!-- header -->
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 4px 16px">
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 4px 16px">
           <div>
             <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--nc-text-muted,#64748B)">Recovery Journey</div>
             <div style="font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--nc-text-primary,#F8FAFC)">${_greeting()}, ${_esc(firstName)}</div>

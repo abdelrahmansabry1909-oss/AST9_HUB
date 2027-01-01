@@ -30,9 +30,9 @@ test('cleaned files no longer contain the pale literals', () => {
 
 test('every changed script has a fresh cache-busting version in app.html', () => {
   const app = read('app.html');
-  for (const [f, v] of [['js/dashboard.js', '20261229a'], ['js/clients.js', '20261229a'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
-    ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20261220d'], ['js/communityUI.js', '20261229a'],
-    ['js/rpm/graph-builder.js', '20261229a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261228a'], ['js/movementLimits.js', '20261226e'], ['js/formCheck.js', '20261228b'], ['js/rpm/approval.js', '20261222a'], ['js/subscriptions.js', '20261222a']]) {
+  for (const [f, v] of [['js/dashboard.js', '20261229a'], ['js/clients.js', '20270101a'], ['js/exerciseUI.js', '20261224g'], ['js/appointments.js', '20261218a'],
+    ['js/exerciseInstructions.js', '20261218a'], ['js/workoutSession.js', '20270101a'], ['js/communityUI.js', '20261229a'],
+    ['js/rpm/graph-builder.js', '20261229a'], ['js/rpm/graph-viewer.js', '20261224c'], ['js/formCheckEngine.js', '20261228a'], ['js/movementLimits.js', '20261226e'], ['js/formCheck.js', '20270101a'], ['js/rpm/approval.js', '20261222a'], ['js/subscriptions.js', '20261222a']]) {
     assert.ok(app.includes(`${f}?v=${v}`), `${f}?v=${v} missing`);
   }
 });
@@ -63,8 +63,8 @@ test('client lane: status pills, momentum chip and the exclusions note use the s
     assert.ok(!/color:#(F5426C|2DD4BF)\b/i.test(src), `${name} still has a pale text literal`);
   }
   const app = read('app.html');
-  assert.ok(app.includes('js/clientProgram.js?v=20261221a'), 'clientProgram not bumped');
-  assert.ok(app.includes('js/clientDashboard.js?v=20261222a'), 'clientDashboard not bumped');
+  assert.ok(app.includes('js/clientProgram.js?v=20261229a'), 'clientProgram not bumped');
+  assert.ok(app.includes('js/clientDashboard.js?v=20270101a'), 'clientDashboard not bumped');
   assert.ok(app.includes('js/clientProgress.js?v=20261221b'), 'clientProgress not bumped');
 });
 
@@ -145,4 +145,8 @@ test('recovery pop-up switch and the client workout card subtitle use readable t
   assert.match(css, /#modal-client-recovery \.cd-toggle-btn\.active \{ background: var\(--nc-accent-fill\); color: var\(--nc-on-accent\)/);
   assert.match(css, /#modal-client-recovery \.cd-assessment-label \{ color: var\(--nc-text-muted\)/);
   assert.ok(!read('js/clientDashboard.js').includes('rgba(5,46,43'), 'the subtitle must not be a faded literal');
+});
+
+test('no page title changes colour in the middle of a word', () => {
+  assert.doesNotMatch(read('app.html'), /class="page-title"[^>]*>[^<]*[A-Za-z]<span class="accent"/);
 });

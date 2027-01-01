@@ -94,6 +94,9 @@
     return landmarkerPromise;
   }
 
+  // Upcoming feature: set to false to unlock.
+  const LOCKED = true;
+
   function supports() {
     return typeof FormCheckEngine !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
@@ -212,7 +215,7 @@
   }
 
   function open({ exerciseName, onUse } = {}) {
-    if (!supports()) return;
+    if (LOCKED || !supports()) return;
     const profile = FormCheckEngine.profileFor(exerciseName);
     const modal = _build(exerciseName, profile);
     const opener = document.activeElement;
@@ -808,5 +811,5 @@
     });
   }
 
-  window.FormCheck = { supports, open };
+  window.FormCheck = { supports, open, locked: LOCKED };
 })();

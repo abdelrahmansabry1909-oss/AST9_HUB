@@ -61,11 +61,11 @@ const Clients = (() => {
         <td data-label="Subscription">${subBadge}</td>
         <td data-label="Coach" style="font-size:12px;color:var(--text-tertiary)">${_esc(coachName)}</td>
         <td>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div class="nc-row-actions" style="display:flex;gap:6px;flex-wrap:wrap">
             <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||'')}" data-phase="${_esc(c.current_phase||'Phase 1')}" onclick="Dashboard.startSessionFor('${c.id}',this.dataset.name,this.dataset.phase)">+ Session</button>
             <button class="btn btn-ghost btn-xs" onclick="window._wsPreselectClient='${c.id}'; Dashboard.showSection('workout-history')">◐ Workouts</button>
             <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="Clients.openRecovery('${c.id}',this.dataset.name)">◉ Recovery</button>
-            <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" onclick="MovementLimits.openCoach('${c.id}',this.dataset.name)" title="Set movement limits for Form Check">◐ Limits</button>
+            <button class="btn btn-ghost btn-xs" data-name="${_esc(c.full_name||c.email)}" ${window.FormCheck?.locked ? 'disabled' : `onclick="MovementLimits.openCoach('${c.id}',this.dataset.name)"`} title="Set movement limits for Form Check">◐ Limits${window.FormCheck?.locked ? ' · soon' : ''}</button>
             <button class="btn btn-teal btn-xs" data-name="${_esc(c.full_name||c.email)}"
               ${c.current_phase === 'Phase 3' ? 'disabled title="Already at top phase"' : `onclick="Clients.prepPhaseUpgrade('${c.id}',this.dataset.name)"`}>⬆ Phase</button>
             ${isAdmin ? `
